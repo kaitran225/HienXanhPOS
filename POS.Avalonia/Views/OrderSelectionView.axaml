@@ -1,0 +1,726 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:POS.Avalonia.ViewModels"
+             xmlns:models="using:POS.Core.Models"
+             xmlns:controls="using:POS.Avalonia.Controls"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             xmlns:avaloniaModels="using:POS.Avalonia.Models"
+             x:Class="POS.Avalonia.Views.OrderSelectionView"
+             x:Name="Root"
+             x:DataType="vm:OrderSelectionViewModel"
+             Background="{DynamicResource BackgroundBrush}">
+  <Grid>
+    <Grid RowDefinitions="*" ColumnDefinitions="3*,2*">
+    <!-- Left: search, category tabs, product grid -->
+    <Grid Grid.Row="0" Grid.Column="0" Margin="24,24,12,24" RowDefinitions="Auto,Auto,*">
+      <!-- Search bar above categories: icon left, filter button right -->
+      <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+              BorderThickness="1" CornerRadius="{DynamicResource CornerRadius8}" Padding="0" Margin="0,0,0,16">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <PathIcon Grid.Column="0" Data="{StaticResource IconSearch}" Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                    Width="20" Height="20" Margin="16,0" VerticalAlignment="Center"/>
+          <TextBox Grid.Column="1" Watermark="Tìm theo tên hoặc mã món..." Text="{Binding SearchTerm}"
+                   Background="Transparent" Foreground="{DynamicResource OnSurfaceBrush}" BorderThickness="0"
+                   Padding="0,12" MinHeight="48" FontSize="14" VerticalAlignment="Center"/>
+          <Button Grid.Column="2" ToolTip.Tip="Tìm món" Classes="ghost icon">
+            <PathIcon Data="{StaticResource IconFilter}" Width="20" Height="20" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+          </Button>
+        </Grid>
+      </Border>
+      <!-- Category tabs: vertical icon+label, min-width 80px, horizontal scroll -->
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
+        <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                 Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" Classes="CategoryTabs">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="12"/>
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="models:Category">
+              <Border MinWidth="80" Padding="16,12" CornerRadius="{DynamicResource CornerRadius12}"
+                      Background="{DynamicResource SurfaceBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+                <StackPanel Orientation="Vertical" HorizontalAlignment="Center" Spacing="4">
+                  <PathIcon Data="{StaticResource IconCoffee}" Foreground="{DynamicResource PrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
+                  <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </ScrollViewer>
+      <!-- Product grid: 4:3 image, price badge, subtitle; 80px bottom spacer -->
+      <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="0">
+          <ItemsControl ItemsSource="{Binding FilteredMenuItems}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="4" HorizontalAlignment="Stretch"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="models:MenuItem">
+                <Button HorizontalAlignment="Stretch" Margin="8" Command="{Binding #Root.DataContext.SelectProductForCustomizeCommand}" CommandParameter="{Binding}" Classes="row">
+                  <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="{DynamicResource CornerRadius12}"
+                          BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                      <!-- 4:3 image placeholder with gradient overlay, price badge bottom-right -->
+                      <Border Height="150" CornerRadius="10,10,0,0" ClipToBounds="True">
+                        <Grid>
+                          <Border Background="{DynamicResource SurfaceMutedBrush}">
+                            <TextBlock Text="☕" FontSize="48" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource PrimaryBrush}" Opacity="0.6"/>
+                          </Border>
+                          <Border Background="{DynamicResource OverlayDimBrush}" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Height="40"
+                                  Opacity="0.6"/>
+                          <Border Background="{DynamicResource OverlayDimStrongBrush}" CornerRadius="{DynamicResource CornerRadius4}" Padding="8,4"
+                                  VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="12,0,12,8">
+                            <TextBlock Text="{Binding SellPrice, StringFormat={}{0:N0} ₫}" FontSize="13" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBrush}"/>
+                          </Border>
+                        </Grid>
+                      </Border>
+                      <Border Padding="12,8">
+                        <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold"
+                                   Foreground="{DynamicResource OnSurfaceBrush}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="Regular" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Height="80" Background="Transparent"/>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+    <!-- Right: bill panel + recipe sidebar overlay -->
+    <Grid Grid.Row="0" Grid.Column="1">
+      <Grid Margin="12,24,24,24" RowDefinitions="Auto,Auto,*">
+        <!-- Bill tabs: full-width equal + add button with left border -->
+        <Border Grid.Row="0" Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+            <ListBox Grid.Column="0" ItemsSource="{Binding Bills}" SelectedIndex="{Binding CurrentBillIndex}"
+                     Background="Transparent" BorderThickness="0" Padding="0" Classes="BillTabs">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal"/>
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate DataType="vm:BillViewModel">
+                  <Border Padding="0" Background="Transparent" MinWidth="60">
+                    <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,16"/>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Column="1" Command="{Binding HoldBillCommand}" Width="44" MinHeight="48" ToolTip.Tip="Hold" Classes="segment">
+              <PathIcon Data="{StaticResource IconBookmark}" Width="20" Height="20" Foreground="{DynamicResource OnSurfaceBrush}"/>
+            </Button>
+            <Button Grid.Column="2" Command="{Binding OpenRecallCommand}" Width="44" MinHeight="48" ToolTip.Tip="Recall" Classes="segment">
+              <PathIcon Data="{StaticResource IconHistory}" Width="20" Height="20" Foreground="{DynamicResource OnSurfaceBrush}"/>
+            </Button>
+            <Button Grid.Column="3" Command="{Binding NewBillCommand}" Width="48" MinHeight="48" ToolTip.Tip="New bill" Classes="segment">
+              <PathIcon Data="{StaticResource IconAdd}" Width="22" Height="22" Foreground="{DynamicResource OnSurfaceBrush}"/>
+            </Button>
+          </Grid>
+        </Border>
+        <!-- Order #, Waiter, Service toggle -->
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Vertical" Spacing="2">
+              <TextBlock Text="{Binding CurrentBillOrderDisplay}" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              <TextBlock Text="{Binding WaiterName, StringFormat='Waiter: {0}'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}"/>
+            </StackPanel>
+            <!-- Service type: pill toggle group -->
+            <Border Grid.Column="1" Background="{DynamicResource BackgroundBrush}" CornerRadius="{DynamicResource CornerRadius8}"
+                    Padding="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Content="Dine-in" Command="{Binding SetServiceTypeCommand}" CommandParameter="Dine-in" Classes="choice sm"
+                        Classes.selected="{Binding SelectedServiceType, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Dine-in}"/>
+                <Button Content="Takeaway" Command="{Binding SetServiceTypeCommand}" CommandParameter="Takeaway" Classes="choice sm"
+                        Classes.selected="{Binding SelectedServiceType, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Takeaway}"/>
+                <Button Content="Delivery" Command="{Binding SetServiceTypeCommand}" CommandParameter="Delivery" Classes="choice sm"
+                        Classes.selected="{Binding SelectedServiceType, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Delivery}"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+        <!-- Bill body: scrollable lines + pinned totals/payment/charge -->
+        <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,12,12"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,1,1">
+          <Grid RowDefinitions="*,Auto">
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0">
+              <StackPanel Spacing="12" Margin="16">
+                <controls:EmptyState Title="Chưa có món trong đơn"
+                                     Hint="Chọn món ở danh sách bên trái để bắt đầu."
+                                     IsVisible="{Binding !HasBillLines}"/>
+                <!-- Customer row (compact) -->
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                  <Button Command="{Binding OpenCustomerSearchCommand}" ToolTip.Tip="Customer" Classes="secondary icon sm">
+                    <PathIcon Data="{StaticResource IconPerson}" Width="18" Height="18" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                  </Button>
+                  <Button Command="{Binding OpenNewCustomerCommand}" ToolTip.Tip="New customer" Classes="secondary icon sm">
+                    <PathIcon Data="{StaticResource IconPerson}" Width="16" Height="16" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                  </Button>
+                  <TextBlock Text="{Binding CustomerDisplayText}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource OnSurfaceBrush}" IsVisible="{Binding HasCustomer}"/>
+                  <Button Command="{Binding ClearCustomerCommand}" IsVisible="{Binding HasCustomer}" Classes="secondary icon sm">
+                    <PathIcon Data="{StaticResource IconDelete}" Width="14" Height="14" Foreground="{DynamicResource ErrorBrush}"/>
+                  </Button>
+                  <Button Content="Redeem points" Command="{Binding OpenRedeemPointsCommand}" IsVisible="{Binding HasCustomer}" Classes="primary sm"/>
+                </StackPanel>
+                <!-- Table / Delivery (compact) -->
+                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left" ItemWidth="NaN" ItemHeight="NaN" Margin="0,0,0,8">
+                  <TextBlock Text="Bàn:" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="0,0,8,0"/>
+                  <ItemsControl ItemsSource="{Binding Tables}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemWidth="NaN" ItemHeight="NaN"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="models:Table">
+                        <Button Content="{Binding Name}" Command="{Binding #Root.DataContext.SetTableCommand}" CommandParameter="{Binding}" Classes="secondary sm" Margin="0,0,6,6"/>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </WrapPanel>
+                <StackPanel Spacing="4" IsVisible="{Binding SelectedServiceType, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Delivery}">
+                  <TextBox Text="{Binding DeliveryAddress}" Watermark="Delivery address" Padding="8,6" MinHeight="32" FontSize="12"
+                           Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBox Text="{Binding DeliveryFeeText}" Watermark="Fee" Width="72" Padding="8,6" MinHeight="32" FontSize="12"
+                             Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+                    <Button Content="Apply delivery" Command="{Binding ApplyDeliveryToCurrentBillCommand}" Classes="primary sm"/>
+                  </StackPanel>
+                </StackPanel>
+                <!-- Bill lines: 48x48 thumb, modifier inline, compact stepper; void/more in context menu -->
+                <ItemsControl ItemsSource="{Binding CurrentBill.Lines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:BillLineViewModel">
+                      <Border Padding="12" Margin="0,0,0,12" Background="{DynamicResource SurfaceMutedBrush}"
+                              CornerRadius="{DynamicResource CornerRadius8}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                          <Border Grid.Column="0" Width="48" Height="48" CornerRadius="{DynamicResource CornerRadius8}"
+                                  Background="{DynamicResource SurfaceBrush}" Margin="0,0,12,0">
+                            <TextBlock Text="☕" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" Opacity="0.8"/>
+                          </Border>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <Button Command="{Binding #Root.DataContext.CustomizeLineCommand}" CommandParameter="{Binding}" HorizontalAlignment="Left" Classes="link">
+                              <TextBlock Text="{Binding ProductName}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}" TextTrimming="CharacterEllipsis"/>
+                            </Button>
+                            <TextBlock Text="{Binding UnitPrice, StringFormat={}{0:N0} ₫}" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+                            <TextBlock Text="{Binding Note}" FontSize="11" FontStyle="Italic" Foreground="{DynamicResource PrimaryBrush}"
+                                       IsVisible="{Binding Note, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                          </StackPanel>
+                          <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="{DynamicResource CornerRadius4}"
+                                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                              <Button Command="{Binding DecrementQtyCommand}" Classes="ghost icon sm">
+                                <PathIcon Data="{StaticResource IconSubtract}" Width="14" Height="14" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                              </Button>
+                              <TextBlock Text="{Binding Quantity}" MinWidth="24" TextAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                              <Button Command="{Binding IncrementQtyCommand}" Classes="ghost icon sm">
+                                <PathIcon Data="{StaticResource IconAdd}" Width="14" Height="14" Foreground="{DynamicResource PrimaryBrush}"/>
+                              </Button>
+                            </StackPanel>
+                          </Border>
+                          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding LineTotal, StringFormat={}{0:N0} ₫}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                            <Button ToolTip.Tip="More" Classes="ghost icon sm">
+                              <PathIcon Data="{StaticResource IconMoreVertical}" Width="18" Height="18" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+                              <Button.Flyout>
+                                <MenuFlyout>
+                                  <MenuItem Header="Open recipe" Command="{Binding #Root.DataContext.OpenRecipeForLineCommand}" CommandParameter="{Binding}"/>
+                                  <MenuItem Header="Void line" Command="{Binding #Root.DataContext.RequestVoidLineCommand}" CommandParameter="{Binding}"/>
+                                </MenuFlyout>
+                              </Button.Flyout>
+                            </Button>
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+            <!-- Pinned footer: totals, payment grid, CHARGE button -->
+            <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+              <StackPanel Spacing="16">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="Tạm tính" FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding CurrentBill.Subtotal, StringFormat={}{0:N0} ₫}" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="Thuế" FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding CurrentBill.TaxAmount, StringFormat={}{0:N0} ₫}" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0" Opacity="0.8">
+                    <TextBlock Grid.Column="0" Text="Discount" FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding CurrentBill.DiscountAmount, StringFormat={}{0:N0} ₫}" FontSize="13" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                  </Grid>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,8,0,8"/>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="Tổng cộng" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding CurrentBill.GrandTotal, StringFormat={}{0:N0} ₫}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"/>
+                  </Grid>
+                </StackPanel>
+                <!-- Payment method quick-select: 4 columns -->
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                  <Button Grid.Column="0" Command="{Binding SetPaymentMethodCommand}" CommandParameter="Card" Classes="choice"
+                          Classes.selected="{Binding SelectedPaymentMethod, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Card}">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                      <PathIcon Data="{StaticResource IconCreditCard}" Width="20" Height="20" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                      <TextBlock Text="Thẻ" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="1" Command="{Binding SetPaymentMethodCommand}" CommandParameter="Cash" Classes="choice"
+                          Classes.selected="{Binding SelectedPaymentMethod, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Cash}">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                      <PathIcon Data="{StaticResource IconCash}" Width="20" Height="20" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                      <TextBlock Text="Tiền mặt" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="2" Command="{Binding SetPaymentMethodCommand}" CommandParameter="QR" Classes="choice"
+                          Classes.selected="{Binding SelectedPaymentMethod, Converter={StaticResource StringEqualsConverter}, ConverterParameter=QR}">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                      <PathIcon Data="{StaticResource IconQrCode}" Width="20" Height="20" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                      <TextBlock Text="QR" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="3" Command="{Binding SetPaymentMethodCommand}" CommandParameter="Other" Classes="choice"
+                          Classes.selected="{Binding SelectedPaymentMethod, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Other}">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                      <PathIcon Data="{StaticResource IconMoreVertical}" Width="20" Height="20" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                      <TextBlock Text="Khác" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <!-- CHARGE button: h-16, CHARGE left, total right -->
+                <Button Command="{Binding PayCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Classes="primary lg">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="Thanh toán" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{Binding CurrentBill.GrandTotal, StringFormat={}{0:N0} ₫}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+                  </Grid>
+                </Button>
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
+                    <Button Grid.Column="0" Command="{Binding OpenMergeDialogCommand}" ToolTip.Tip="Merge" Classes="secondary sm">
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <PathIcon Data="{StaticResource IconBookmark}" Width="14" Height="14" Foreground="{DynamicResource OnSurfaceBrush}"/>
+      <TextBlock Text="Merge" VerticalAlignment="Center"/>
+    </StackPanel>
+  </Button>
+  <Button Grid.Column="1" Command="{Binding RequestVoidBillCommand}" ToolTip.Tip="Void bill" Classes="secondary sm">
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <PathIcon Data="{StaticResource IconDelete}" Width="14" Height="14" Foreground="{DynamicResource ErrorBrush}"/>
+      <TextBlock Text="Void" VerticalAlignment="Center"/>
+    </StackPanel>
+  </Button>
+  <Button Grid.Column="2" Command="{Binding OpenReceiptPreviewCommand}" ToolTip.Tip="Receipt" Classes="secondary sm">
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <PathIcon Data="{StaticResource IconReceipt}" Width="14" Height="14" Foreground="{DynamicResource OnSurfaceBrush}"/>
+      <TextBlock Text="Receipt" VerticalAlignment="Center"/>
+    </StackPanel>
+  </Button>
+  <Button Grid.Column="3" Command="{Binding OpenDrinkTagsPreviewCommand}" ToolTip.Tip="Tags" Classes="secondary sm">
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <PathIcon Data="{StaticResource IconDiscount}" Width="14" Height="14" Foreground="{DynamicResource OnSurfaceBrush}"/>
+      <TextBlock Text="Tags" VerticalAlignment="Center"/>
+    </StackPanel>
+  </Button>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+      <!-- Recipe sidebar -->                <Border HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="360" ZIndex="10" Margin="0"
+              Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0"
+              IsVisible="{Binding IsRecipeSidebarOpen}" BoxShadow="{StaticResource ShadowDialog}">
+        <StackPanel Margin="16" Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding RecipeSidebarTitle}" FontWeight="{StaticResource TitleFontWeight}" FontSize="{DynamicResource SubtitleFontSize}"
+                       Foreground="{DynamicResource OnSurfaceBrush}" TextTrimming="CharacterEllipsis"/>
+            <Button Grid.Column="1" Command="{Binding CloseRecipeSidebarCommand}" ToolTip.Tip="Close" Classes="ghost icon sm">
+              <PathIcon Data="{StaticResource IconDelete}" Width="18" Height="18" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            </Button>
+          </Grid>
+          <TextBlock Text="{Binding RecipeSidebarOrderNote, StringFormat='Order note: {0}'}" FontSize="{DynamicResource CaptionFontSize}" FontStyle="Italic"
+                     Foreground="{DynamicResource OnSurfaceMutedBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding RecipeSidebarOrderNote, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+          <TextBlock Text="Ingredients" FontWeight="SemiBold" FontSize="{DynamicResource CaptionFontSize}" Foreground="{DynamicResource SecondaryBrush}"/>
+          <ItemsControl ItemsSource="{Binding RecipeSidebarIngredients}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" FontSize="{DynamicResource CaptionFontSize}" Margin="0,2" TextWrapping="Wrap" Foreground="{DynamicResource OnSurfaceBrush}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="Steps" FontWeight="SemiBold" FontSize="{DynamicResource CaptionFontSize}" Margin="0,8,0,0" Foreground="{DynamicResource SecondaryBrush}"/>
+          <ItemsControl ItemsSource="{Binding RecipeSidebarSteps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" FontSize="{DynamicResource CaptionFontSize}" Margin="0,2" TextWrapping="Wrap" Foreground="{DynamicResource OnSurfaceBrush}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </Grid>
+    </Grid>
+
+    <!-- Dialog: Customize line (guide: image left, options right, larger stepper) -->
+    <Border x:Name="CustomizationOverlay" IsVisible="{Binding IsCustomizationOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">        <Border x:Name="CustomizationDialogPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}"
+              Padding="0" CornerRadius="{DynamicResource CornerRadius16}" MinWidth="520" MaxWidth="640"
+              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Focusable="True"
+              BoxShadow="{StaticResource ShadowDialog}">
+        <Border.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding ConfirmCustomizationCommand}"/>
+          <KeyBinding Gesture="Escape" Command="{Binding CloseCustomizationCommand}"/>
+        </Border.KeyBindings>
+        <Grid RowDefinitions="*,Auto" ColumnDefinitions="Auto,*">
+          <!-- Left: large image, name, description, price, large circular stepper -->
+          <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource SurfaceMutedBrush}" Padding="24" MinWidth="220" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+            <StackPanel Spacing="16" HorizontalAlignment="Center">
+              <Border Width="200" Height="200" CornerRadius="{DynamicResource CornerRadius12}" Background="{DynamicResource PrimaryBrush}" Opacity="0.12">
+                <TextBlock Text="☕" FontSize="72" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" Opacity="0.9"/>
+              </Border>
+              <TextBlock Text="{Binding CustomizationLine.ProductName}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+              <TextBlock Text="Customize options below." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" TextAlignment="Center"/>
+              <TextBlock Text="{Binding CustomizationLine.UnitPrice, StringFormat='{}{0:N0} ₫'}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
+              <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+                <Button Command="{Binding CustomizationLine.DecrementQtyCommand}" MinWidth="48" Classes="secondary icon">
+                  <PathIcon Data="{StaticResource IconSubtract}" Width="20" Height="20"/>
+                </Button>
+                <TextBlock Text="{Binding CustomizationLine.Quantity}" FontSize="20" FontWeight="SemiBold"
+                           Foreground="{DynamicResource OnSurfaceBrush}" VerticalAlignment="Center" MinWidth="32" TextAlignment="Center"/>
+                <Button Command="{Binding CustomizationLine.IncrementQtyCommand}" MinWidth="48" Classes="secondary icon">
+                  <PathIcon Data="{StaticResource IconAdd}" Width="20" Height="20"/>
+                </Button>
+              </StackPanel>
+              <Border Background="{DynamicResource PrimaryBrush}" Opacity="0.15" CornerRadius="{DynamicResource CornerRadius8}" Padding="12,8">
+                <TextBlock Text="{Binding CustomizationLine.LineTotal, StringFormat='Line total: {0:N0} ₫'}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
+              </Border>
+            </StackPanel>
+          </Border>
+          <!-- Right: options grid -->
+          <ScrollViewer Grid.Row="0" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="16" Margin="24" VerticalAlignment="Top">
+              <TextBlock Text="Ice" FontSize="{DynamicResource CaptionFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              <ItemsControl ItemsSource="{Binding IceLevels}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Content="{Binding}" Command="{Binding #Root.DataContext.SetCustomizationIceCommand}" CommandParameter="{Binding}" Classes="secondary"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Sugar" FontSize="{DynamicResource CaptionFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              <ItemsControl ItemsSource="{Binding SugarLevels}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Content="{Binding}" Command="{Binding #Root.DataContext.SetCustomizationSugarCommand}" CommandParameter="{Binding}" Classes="secondary"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Size" FontSize="{DynamicResource CaptionFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              <ItemsControl ItemsSource="{Binding SizeOptions}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Content="{Binding}" Command="{Binding #Root.DataContext.SetCustomizationSizeCommand}" CommandParameter="{Binding}" Classes="secondary"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Note" FontSize="{DynamicResource CaptionFontSize}" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              <TextBox Text="{Binding CustomizationLine.Note}" Watermark="Special instructions" MinHeight="44"
+                       Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+            </StackPanel>
+          </ScrollViewer>
+            <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Padding="24" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+              <Grid ColumnDefinitions="*,*">
+                <Button Grid.Column="0" Content="Close" Command="{Binding CloseCustomizationCommand}" HorizontalAlignment="Left" Classes="danger lg"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
+                  <Button Content="Add to order" Command="{Binding ConfirmCustomizationCommand}" IsVisible="{Binding IsPendingAdd}" Classes="primary lg"/>
+                  <Button Content="Apply" Command="{Binding ConfirmCustomizationCommand}" IsVisible="{Binding !IsPendingAdd}" Classes="primary lg"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+        </Grid>
+      </Border>
+    </Border>
+
+    <!-- Overlay: Payment (guide: header with total, split toggle, method inputs, footer) -->
+    <controls:ModalOverlay IsOpen="{Binding IsPaymentOpen}" Title="Thanh toán">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,16">
+          <Border Background="{DynamicResource PrimaryBrush}" Opacity="0.2" CornerRadius="999" Padding="12,6" HorizontalAlignment="Center" Margin="0,0,0,8">
+            <TextBlock Text="{Binding CurrentBill.Label, StringFormat='Order {0}'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}"/>
+          </Border>
+          <TextBlock Text="Tổng thanh toán" FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}" HorizontalAlignment="Center"/>
+          <TextBlock Text="{Binding CurrentBill.GrandTotal, StringFormat='{}{0:N0} ₫'}" FontSize="36" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}" HorizontalAlignment="Center"/>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="320">
+          <StackPanel Spacing="16">
+        <Border Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="{DynamicResource CornerRadius8}" Padding="16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="2">
+              <TextBlock Text="Split Payment" FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceBrush}"/>
+              <TextBlock Text="Allow multiple payment methods" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            </StackPanel>
+            <CheckBox Grid.Column="1" IsChecked="{Binding IsSplitPayment}" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}"/>
+          </Grid>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBox Text="{Binding CouponCode}" Watermark="Coupon code" MinWidth="140"
+                   Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <Button Content="Apply" Command="{Binding ApplyCouponCommand}" Classes="primary sm"/>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding IsSplitPayment}" Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox ItemsSource="{Binding PaymentMethods}" SelectedItem="{Binding SelectedPaymentMethod}" MinWidth="80"/>
+            <TextBox Text="{Binding PaymentEntryAmount}" Watermark="Amount" MinWidth="100"
+                     Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+            <Button Content="Add" Command="{Binding AddPaymentEntryCommand}" Classes="primary sm"/>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding PaymentEntries}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:PaymentEntryViewModel">
+                <Border Padding="8,4" Margin="0,2" Background="{DynamicResource SurfaceMutedBrush}" CornerRadius="{DynamicResource CornerRadius4}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+                  <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding Method}" VerticalAlignment="Center" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Amount, StringFormat='{}{0:N0} ₫'}" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                    <Button Grid.Column="2" Content="Remove" Command="{Binding #Root.DataContext.RemovePaymentEntryCommand}" CommandParameter="{Binding}" Classes="danger-soft sm"/>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding SplitTotal, StringFormat='Split total: {0:N0} ₫'}" FontSize="{DynamicResource CaptionFontSize}" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding ShowSingleAmount}">
+          <TextBlock Text="Amount" FontSize="{DynamicResource CaptionFontSize}" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+          <TextBox Text="{Binding PaymentAmount}" Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <TextBlock Text="{Binding ChangeDue, StringFormat='Tiền thừa: {0:N0} ₫'}" FontSize="13"
+                     Foreground="{DynamicResource PrimaryBrush}" IsVisible="{Binding ChangeDue}"/>
+        </StackPanel>
+        <TextBox Text="{Binding TipAmountText}" Watermark="Tip (optional)"
+                 Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="2" Padding="24,16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+          <StackPanel Spacing="12">
+            <TextBlock Text="{Binding PaymentError}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap"
+                       IsVisible="{Binding PaymentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <Button Content="Hoàn tất thanh toán" Command="{Binding CompletePaymentCommand}" HorizontalAlignment="Stretch" Classes="primary lg"/>
+            <Button Content="Hủy" Command="{Binding CancelPaymentCommand}" Classes="ghost muted"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </controls:ModalOverlay>
+
+    <!-- Overlay: Void line -->
+    <Border IsVisible="{Binding IsVoidLineDialogOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" Padding="{DynamicResource Margin24}"
+              CornerRadius="{DynamicResource CornerRadius12}" MinWidth="300" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <StackPanel Spacing="{DynamicResource Spacing8}">
+          <TextBlock Text="Void line - Reason" FontWeight="{StaticResource TitleFontWeight}" Foreground="{DynamicResource OnSurfaceBrush}"/>
+          <TextBox Text="{Binding VoidReason}" Watermark="Reason (optional)"
+                   Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Confirm void" Command="{Binding ConfirmVoidLineCommand}" Classes="danger"/>
+            <Button Content="Cancel" Command="{Binding CancelVoidLineCommand}" Classes="secondary"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- Overlay: Merge bill -->
+    <Border IsVisible="{Binding IsMergeConfirmOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" Padding="{DynamicResource Margin24}"
+              CornerRadius="{DynamicResource CornerRadius12}" MinWidth="300" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Merge bill" FontWeight="{StaticResource TitleFontWeight}" Foreground="{DynamicResource OnSurfaceBrush}"/>
+          <TextBlock IsVisible="{Binding MergeSourceBill, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="Merge selected bill into current? All items will be moved." Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+          <ListBox IsVisible="{Binding MergeSourceBill, Converter={x:Static ObjectConverters.IsNull}}"
+                   ItemsSource="{Binding MergeBillCandidates}" MinHeight="100" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:BillViewModel">
+                <Button Content="{Binding Label}" Command="{Binding #Root.DataContext.RequestMergeBillCommand}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Classes="secondary"/>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding MergeSourceBill, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Button Content="Confirm" Command="{Binding ConfirmMergeBillCommand}" Classes="primary"/>
+            <Button Content="Cancel" Command="{Binding CancelMergeBillCommand}" Classes="secondary"/>
+          </StackPanel>
+          <Button Content="Cancel" Command="{Binding CancelMergeBillCommand}" HorizontalAlignment="Right" IsVisible="{Binding MergeSourceBill, Converter={x:Static ObjectConverters.IsNull}}" Classes="secondary"/>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- Overlay: Void bill -->
+    <Border IsVisible="{Binding IsVoidBillDialogOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" Padding="{DynamicResource Margin24}"
+              CornerRadius="{DynamicResource CornerRadius12}" MinWidth="300" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <StackPanel Spacing="{DynamicResource Spacing8}">
+          <TextBlock Text="Void bill - Reason" FontWeight="{StaticResource TitleFontWeight}" Foreground="{DynamicResource OnSurfaceBrush}"/>
+          <TextBox Text="{Binding VoidBillReason}" Watermark="Reason (required)"
+                   Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Confirm void" Command="{Binding ConfirmVoidBillCommand}" Classes="danger"/>
+            <Button Content="Cancel" Command="{Binding CancelVoidBillCommand}" Classes="secondary"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- Overlay: Receipt preview (guide: Print Preview header, paper style content) -->
+    <Border IsVisible="{Binding IsReceiptPreviewOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}"
+              CornerRadius="{DynamicResource CornerRadius16}" MinWidth="360" MaxWidth="520" MaxHeight="520" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border Grid.Row="0" Padding="24,20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="Print Preview" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                <TextBlock Text="Verify details before sending to thermal printer." FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              </StackPanel>
+              <Button Grid.Column="1" Command="{Binding CloseReceiptPreviewCommand}" Classes="ghost icon">
+                <PathIcon Data="{StaticResource IconClose}" Width="24" Height="24" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              </Button>
+            </Grid>
+          </Border>
+          <ScrollViewer Grid.Row="1" MaxHeight="400" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="24">
+            <Border Background="{DynamicResource SurfaceMutedBrush}" Padding="20" CornerRadius="{DynamicResource CornerRadius8}">
+              <TextBlock Text="{Binding ReceiptPreviewText}" FontFamily="Consolas,Courier New" FontSize="12" TextWrapping="NoWrap" Foreground="{DynamicResource OnSurfaceBrush}"/>
+            </Border>
+          </ScrollViewer>
+          <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12" Margin="24,16">
+            <Button Content="Print" Command="{Binding PrintReceiptFromPreviewCommand}" Classes="primary"/>
+            <Button Content="Close" Command="{Binding CloseReceiptPreviewCommand}" Classes="secondary"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Border>
+
+    <!-- Overlay: Drink tags preview (guide: header + tag grid) -->
+    <Border IsVisible="{Binding IsDrinkTagsPreviewOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}"
+              CornerRadius="{DynamicResource CornerRadius16}" MinWidth="360" MaxWidth="600" MaxHeight="540" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border Grid.Row="0" Padding="24,20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="Drink Tags Preview" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                <TextBlock Text="Verify drink tags before sending to tag printer." FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              </StackPanel>
+              <Button Grid.Column="1" Command="{Binding CloseDrinkTagsPreviewCommand}" Classes="ghost icon">
+                <PathIcon Data="{StaticResource IconClose}" Width="24" Height="24" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+              </Button>
+            </Grid>
+          </Border>
+          <ScrollViewer Grid.Row="1" MaxHeight="360" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="24">
+            <ItemsControl ItemsSource="{Binding DrinkTagPreviews}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="avaloniaModels:DrinkTagPreviewItem">
+                  <Border Width="240" Height="140" Margin="0,0,8,8" Padding="12" Background="{DynamicResource SurfaceMutedBrush}"
+                          BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource CornerRadius8}">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" FontSize="{DynamicResource BodyFontSize}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource OnSurfaceBrush}"/>
+                      <TextBlock Text="{Binding Size, StringFormat='Size: {0}'}" FontSize="{DynamicResource CaptionFontSize}" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+                      <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource CaptionFontSize}" Foreground="{DynamicResource OnSurfaceMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding Detail, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                      <TextBlock Text="{Binding Note}" FontSize="{DynamicResource CaptionFontSize}" FontStyle="Italic" Foreground="{DynamicResource OnSurfaceMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding Note, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12" Margin="24,16">
+            <Button Content="Print" Command="{Binding PrintDrinkTagsCommand}" Classes="primary"/>
+            <Button Content="Close" Command="{Binding CloseDrinkTagsPreviewCommand}" Classes="secondary"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Border>
+
+    <!-- Overlay: Recall held -->
+    <Border IsVisible="{Binding IsRecallOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" Padding="{DynamicResource Margin24}"
+              CornerRadius="{DynamicResource CornerRadius12}" MinWidth="300" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <StackPanel Spacing="{DynamicResource Spacing8}">
+          <TextBlock Text="Recall held bill" FontWeight="{StaticResource TitleFontWeight}" Margin="0,0,0,8" Foreground="{DynamicResource OnSurfaceBrush}"/>
+          <ListBox ItemsSource="{Binding HeldBills}" MinHeight="120" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:BillViewModel">
+                <Button Content="{Binding Label}" Command="{Binding $parent[UserControl].DataContext.RecallBillCommand}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Classes="secondary"/>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Button Content="Close" Command="{Binding CloseRecallCommand}" HorizontalAlignment="Right" Margin="0,8,0,0" Classes="secondary"/>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- Overlay: Customer search -->
+    <Border IsVisible="{Binding IsCustomerSearchOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" Padding="{DynamicResource Margin24}"
+              CornerRadius="{DynamicResource CornerRadius12}" MinWidth="340" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <StackPanel Spacing="{DynamicResource Spacing8}">
+          <TextBlock Text="Customer lookup" FontWeight="{StaticResource TitleFontWeight}" Foreground="{DynamicResource OnSurfaceBrush}"/>
+          <TextBox Text="{Binding CustomerSearchTerm}" Watermark="Name or phone"
+                   Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <Button Content="Search" Command="{Binding SearchCustomersCommand}" Classes="primary"/>
+          <ListBox ItemsSource="{Binding CustomerSearchResults}" MinHeight="180" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="models:Customer">
+                <Button Content="{Binding Name}" Command="{Binding #Root.DataContext.SelectCustomerCommand}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Classes="secondary"/>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Button Content="Close" Command="{Binding CloseCustomerSearchCommand}" Classes="secondary"/>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- Overlay: New customer -->
+    <Border IsVisible="{Binding IsNewCustomerOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" Padding="{DynamicResource Margin24}"
+              CornerRadius="{DynamicResource CornerRadius12}" MinWidth="320" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <StackPanel Spacing="{DynamicResource Spacing8}">
+          <TextBlock Text="New customer" FontWeight="{StaticResource TitleFontWeight}" Foreground="{DynamicResource OnSurfaceBrush}"/>
+          <TextBox Text="{Binding NewCustomerName}" Watermark="Name" Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <TextBox Text="{Binding NewCustomerPhone}" Watermark="Phone *" Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <TextBox Text="{Binding NewCustomerEmail}" Watermark="Email" Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <TextBox Text="{Binding NewCustomerAddress}" Watermark="Address" Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Save" Command="{Binding SaveNewCustomerCommand}" Classes="primary"/>
+            <Button Content="Cancel" Command="{Binding CloseNewCustomerCommand}" Classes="secondary"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- Overlay: Redeem points -->
+    <Border IsVisible="{Binding IsRedeemPointsOpen}" Background="{DynamicResource OverlayDimBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" Padding="{DynamicResource Margin24}"
+              CornerRadius="{DynamicResource CornerRadius12}" MinWidth="300" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <StackPanel Spacing="{DynamicResource Spacing8}">
+          <TextBlock Text="Redeem points" FontWeight="{StaticResource TitleFontWeight}" Foreground="{DynamicResource OnSurfaceBrush}"/>
+          <TextBox Text="{Binding PointsToRedeemText}" Watermark="Points to redeem"
+                   Background="{DynamicResource SurfaceMutedBrush}" Foreground="{DynamicResource OnSurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Apply" Command="{Binding ConfirmRedeemPointsCommand}" Classes="primary"/>
+            <Button Content="Cancel" Command="{Binding CloseRedeemPointsCommand}" Classes="secondary"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

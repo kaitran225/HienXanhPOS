@@ -1,0 +1,208 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:POS.Avalonia.ViewModels"
+             xmlns:core="using:POS.Core.Models"
+             xmlns:controls="using:POS.Avalonia.Controls"
+             x:Class="POS.Avalonia.Views.ProblemReportsView"
+             x:Name="Root"
+             x:DataType="vm:ProblemReportsViewModel"
+             Background="{DynamicResource BackgroundBrush}">
+  <Grid RowDefinitions="Auto,*">
+    <!-- Header -->
+    <StackPanel Grid.Row="0" Spacing="{DynamicResource Spacing16}" Margin="24,24,24,0">
+      <controls:PageTitle Title="Problem Reports">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
+          <Button Command="{Binding LoadCommand}" Classes="secondary sm">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource IconRefresh}" Width="16" Height="16"
+                        Foreground="{DynamicResource OnSurfaceBrush}"/>
+              <TextBlock Text="Refresh"/>
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding OpenFormCommand}" Classes="primary sm">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource IconAdd}" Width="16" Height="16"
+                        Foreground="{DynamicResource OnPrimaryBrush}"/>
+              <TextBlock Text="Report Issue"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </controls:PageTitle>
+
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" Height="4"/>
+
+      <!-- KPI Row -->
+      <Grid ColumnDefinitions="*,*,*,*">
+        <controls:KpiCard Grid.Column="0" Margin="0,0,6,0"
+                          Title="Total Reports"
+                          Value="{Binding TotalCount}"
+                          Subtitle="All time"
+                          AccentBrush="{DynamicResource SecondaryBrush}"/>
+        <controls:KpiCard Grid.Column="1" Margin="6,0"
+                          Title="Open"
+                          Value="{Binding OpenCount}"
+                          Subtitle="Needs attention"
+                          AccentBrush="{DynamicResource ErrorBrush}"/>
+        <controls:KpiCard Grid.Column="2" Margin="6,0"
+                          Title="Resolved"
+                          Value="{Binding ResolvedCount}"
+                          Subtitle="Completed"
+                          AccentBrush="{DynamicResource SuccessBrush}"/>
+        <controls:KpiCard Grid.Column="3" Margin="6,0,0,0"
+                          Title="High Priority"
+                          Value="{Binding HighPriorityCount}"
+                          Subtitle="Urgent issues"
+                          AccentBrush="{DynamicResource ErrorBrush}"/>
+      </Grid>
+
+      <!-- Filter Bar -->
+      <Grid ColumnDefinitions="300,*">
+        <controls:SearchBox Grid.Column="0" Text="{Binding SearchText}" Watermark="Search reports..."/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing4}"
+                    HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Button Content="All" Command="{Binding SetFilterPriorityCommand}" CommandParameter="All" Classes="filter" Classes.selected="{Binding FilterPriority, Converter={StaticResource StringEqualsConverter}, ConverterParameter=All}"/>
+          <Button Content="High" Command="{Binding SetFilterPriorityCommand}" CommandParameter="High" Classes="filter" Classes.selected="{Binding FilterPriority, Converter={StaticResource StringEqualsConverter}, ConverterParameter=High}"/>
+          <Button Content="Medium" Command="{Binding SetFilterPriorityCommand}" CommandParameter="Medium" Classes="filter" Classes.selected="{Binding FilterPriority, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Medium}"/>
+          <Button Content="Low" Command="{Binding SetFilterPriorityCommand}" CommandParameter="Low" Classes="filter" Classes.selected="{Binding FilterPriority, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Low}"/>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+
+    <!-- Data Table -->
+    <controls:Card Grid.Row="1" Padding="16" Margin="24,16,24,24">
+      <Grid RowDefinitions="Auto,*">
+        <!-- Column Headers -->
+        <Border Grid.Row="0" Padding="12,10" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="*,110,90,90,110,130,100">
+            <TextBlock Grid.Column="0" Text="Title" FontSize="{DynamicResource CaptionFontSize}"
+                       FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            <TextBlock Grid.Column="1" Text="Category" FontSize="{DynamicResource CaptionFontSize}"
+                       FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            <TextBlock Grid.Column="2" Text="Priority" FontSize="{DynamicResource CaptionFontSize}"
+                       FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            <TextBlock Grid.Column="3" Text="Status" FontSize="{DynamicResource CaptionFontSize}"
+                       FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            <TextBlock Grid.Column="4" Text="Reported By" FontSize="{DynamicResource CaptionFontSize}"
+                       FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            <TextBlock Grid.Column="5" Text="Date" FontSize="{DynamicResource CaptionFontSize}"
+                       FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            <TextBlock Grid.Column="6" Text="Actions" FontSize="{DynamicResource CaptionFontSize}"
+                       FontWeight="SemiBold" Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                       HorizontalAlignment="Right"/>
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="0" Height="1" Background="{DynamicResource BorderBrush}" VerticalAlignment="Bottom"/>
+
+        <!-- Rows -->
+        <ListBox Grid.Row="1" ItemsSource="{Binding FilteredReports}" MinHeight="320"
+                 Background="{DynamicResource SurfaceBrush}" BorderThickness="0">
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="core:ProblemReport">
+              <Border Padding="12,10" Margin="0,1" CornerRadius="8">
+                <Grid ColumnDefinitions="*,110,90,90,110,130,100">
+                  <!-- Title -->
+                  <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="{DynamicResource BodyFontSize}"
+                               Foreground="{DynamicResource OnSurfaceBrush}" FontWeight="Medium"
+                               TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+
+                  <!-- Category -->
+                  <Border Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left"
+                          Background="{DynamicResource SurfaceMutedBrush}"
+                          CornerRadius="{DynamicResource CornerRadius4}" Padding="8,4">
+                    <TextBlock Text="{Binding Category}" FontSize="{DynamicResource CaptionFontSize}"
+                               Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+                  </Border>
+
+                  <!-- Priority -->
+                  <Panel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <controls:StatusBadge Text="{Binding Priority}"
+                                          IsVisible="{Binding Priority, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                          BadgeBrush="{DynamicResource ErrorBrush}"/>
+                  </Panel>
+
+                  <!-- Status -->
+                  <Panel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <controls:StatusBadge Text="{Binding Status}"
+                                          IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                          BadgeBrush="{DynamicResource SuccessBrush}"/>
+                  </Panel>
+
+                  <!-- Reported By -->
+                  <TextBlock Grid.Column="4" Text="{Binding ReportedBy}" VerticalAlignment="Center"
+                             FontSize="{DynamicResource CaptionFontSize}" Foreground="{DynamicResource SecondaryBrush}"
+                             TextTrimming="CharacterEllipsis"/>
+
+                  <!-- Date -->
+                  <TextBlock Grid.Column="5" Text="{Binding ReportedAt, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
+                             VerticalAlignment="Center" FontSize="{DynamicResource CaptionFontSize}"
+                             Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+
+                  <!-- Actions -->
+                  <Button Grid.Column="6" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding #Root.((vm:ProblemReportsViewModel)DataContext).ResolveCommand}" CommandParameter="{Binding}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="secondary success sm">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <PathIcon Data="{StaticResource IconCheck}" Width="12" Height="12"
+                                Foreground="{DynamicResource SuccessBrush}"/>
+                      <TextBlock Text="Resolve"/>
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+    </controls:Card>
+
+    <!-- Form Modal Overlay -->
+    <Border Grid.Row="0" Grid.RowSpan="2" IsVisible="{Binding IsFormOpen}"
+            Background="{DynamicResource OverlayDimBrush}" ZIndex="100">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}"
+              Padding="24" CornerRadius="{DynamicResource CornerRadius12}" MinWidth="420"
+              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+              BoxShadow="{StaticResource ShadowDialog}">
+        <StackPanel Spacing="{DynamicResource Spacing16}">
+          <TextBlock Text="Report Issue" FontSize="{DynamicResource SubtitleFontSize}"
+                     FontWeight="{StaticResource SubtitleFontWeight}" Foreground="{DynamicResource OnSurfaceBrush}"/>
+
+          <TextBox Text="{Binding Title}" Watermark="Title"/>
+
+          <TextBox Text="{Binding Description}" Watermark="Description" AcceptsReturn="True"
+                   MinHeight="80" TextWrapping="Wrap"/>
+
+          <!-- Category -->
+          <StackPanel Spacing="{DynamicResource Spacing4}">
+            <TextBlock Text="Category" FontSize="{DynamicResource CaptionFontSize}"
+                       Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            <ComboBox SelectedItem="{Binding Category}" HorizontalAlignment="Stretch" MinWidth="200">
+              <ComboBoxItem Content="Equipment"/>
+              <ComboBoxItem Content="Inventory"/>
+              <ComboBoxItem Content="Staff"/>
+              <ComboBoxItem Content="Service"/>
+              <ComboBoxItem Content="Facility"/>
+              <ComboBoxItem Content="Other"/>
+            </ComboBox>
+          </StackPanel>
+
+          <!-- Priority -->
+          <StackPanel Spacing="{DynamicResource Spacing4}">
+            <TextBlock Text="Priority" FontSize="{DynamicResource CaptionFontSize}"
+                       Foreground="{DynamicResource OnSurfaceMutedBrush}"/>
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
+              <Button Content="Low" Command="{Binding SetPriorityCommand}" CommandParameter="Low" Classes="filter" Classes.selected="{Binding Priority, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Low}"/>
+              <Button Content="Medium" Command="{Binding SetPriorityCommand}" CommandParameter="Medium" Classes="filter" Classes.selected="{Binding Priority, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Medium}"/>
+              <Button Content="High" Command="{Binding SetPriorityCommand}" CommandParameter="High" Classes="filter" Classes.selected="{Binding Priority, Converter={StaticResource StringEqualsConverter}, ConverterParameter=High}"/>
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" Margin="0,8,0,0">
+            <Button Content="Save" Command="{Binding SaveCommand}" Classes="primary"/>
+            <Button Content="Cancel" Command="{Binding CloseFormCommand}"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

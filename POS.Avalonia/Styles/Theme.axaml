@@ -1,0 +1,278 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- HienXanh theme: dark petrol canvas with charcoal cards and one lime-chartreuse
+       accent in Dark; off-white canvas, white cards, deep-petrol accent in Light
+       (lime fails contrast on white, so it lives only as tints there). Warm amber
+       carries attention/money. Hairline borders instead of shadows; input borders
+       reach 3:1 so editable fields stay findable. Each variant defines Color
+       tokens; semantic brushes derive from them. Views reference brushes with
+       DynamicResource so a theme switch applies live. -->
+
+  <!-- Theme-independent tokens -->
+  <BoxShadows x:Key="ShadowAppBar">0 1 2 0 #40000000</BoxShadows>
+  <BoxShadows x:Key="ShadowContent">0 1 3 0 #30000000</BoxShadows>
+  <BoxShadows x:Key="ShadowCard">0 1 2 0 #1F000000</BoxShadows>
+  <BoxShadows x:Key="ShadowDialog">0 8 32 0 #66000000</BoxShadows>
+  <BoxShadows x:Key="ShadowLogin">0 4 20 0 #40000000</BoxShadows>
+  <BoxShadows x:Key="ShadowCardLight">0 1 2 0 #14000000</BoxShadows>
+  <BoxShadows x:Key="ShadowCardSoft">0 1 2 0 #0D000000</BoxShadows>
+
+  <ResourceDictionary.ThemeDictionaries>
+    <!-- ============================ DARK (default) ============================ -->
+    <ResourceDictionary x:Key="Dark">
+      <!-- Primitive color tokens -->
+      <Color x:Key="PrimaryColor">#BAD344</Color>
+      <Color x:Key="PrimaryLightColor">#2B3413</Color>
+      <Color x:Key="PrimaryHoverColor">#C8DE52</Color>
+      <Color x:Key="PrimaryPressedColor">#A5BE36</Color>
+      <Color x:Key="SecondaryColor">#E0B45C</Color>
+      <Color x:Key="SecondaryLightColor">#2E2513</Color>
+      <Color x:Key="ErrorColor">#EC8B82</Color>
+      <Color x:Key="ErrorBgColor">#33EC8B82</Color>
+      <Color x:Key="SuccessColor">#6FC08A</Color>
+      <Color x:Key="SuccessBgColor">#336FC08A</Color>
+      <Color x:Key="WarningColor">#E4AF66</Color>
+      <Color x:Key="InfoColor">#7FB2E0</Color>
+      <Color x:Key="AccentAmberColor">#E4AF66</Color>
+      <Color x:Key="DangerColor">#EC8B82</Color>
+      <Color x:Key="DangerLightColor">#33EC8B82</Color>
+      <Color x:Key="FocusColor">#D9F07E</Color>
+
+      <Color x:Key="BackgroundColor">#012E33</Color>
+      <Color x:Key="SurfaceColor">#1A1D1D</Color>
+      <Color x:Key="SurfaceMutedColor">#202728</Color>
+      <Color x:Key="BorderColor">#2C3738</Color>
+      <Color x:Key="BorderStrongColor">#5C7273</Color>
+      <Color x:Key="BlackColor">#011A1C</Color>
+      <Color x:Key="BlackSurfaceColor">#15282B</Color>
+      <Color x:Key="SidebarColor">#01272C</Color>
+      <Color x:Key="OnSurfaceColor">#F3F5F4</Color>
+      <Color x:Key="OnSurfaceMutedColor">#9FB4AF</Color>
+      <Color x:Key="OnPrimaryColor">#131503</Color>
+
+      <Color x:Key="NavSelectedColor">#BAD344</Color>
+      <Color x:Key="SidebarBorderColor">#1C2C2E</Color>
+      <Color x:Key="SidebarHoverColor">#0B3339</Color>
+      <Color x:Key="SidebarItemColor">#33BAD344</Color>
+      <Color x:Key="AppBarIconBgColor">#22FFFFFF</Color>
+      <Color x:Key="AppBarUserBgColor">#18FFFFFF</Color>
+      <Color x:Key="AppBarButtonBgColor">#30FFFFFF</Color>
+      <Color x:Key="AppBarButtonBorderColor">#28FFFFFF</Color>
+
+      <Color x:Key="OverlayDimColor">#CC01181A</Color>
+      <Color x:Key="OverlayDimStrongColor">#E601181A</Color>
+      <Color x:Key="StockLowColor">#E4AF66</Color>
+      <Color x:Key="AvailableColor">#6FC08A</Color>
+      <Color x:Key="OccupiedColor">#E4AF66</Color>
+      <Color x:Key="DarkBorderHoverColor">#5C7273</Color>
+      <Color x:Key="DarkTextSecondaryColor">#9CC6BF</Color>
+
+      <!-- Semantic brushes -->
+      <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
+      <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource PrimaryHoverColor}"/>
+      <SolidColorBrush x:Key="PrimaryPressedBrush" Color="{StaticResource PrimaryPressedColor}"/>
+      <SolidColorBrush x:Key="PrimaryLightBrush" Color="{StaticResource PrimaryLightColor}"/>
+      <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource SecondaryColor}"/>
+      <SolidColorBrush x:Key="SecondaryLightBrush" Color="{StaticResource SecondaryLightColor}"/>
+      <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}"/>
+
+      <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}"/>
+      <SolidColorBrush x:Key="ErrorBgBrush" Color="{StaticResource ErrorBgColor}"/>
+      <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
+      <SolidColorBrush x:Key="SuccessBgBrush" Color="{StaticResource SuccessBgColor}"/>
+      <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}"/>
+      <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}"/>
+      <SolidColorBrush x:Key="AccentAmberBrush" Color="{StaticResource AccentAmberColor}"/>
+      <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
+      <SolidColorBrush x:Key="DangerLightBrush" Color="{StaticResource DangerLightColor}"/>
+
+      <SolidColorBrush x:Key="AvailableBrush" Color="{StaticResource AvailableColor}"/>
+      <SolidColorBrush x:Key="OccupiedBrush" Color="{StaticResource OccupiedColor}"/>
+
+      <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BackgroundColor}"/>
+      <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+      <SolidColorBrush x:Key="SurfaceMutedBrush" Color="{StaticResource SurfaceMutedColor}"/>
+      <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
+      <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}"/>
+      <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource BlackColor}"/>
+      <SolidColorBrush x:Key="BlackSurfaceBrush" Color="{StaticResource BlackSurfaceColor}"/>
+      <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource SidebarColor}"/>
+      <SolidColorBrush x:Key="OnSurfaceBrush" Color="{StaticResource OnSurfaceColor}"/>
+      <SolidColorBrush x:Key="OnSurfaceMutedBrush" Color="{StaticResource OnSurfaceMutedColor}"/>
+      <SolidColorBrush x:Key="OnPrimaryBrush" Color="{StaticResource OnPrimaryColor}"/>
+
+      <SolidColorBrush x:Key="AppBarIconBgBrush" Color="{StaticResource AppBarIconBgColor}"/>
+      <SolidColorBrush x:Key="AppBarUserBgBrush" Color="{StaticResource AppBarUserBgColor}"/>
+      <SolidColorBrush x:Key="AppBarButtonBgBrush" Color="{StaticResource AppBarButtonBgColor}"/>
+      <SolidColorBrush x:Key="AppBarButtonBorderBrush" Color="{StaticResource AppBarButtonBorderColor}"/>
+
+      <SolidColorBrush x:Key="NavSelectedBrush" Color="{StaticResource NavSelectedColor}"/>
+      <SolidColorBrush x:Key="NavSelectedFgBrush" Color="{StaticResource OnPrimaryColor}"/>
+      <SolidColorBrush x:Key="SidebarBorderBrush" Color="{StaticResource SidebarBorderColor}"/>
+      <SolidColorBrush x:Key="SidebarHoverBrush" Color="{StaticResource SidebarHoverColor}"/>
+      <SolidColorBrush x:Key="SidebarItemBrush" Color="{StaticResource SidebarItemColor}"/>
+
+      <!-- Legacy dark tokens (aliases) -->
+      <SolidColorBrush x:Key="DarkBackgroundBrush" Color="{StaticResource BackgroundColor}"/>
+      <SolidColorBrush x:Key="DarkSurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+      <SolidColorBrush x:Key="DarkSurfaceAltBrush" Color="{StaticResource SurfaceMutedColor}"/>
+      <SolidColorBrush x:Key="DarkBorderBrush" Color="{StaticResource BorderColor}"/>
+      <SolidColorBrush x:Key="DarkBorderHoverBrush" Color="{StaticResource DarkBorderHoverColor}"/>
+      <SolidColorBrush x:Key="DarkTextPrimaryBrush" Color="{StaticResource OnSurfaceColor}"/>
+      <SolidColorBrush x:Key="DarkTextMutedBrush" Color="{StaticResource OnSurfaceMutedColor}"/>
+      <SolidColorBrush x:Key="DarkTextSecondaryBrush" Color="{StaticResource DarkTextSecondaryColor}"/>
+
+      <SolidColorBrush x:Key="OverlayDimBrush" Color="{StaticResource OverlayDimColor}"/>
+      <SolidColorBrush x:Key="OverlayDimStrongBrush" Color="{StaticResource OverlayDimStrongColor}"/>
+
+      <SolidColorBrush x:Key="StockLowBrush" Color="{StaticResource StockLowColor}"/>
+
+      <SolidColorBrush x:Key="StatusBarAvailableBrush" Color="{StaticResource AvailableColor}"/>
+      <SolidColorBrush x:Key="StatusBarOccupiedBrush" Color="{StaticResource OccupiedColor}"/>
+      <SolidColorBrush x:Key="StatusBarReservedBrush" Color="{StaticResource ErrorColor}"/>
+
+      <SolidColorBrush x:Key="BadgeNewBrush" Color="{StaticResource PrimaryLightColor}"/>
+      <SolidColorBrush x:Key="BadgePendingBrush" Color="{StaticResource SecondaryLightColor}"/>
+      <SolidColorBrush x:Key="BadgeAlertBrush" Color="{StaticResource ErrorBgColor}"/>
+      <SolidColorBrush x:Key="BadgeBrush100" Color="#64FFFFFF"/>
+      <SolidColorBrush x:Key="BadgeBrush200" Color="#40FFFFFF"/>
+      <SolidColorBrush x:Key="BadgeBrush300" Color="{StaticResource ErrorColor}"/>
+      <SolidColorBrush x:Key="BadgeBrush400" Color="{StaticResource SuccessColor}"/>
+
+      <SolidColorBrush x:Key="KpiWarningBrush" Color="{StaticResource AccentAmberColor}"/>
+      <SolidColorBrush x:Key="KpiWarningBgBrush" Color="{StaticResource AccentAmberColor}" Opacity="0.3"/>
+      <SolidColorBrush x:Key="KpiErrorBrush" Color="{StaticResource ErrorColor}"/>
+      <SolidColorBrush x:Key="KpiErrorBgBrush" Color="{StaticResource ErrorColor}" Opacity="0.2"/>
+      <SolidColorBrush x:Key="KpiIconPrimaryBrush" Color="{StaticResource PrimaryColor}"/>
+      <SolidColorBrush x:Key="KpiIconErrorBrush" Color="{StaticResource ErrorColor}"/>
+      <SolidColorBrush x:Key="KpiIconWarningBrush" Color="{StaticResource AccentAmberColor}"/>
+    </ResourceDictionary>
+
+    <!-- ============================ LIGHT ============================ -->
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="PrimaryColor">#0E535A</Color>
+      <Color x:Key="PrimaryLightColor">#E9F2D3</Color>
+      <Color x:Key="PrimaryHoverColor">#0B454B</Color>
+      <Color x:Key="PrimaryPressedColor">#09363B</Color>
+      <Color x:Key="SecondaryColor">#5C6B16</Color>
+      <Color x:Key="SecondaryLightColor">#F1F4DC</Color>
+      <Color x:Key="ErrorColor">#A63429</Color>
+      <Color x:Key="ErrorBgColor">#1AA63429</Color>
+      <Color x:Key="SuccessColor">#2C6E45</Color>
+      <Color x:Key="SuccessBgColor">#1A2C6E45</Color>
+      <Color x:Key="WarningColor">#7C530C</Color>
+      <Color x:Key="InfoColor">#2C5E86</Color>
+      <Color x:Key="AccentAmberColor">#7C530C</Color>
+      <Color x:Key="DangerColor">#A63429</Color>
+      <Color x:Key="DangerLightColor">#1AA63429</Color>
+      <Color x:Key="FocusColor">#0E535A</Color>
+
+      <Color x:Key="BackgroundColor">#F3F5F4</Color>
+      <Color x:Key="SurfaceColor">#FFFFFF</Color>
+      <Color x:Key="SurfaceMutedColor">#E8EDE9</Color>
+      <Color x:Key="BorderColor">#D6DDD7</Color>
+      <Color x:Key="BorderStrongColor">#82908A</Color>
+      <Color x:Key="BlackColor">#012E33</Color>
+      <Color x:Key="BlackSurfaceColor">#FFFFFF</Color>
+      <Color x:Key="SidebarColor">#FFFFFF</Color>
+      <Color x:Key="OnSurfaceColor">#131F1E</Color>
+      <Color x:Key="OnSurfaceMutedColor">#54645E</Color>
+      <Color x:Key="OnPrimaryColor">#FFFFFF</Color>
+
+      <Color x:Key="NavSelectedColor">#0E535A</Color>
+      <Color x:Key="SidebarBorderColor">#E0E7E1</Color>
+      <Color x:Key="SidebarHoverColor">#EFF3EE</Color>
+      <Color x:Key="SidebarItemColor">#140E535A</Color>
+      <Color x:Key="AppBarIconBgColor">#12000000</Color>
+      <Color x:Key="AppBarUserBgColor">#0D000000</Color>
+      <Color x:Key="AppBarButtonBgColor">#1F000000</Color>
+      <Color x:Key="AppBarButtonBorderColor">#1F000000</Color>
+
+      <Color x:Key="OverlayDimColor">#990F1A1B</Color>
+      <Color x:Key="OverlayDimStrongColor">#CC0F1A1B</Color>
+      <Color x:Key="StockLowColor">#7C530C</Color>
+      <Color x:Key="AvailableColor">#2C6E45</Color>
+      <Color x:Key="OccupiedColor">#7C530C</Color>
+      <Color x:Key="DarkBorderHoverColor">#A9B5AF</Color>
+      <Color x:Key="DarkTextSecondaryColor">#0E535A</Color>
+
+      <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
+      <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource PrimaryHoverColor}"/>
+      <SolidColorBrush x:Key="PrimaryPressedBrush" Color="{StaticResource PrimaryPressedColor}"/>
+      <SolidColorBrush x:Key="PrimaryLightBrush" Color="{StaticResource PrimaryLightColor}"/>
+      <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource SecondaryColor}"/>
+      <SolidColorBrush x:Key="SecondaryLightBrush" Color="{StaticResource SecondaryLightColor}"/>
+      <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}"/>
+
+      <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}"/>
+      <SolidColorBrush x:Key="ErrorBgBrush" Color="{StaticResource ErrorBgColor}"/>
+      <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
+      <SolidColorBrush x:Key="SuccessBgBrush" Color="{StaticResource SuccessBgColor}"/>
+      <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}"/>
+      <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}"/>
+      <SolidColorBrush x:Key="AccentAmberBrush" Color="{StaticResource AccentAmberColor}"/>
+      <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
+      <SolidColorBrush x:Key="DangerLightBrush" Color="{StaticResource DangerLightColor}"/>
+
+      <SolidColorBrush x:Key="AvailableBrush" Color="{StaticResource AvailableColor}"/>
+      <SolidColorBrush x:Key="OccupiedBrush" Color="{StaticResource OccupiedColor}"/>
+
+      <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BackgroundColor}"/>
+      <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+      <SolidColorBrush x:Key="SurfaceMutedBrush" Color="{StaticResource SurfaceMutedColor}"/>
+      <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
+      <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}"/>
+      <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource BlackColor}"/>
+      <SolidColorBrush x:Key="BlackSurfaceBrush" Color="{StaticResource BlackSurfaceColor}"/>
+      <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource SidebarColor}"/>
+      <SolidColorBrush x:Key="OnSurfaceBrush" Color="{StaticResource OnSurfaceColor}"/>
+      <SolidColorBrush x:Key="OnSurfaceMutedBrush" Color="{StaticResource OnSurfaceMutedColor}"/>
+      <SolidColorBrush x:Key="OnPrimaryBrush" Color="{StaticResource OnPrimaryColor}"/>
+
+      <SolidColorBrush x:Key="AppBarIconBgBrush" Color="{StaticResource AppBarIconBgColor}"/>
+      <SolidColorBrush x:Key="AppBarUserBgBrush" Color="{StaticResource AppBarUserBgColor}"/>
+      <SolidColorBrush x:Key="AppBarButtonBgBrush" Color="{StaticResource AppBarButtonBgColor}"/>
+      <SolidColorBrush x:Key="AppBarButtonBorderBrush" Color="{StaticResource AppBarButtonBorderColor}"/>
+
+      <SolidColorBrush x:Key="NavSelectedBrush" Color="{StaticResource NavSelectedColor}"/>
+      <SolidColorBrush x:Key="NavSelectedFgBrush" Color="{StaticResource OnPrimaryColor}"/>
+      <SolidColorBrush x:Key="SidebarBorderBrush" Color="{StaticResource SidebarBorderColor}"/>
+      <SolidColorBrush x:Key="SidebarHoverBrush" Color="{StaticResource SidebarHoverColor}"/>
+      <SolidColorBrush x:Key="SidebarItemBrush" Color="{StaticResource SidebarItemColor}"/>
+
+      <SolidColorBrush x:Key="DarkBackgroundBrush" Color="{StaticResource BackgroundColor}"/>
+      <SolidColorBrush x:Key="DarkSurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+      <SolidColorBrush x:Key="DarkSurfaceAltBrush" Color="{StaticResource SurfaceMutedColor}"/>
+      <SolidColorBrush x:Key="DarkBorderBrush" Color="{StaticResource BorderColor}"/>
+      <SolidColorBrush x:Key="DarkBorderHoverBrush" Color="{StaticResource DarkBorderHoverColor}"/>
+      <SolidColorBrush x:Key="DarkTextPrimaryBrush" Color="{StaticResource OnSurfaceColor}"/>
+      <SolidColorBrush x:Key="DarkTextMutedBrush" Color="{StaticResource OnSurfaceMutedColor}"/>
+      <SolidColorBrush x:Key="DarkTextSecondaryBrush" Color="{StaticResource DarkTextSecondaryColor}"/>
+
+      <SolidColorBrush x:Key="OverlayDimBrush" Color="{StaticResource OverlayDimColor}"/>
+      <SolidColorBrush x:Key="OverlayDimStrongBrush" Color="{StaticResource OverlayDimStrongColor}"/>
+
+      <SolidColorBrush x:Key="StockLowBrush" Color="{StaticResource StockLowColor}"/>
+
+      <SolidColorBrush x:Key="StatusBarAvailableBrush" Color="{StaticResource AvailableColor}"/>
+      <SolidColorBrush x:Key="StatusBarOccupiedBrush" Color="{StaticResource OccupiedColor}"/>
+      <SolidColorBrush x:Key="StatusBarReservedBrush" Color="{StaticResource ErrorColor}"/>
+
+      <SolidColorBrush x:Key="BadgeNewBrush" Color="{StaticResource PrimaryLightColor}"/>
+      <SolidColorBrush x:Key="BadgePendingBrush" Color="{StaticResource SecondaryLightColor}"/>
+      <SolidColorBrush x:Key="BadgeAlertBrush" Color="{StaticResource ErrorBgColor}"/>
+      <SolidColorBrush x:Key="BadgeBrush100" Color="#14000000"/>
+      <SolidColorBrush x:Key="BadgeBrush200" Color="#24000000"/>
+      <SolidColorBrush x:Key="BadgeBrush300" Color="{StaticResource ErrorColor}"/>
+      <SolidColorBrush x:Key="BadgeBrush400" Color="{StaticResource SuccessColor}"/>
+
+      <SolidColorBrush x:Key="KpiWarningBrush" Color="{StaticResource AccentAmberColor}"/>
+      <SolidColorBrush x:Key="KpiWarningBgBrush" Color="{StaticResource AccentAmberColor}" Opacity="0.25"/>
+      <SolidColorBrush x:Key="KpiErrorBrush" Color="{StaticResource ErrorColor}"/>
+      <SolidColorBrush x:Key="KpiErrorBgBrush" Color="{StaticResource ErrorColor}" Opacity="0.18"/>
+      <SolidColorBrush x:Key="KpiIconPrimaryBrush" Color="{StaticResource PrimaryColor}"/>
+      <SolidColorBrush x:Key="KpiIconErrorBrush" Color="{StaticResource ErrorColor}"/>
+      <SolidColorBrush x:Key="KpiIconWarningBrush" Color="{StaticResource AccentAmberColor}"/>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

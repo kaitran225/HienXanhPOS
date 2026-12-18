@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="POS.Avalonia.Controls.ModalOverlay"
+             x:Name="Root">
+  <Panel IsVisible="{Binding #Root.IsOpen}" ZIndex="100"
+         HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+    <Border Background="{DynamicResource OverlayDimBrush}"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            ZIndex="100"/>
+    <Border HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
+            Padding="{DynamicResource Margin24}"
+            CornerRadius="{DynamicResource CornerRadius12}"
+            MinWidth="260"
+            ZIndex="101"
+            BoxShadow="{StaticResource ShadowDialog}">
+      <StackPanel Spacing="{DynamicResource Spacing16}">
+        <TextBlock Text="{Binding #Root.Title}"
+                   FontSize="{DynamicResource SubtitleFontSize}"
+                   FontWeight="{StaticResource TitleFontWeight}"
+                   Foreground="{DynamicResource OnSurfaceBrush}"/>
+        <ContentPresenter Content="{Binding #Root.DialogContent}"/>
+      </StackPanel>
+    </Border>
+  </Panel>
+</UserControl>

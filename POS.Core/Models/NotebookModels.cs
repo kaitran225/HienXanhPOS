@@ -1,0 +1,80 @@
+namespace POS.Core.Models;
+
+public sealed class FinanceEntry
+{
+    public int Id { get; set; }
+    public string EntryDate { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public decimal Income { get; set; }
+    public decimal Expense { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class IngredientEntry
+{
+    public int Id { get; set; }
+    public int? IngredientId { get; set; }
+    public string? PurchaseDate { get; set; }
+    public string ItemName { get; set; } = string.Empty;
+    public string Unit { get; set; } = string.Empty;
+    public decimal Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal TotalPrice { get; set; }
+    public string? ProductionDate { get; set; }
+    public string? ExpiryDate { get; set; }
+    public string? OpenedDate { get; set; }
+    public string? UsedDate { get; set; }
+    public string? FinishedDate { get; set; }
+    public string? UseReason { get; set; }
+    public string? Supplier { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class DailySaleEntry
+{
+    public int Id { get; set; }
+    public string SaleDate { get; set; } = string.Empty;
+    public string ItemName { get; set; } = string.Empty;
+    public int Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public decimal LineTotal => Quantity * UnitPrice;
+}
+
+public sealed class NotebookRecipe
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public int? MenuItemId { get; set; }
+    public string Ingredients { get; set; } = string.Empty;
+    public string Steps { get; set; } = string.Empty;
+    public string? Note { get; set; }
+    public List<RecipeIngredient> Items { get; set; } = new();
+}
+
+public sealed class RecipeIngredient
+{
+    public int Id { get; set; }
+    public int RecipeId { get; set; }
+    public int? IngredientId { get; set; }
+    public string IngredientName { get; set; } = string.Empty;
+    public decimal Quantity { get; set; }
+    public string Unit { get; set; } = string.Empty;
+    public string? Note { get; set; }
+}
+
+public sealed class IngredientCatalogItem
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Unit { get; set; } = string.Empty;
+    public List<string> RecipeTitles { get; set; } = new();
+    public string? LastPurchaseDate { get; set; }
+    public string? ExpiryDate { get; set; }
+    public int TrackingCount { get; set; }
+    public decimal? LatestUnitPrice { get; set; }
+    public string? LatestPriceUnit { get; set; }
+}

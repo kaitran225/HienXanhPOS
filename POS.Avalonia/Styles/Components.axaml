@@ -1,0 +1,65 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:models="using:POS.Core.Models">
+  <!-- Reusable ProductCard layout for menu items (categories, quick keys). -->
+  <DataTemplate x:Key="ProductCardTemplate" DataType="models:MenuItem">
+    <Border Padding="{DynamicResource Margin8}"
+            Margin="0,2"
+            Background="{DynamicResource SurfaceBrush}"
+            CornerRadius="{DynamicResource CornerRadius8}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1">
+      <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
+        <Border Width="48"
+                Height="48"
+                CornerRadius="{DynamicResource CornerRadius4}"
+                Background="{DynamicResource BackgroundBrush}"
+                VerticalAlignment="Center">
+          <!-- Image placeholder; bind to ImageUrl when available -->
+          <TextBlock Text="☕"
+                     FontSize="24"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"
+                     Foreground="{DynamicResource SecondaryBrush}"
+                     Opacity="0.8"/>
+        </Border>
+        <StackPanel VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="{Binding Name}"
+                     FontSize="{DynamicResource BodyFontSize}"
+                     FontWeight="{StaticResource BodyFontWeight}"
+                     Foreground="{DynamicResource OnSurfaceBrush}"
+                     TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding SellPrice, StringFormat={}{0:C0}}"
+                     FontSize="{DynamicResource CaptionFontSize}"
+                     Foreground="{DynamicResource SecondaryBrush}"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <!-- Category list item template -->
+  <DataTemplate x:Key="CategoryItemTemplate" DataType="models:Category">
+    <TextBlock Text="{Binding Name}"
+               Margin="{DynamicResource Margin8}"
+               FontSize="{DynamicResource BodyFontSize}"
+               Foreground="{DynamicResource OnSurfaceBrush}"/>
+  </DataTemplate>
+
+  <!-- Product grid card: vertical card with icon, name, price (use in ItemsControl with grid; bind Command in view) -->
+  <DataTemplate x:Key="ProductGridCardTemplate" DataType="models:MenuItem">
+    <Border Padding="{DynamicResource Margin8}" Margin="2" Background="{DynamicResource SurfaceBrush}"
+            CornerRadius="{DynamicResource CornerRadius8}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+      <StackPanel HorizontalAlignment="Center" Spacing="6">
+        <Border Width="56" Height="56" CornerRadius="{DynamicResource CornerRadius8}"
+                Background="{DynamicResource SecondaryLightBrush}" HorizontalAlignment="Center">
+          <TextBlock Text="☕" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Foreground="{DynamicResource SecondaryBrush}" Opacity="0.9"/>
+        </Border>
+        <TextBlock Text="{Binding Name}" FontSize="{DynamicResource CaptionFontSize}" FontWeight="SemiBold"
+                   Foreground="{DynamicResource OnSurfaceBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="110" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Text="{Binding SellPrice, StringFormat={}{0:N0} ₫}" FontSize="{DynamicResource CaptionFontSize}"
+                   Foreground="{DynamicResource SecondaryBrush}" HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+</ResourceDictionary>
