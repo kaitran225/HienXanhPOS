@@ -129,14 +129,18 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         return list;
     }
 
-    public async Task<IReadOnlyList<float>> GetSalesByHourAsync(DateTime date, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<float>> GetSalesByHourAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
         var values = new float[24];
+        // Orders are stored in UTC; SQLite 'localtime' groups them into the server's local hours.
+        var fromUtc = DateTime.SpecifyKind(from.Date, DateTimeKind.Local).ToUniversalTime();
+        var toUtc = DateTime.SpecifyKind(to.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime().AddSeconds(-1);
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "SELECT CAST(strftime('%H', created_at) AS INTEGER) AS h, COALESCE(SUM(total_price), 0) FROM orders WHERE date(created_at) = date(@Date) GROUP BY h");
-        cmd.Parameters.AddWithValue("@Date", date.ToString("yyyy-MM-dd"));
+            "SELECT CAST(strftime('%H', created_at, 'localtime') AS INTEGER) AS h, COALESCE(SUM(total_price), 0) FROM orders WHERE created_at >= @From AND created_at <= @To GROUP BY h");
+        cmd.Parameters.AddWithValue("@From", fromUtc.ToString("yyyy-MM-dd HH:mm:ss"));
+        cmd.Parameters.AddWithValue("@To", toUtc.ToString("yyyy-MM-dd HH:mm:ss"));
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -152,7 +156,10 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "SELECT COALESCE(SUM(total_price), 0), COUNT(*), COALESCE(AVG(total_price), 0) FROM orders WHERE created_at >= @From AND created_at <= @To");
+            "SELECT COALESCE(SUM(o.total_price - COALESCE(r.refunded, 0)), 0), COUNT(*), " +
+            "CASE WHEN COUNT(*) = 0 THEN 0 ELSE COALESCE(SUM(o.total_price - COALESCE(r.refunded, 0)), 0) / COUNT(*) END " +
+            "FROM orders o LEFT JOIN (SELECT order_id, SUM(amount) AS refunded FROM refunds GROUP BY order_id) r ON r.order_id = o.id " +
+            "WHERE o.created_at >= @From AND o.created_at <= @To");
         // orders.created_at is written with datetime('now') => "yyyy-MM-dd HH:mm:ss".
         // Binding as round-trip ("O") strings puts a 'T' where the column has a space,
         // so lexicographic comparison silently excluded the whole range.

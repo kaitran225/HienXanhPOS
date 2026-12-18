@@ -28,6 +28,5 @@
 *.db-shm
 
 # Local configuration
-POS.Avalonia/appsettings.Local.json
 POS.Web/appsettings.Local.json
 /Debug/

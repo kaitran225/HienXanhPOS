@@ -46,7 +46,8 @@ public static class ApiEndpoints
             var allTables = await tables.GetAllAsync(ct);
             var allDiscounts = await discounts.GetAllAsync(ct);
             var today = DateTime.Today;
-            var summary = await analytics.GetSalesSummaryAsync(today, today.AddDays(1).AddSeconds(-1), ct);
+            var (todayFromUtc, todayToUtc) = LocalRangeUtc(today, today);
+            var summary = await analytics.GetSalesSummaryAsync(todayFromUtc, todayToUtc, ct);
             var staffName = StaffName(config);
             var currentShift = await shifts.GetCurrentAsync(staffName, ct);
             var taxRate = ParseDecimal(config["Tax:Rate"], 0.1m);
@@ -501,23 +502,74 @@ public static class ApiEndpoints
         });
 
         // ---- Analytics / audit --------------------------------------------
-        api.MapGet("/analytics/summary", async (string? from, string? to, IAnalyticsRepository analytics, CancellationToken ct) =>
+        api.MapGet("/analytics/summary", async (string? from, string? to, IAnalyticsRepository analytics, INotebookRepository notebook, CancellationToken ct) =>
         {
             var fromDate = ParseDate(from) ?? DateTime.Today;
             var toDate = ParseDate(to) ?? DateTime.Today;
             if (toDate < fromDate) (fromDate, toDate) = (toDate, fromDate);
-            var fromTime = fromDate.Date;
-            var toTime = toDate.Date.AddDays(1).AddSeconds(-1);
-            var summary = await analytics.GetSalesSummaryAsync(fromTime, toTime, ct);
-            var topSelling = await analytics.GetTopSellingAsync(fromTime, toTime, 10, ct);
-            var hourly = await analytics.GetSalesByHourAsync(toDate.Date, ct);
+            var fromStr = fromDate.ToString("yyyy-MM-dd");
+            var toStr = toDate.ToString("yyyy-MM-dd");
+            var (fromUtc, toUtc) = LocalRangeUtc(fromDate, toDate);
+            var summary = await analytics.GetSalesSummaryAsync(fromUtc, toUtc, ct);
+            var topPos = await analytics.GetTopSellingAsync(fromUtc, toUtc, 50, ct);
+            var hourly = await analytics.GetSalesByHourAsync(fromDate.Date, toDate.Date, ct);
+            var salesLog = await notebook.GetDailySalesAsync(fromStr, toStr, ct);
+            var finance = await notebook.GetFinanceAsync(fromStr, toStr, ct);
+
+            var salesLogRevenue = salesLog.Sum(e => e.Quantity * e.UnitPrice);
+            var salesLogCount = salesLog.Count;
+            var totalRevenue = summary.TotalRevenue + salesLogRevenue;
+            var averageTicket = summary.OrderCount > 0
+                ? summary.AverageTicket
+                : salesLogCount > 0 ? salesLogRevenue / salesLogCount : 0m;
+            var averageBasis = summary.OrderCount > 0 ? "order" : salesLogCount > 0 ? "saleslog" : "none";
+
+            var topMap = new Dictionary<string, (string Name, decimal Revenue)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in topPos)
+            {
+                if (kv.Key is not { Length: > 0 }) continue;
+                topMap[kv.Key] = (kv.Key, Convert.ToDecimal(kv.Value));
+            }
+            foreach (var e in salesLog)
+            {
+                var name = (e.ItemName ?? "").Trim();
+                if (name.Length == 0) continue;
+                var revenue = e.Quantity * e.UnitPrice;
+                topMap[name] = topMap.TryGetValue(name, out var existing)
+                    ? (existing.Name, existing.Revenue + revenue)
+                    : (name, revenue);
+            }
+            var topSelling = topMap.Values
+                .OrderByDescending(x => x.Revenue)
+                .Take(10)
+                .Select(x => new { name = x.Name, revenue = x.Revenue })
+                .ToList();
+
+            var financeIncome = finance.Sum(e => e.Income);
+            var financeExpense = finance.Sum(e => e.Expense);
             return Results.Ok(new
             {
-                from = fromDate.ToString("yyyy-MM-dd"),
-                to = toDate.ToString("yyyy-MM-dd"),
-                summary = new { summary.TotalRevenue, summary.OrderCount, summary.AverageTicket },
-                topSelling = topSelling.Select(kv => new { name = kv.Key, revenue = kv.Value }),
-                hourly
+                from = fromStr,
+                to = toStr,
+                summary = new
+                {
+                    totalRevenue,
+                    posRevenue = summary.TotalRevenue,
+                    salesLogRevenue,
+                    orderCount = summary.OrderCount,
+                    salesLogCount,
+                    averageTicket,
+                    averageBasis
+                },
+                topSelling,
+                hourly,
+                finance = new
+                {
+                    income = financeIncome,
+                    expense = financeExpense,
+                    balance = financeIncome - financeExpense,
+                    count = finance.Count
+                }
             });
         });
 
@@ -716,6 +768,14 @@ public static class ApiEndpoints
         => DateTime.TryParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value)
             ? value
             : null;
+    private static (DateTime FromUtc, DateTime ToUtc) LocalRangeUtc(DateTime fromDate, DateTime toDate)
+    {
+        var fromLocal = DateTime.SpecifyKind(fromDate.Date, DateTimeKind.Local);
+        var toLocal = DateTime.SpecifyKind(toDate.Date.AddDays(1), DateTimeKind.Local);
+        var fromUtc = TimeZoneInfo.ConvertTimeToUtc(fromLocal, TimeZoneInfo.Local);
+        var toUtc = TimeZoneInfo.ConvertTimeToUtc(toLocal, TimeZoneInfo.Local).AddSeconds(-1);
+        return (fromUtc, toUtc);
+    }
 
     private static object ProjectItem(MenuItem i) => new
     {
@@ -778,6 +838,7 @@ public static class ApiEndpoints
 
     private static string OptionLabel(string type) => type switch
     {
+        "temperature" => "Nóng / Đá",
         "ice" => "Đá",
         "sugar" => "Đường",
         "size" => "Size",

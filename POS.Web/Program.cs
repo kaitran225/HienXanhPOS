@@ -32,6 +32,7 @@ builder.Services.AddSingleton<IAnalyticsRepository, AnalyticsRepository>();
 builder.Services.AddSingleton<INotebookRepository, NotebookRepository>();
 builder.Services.AddSingleton<ICheckoutRepository, CheckoutRepository>();
 builder.Services.AddSingleton<ReceiptBuilder>();
+builder.Services.AddSingleton<YoutubeMp3Service>();
 
 var app = builder.Build();
 
@@ -94,6 +95,8 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.MapApiEndpoints();
+app.MapAdminEndpoints();
+app.MapMusicEndpoints();
 
 var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 var indexHtml = Path.Combine(webRoot, "index.html");

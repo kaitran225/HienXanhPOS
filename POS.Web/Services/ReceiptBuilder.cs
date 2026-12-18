@@ -111,6 +111,7 @@ public sealed class ReceiptBuilder
             {
                 var label = opt.OptionType switch
                 {
+                    "temperature" => "Nóng / Đá",
                     "ice" => "Đá",
                     "sugar" => "Đường",
                     "size" => "Size",

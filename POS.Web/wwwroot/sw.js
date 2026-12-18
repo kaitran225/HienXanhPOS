@@ -1,4 +1,4 @@
-﻿const CACHE = 'hienxanh-pos-v39';
+﻿const CACHE = 'hienxanh-pos-v46';
 const SHELL = [
   '/',
   '/index.html',

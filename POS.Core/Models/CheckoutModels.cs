@@ -23,6 +23,7 @@ public sealed class CheckoutLine
     public int MenuItemId { get; set; }
     public int Quantity { get; set; } = 1;
     public bool IsCombo { get; set; }
+    public string? Temperature { get; set; }
     public string? Ice { get; set; }
     public string? Sugar { get; set; }
     public string? Size { get; set; }

@@ -207,6 +207,7 @@ public sealed class CheckoutRepository : ICheckoutRepository
                     await opt.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                 }
 
+                await AddOption("temperature", line.Temperature).ConfigureAwait(false);
                 await AddOption("ice", line.Ice).ConfigureAwait(false);
                 await AddOption("sugar", line.Sugar).ConfigureAwait(false);
                 await AddOption("size", line.Size).ConfigureAwait(false);
