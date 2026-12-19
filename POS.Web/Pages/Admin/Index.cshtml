@@ -43,6 +43,16 @@
       <h2>Sơ đồ quan hệ dữ liệu (ERD)</h2>
       <span class="hint">@Model.Tables.Count bảng • nhấn vào bảng để chạy SELECT</span>
     </div>
+    <div class="erd-toolbar">
+      <div class="erd-zoom-controls" role="group" aria-label="Phóng to sơ đồ">
+        <button type="button" class="icon-btn" data-erd-zoom="out" aria-label="Thu nhỏ">−</button>
+        <span id="erd-zoom-label" class="erd-zoom-label">100%</span>
+        <button type="button" class="icon-btn" data-erd-zoom="in" aria-label="Phóng to">+</button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-erd-zoom="fit">Vừa khung</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-erd-zoom="reset">100%</button>
+      <span class="hint">Ctrl + cuộn để phóng to • kéo nền để di chuyển</span>
+    </div>
     <div id="admin-erd" class="erd-wrap">@if (Model.ErdSvg.Length > 0) { @Html.Raw(Model.ErdSvg) } else { <p class="hint">Không đọc được lược đồ dữ liệu.</p> }</div>
   </div>
 </section>
