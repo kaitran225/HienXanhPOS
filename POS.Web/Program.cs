@@ -139,8 +139,11 @@ app.UseStaticFiles(new StaticFileOptions
     ContentTypeProvider = contentTypeProvider,
     OnPrepareResponse = ctx =>
     {
-        if (ctx.File.Name.EndsWith(".webmanifest", StringComparison.OrdinalIgnoreCase) ||
-            ctx.File.Name.Equals("sw.js", StringComparison.OrdinalIgnoreCase))
+        var name = ctx.File.Name;
+        if (name.EndsWith(".webmanifest", StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("sw.js", StringComparison.OrdinalIgnoreCase))
         {
             ctx.Context.Response.Headers.CacheControl = "no-cache";
         }
