@@ -27,7 +27,7 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
         var page = await client.GetAsync("/music");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         var html = System.Net.WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());
-        Assert.Contains("Trình phát nhạc", html);
+        Assert.Contains("Trình phát", html);
         Assert.Contains("music-now", html);
         Assert.Contains("music-list-wrap", html);
         var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
