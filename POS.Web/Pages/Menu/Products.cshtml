@@ -20,10 +20,9 @@
         var cat = Model.View.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Name ?? "?";
         var estimate = 0;
         var hasEstimate = Model.View.StockEstimates is not null && Model.View.StockEstimates.TryGetValue(p.Id, out estimate);
-        var stockClass = !hasEstimate ? "is-unknown" : estimate <= 0 ? "is-out" : estimate <= 5 ? "is-low" : "is-ok";
         var badgeClass = !hasEstimate ? "badge-muted" : estimate <= 0 ? "badge-error" : estimate <= 5 ? "badge-warning" : "badge-success";
         var stockLabel = !hasEstimate ? "Chưa ước tính" : estimate <= 0 ? "Hết nguyên liệu" : estimate <= 5 ? $"Sắp hết • còn ~{estimate}" : $"Còn ~{estimate} phần";
-        <article class="product-row @stockClass">
+        <article class="product-row">
           <div class="product-main">
             <div class="product-head">
               <strong class="product-name">@p.Name</strong>

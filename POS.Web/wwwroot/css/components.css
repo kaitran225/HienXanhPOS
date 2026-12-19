@@ -164,9 +164,11 @@
 
 /* Toast */
 .toast-root { position: fixed; z-index: 400; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 8px; pointer-events: none; }
-.toast { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--success); border-radius: 14px; padding: 11px 15px; box-shadow: 0 12px 32px rgba(14, 17, 15, .16); font-size: calc(13px * var(--type-scale)); font-weight: 600; max-width: min(360px, calc(100vw - 32px)); animation: toastEnter .22s cubic-bezier(.22, 1, .36, 1) both; }
-.toast.error { border-left-color: var(--error); color: var(--error); }
-.toast.warn { border-left-color: var(--warning); }
+.toast { display: flex; align-items: center; gap: 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px 15px; box-shadow: 0 12px 32px rgba(14, 17, 15, .16); font-size: calc(13px * var(--type-scale)); font-weight: 600; max-width: min(360px, calc(100vw - 32px)); animation: toastEnter .22s cubic-bezier(.22, 1, .36, 1) both; }
+.toast::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex: none; }
+.toast.error { color: var(--error); }
+.toast.error::before { background: var(--error); }
+.toast.warn::before { background: var(--warning); }
 .toast.leaving { animation: toastOut .18s ease forwards; }
 @keyframes toastOut { to { opacity: 0; transform: translateY(6px) scale(.98); } }
 @media (max-width: 560px) { .toast-root { left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); justify-items: center; } .toast { max-width: 100%; } }

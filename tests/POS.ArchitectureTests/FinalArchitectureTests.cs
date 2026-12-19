@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace POS.ArchitectureTests;
@@ -52,5 +53,38 @@ public sealed class FinalArchitectureTests
         Assert.Contains(pages, p => p.EndsWith(Path.Combine("Pos", "Index.cshtml"), StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(pages, p => p.EndsWith(Path.Combine("Account", "Login.cshtml"), StringComparison.OrdinalIgnoreCase));
         Assert.True(File.Exists(Path.Combine(root, "POS.Web", "Pages", "Shared", "_Layout.cshtml")));
+    }
+
+    [Fact]
+    public void Css_never_uses_colored_side_border_accent_strips()
+    {
+        var cssRoot = Path.Combine(Root(), "POS.Web", "wwwroot", "css");
+        var offenders = new List<string>();
+        foreach (var file in Directory.GetFiles(cssRoot, "*.css", SearchOption.AllDirectories))
+        {
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var line = lines[i];
+                if (!line.Contains("border-left", StringComparison.OrdinalIgnoreCase) &&
+                    !line.Contains("border-right", StringComparison.OrdinalIgnoreCase)) continue;
+                var trimmed = line.Trim();
+                if (trimmed.StartsWith("/*", StringComparison.Ordinal) || trimmed.StartsWith("*", StringComparison.Ordinal)) continue;
+                if (line.Contains("content:", StringComparison.OrdinalIgnoreCase)) continue; // chevron shapes made from borders
+                if (Regex.IsMatch(line, @"border-(left|right)-(color|width)\s*:", RegexOptions.IgnoreCase))
+                {
+                    offenders.Add($"{Path.GetRelativePath(cssRoot, file)}:{i + 1}: {trimmed}");
+                    continue;
+                }
+                foreach (Match match in Regex.Matches(line, @"border-(left|right)\s*:\s*([^;]+)", RegexOptions.IgnoreCase))
+                {
+                    var value = match.Groups[2].Value.Trim();
+                    if (value is "0" or "none" || value == "1px solid var(--border)") continue;
+                    offenders.Add($"{Path.GetRelativePath(cssRoot, file)}:{i + 1}: {trimmed}");
+                }
+            }
+        }
+        Assert.True(offenders.Count == 0,
+            "Colored side-border accent strips are forbidden (AGENTS.md global styling rule); use badges/chips/icons/dots.\n" + string.Join("\n", offenders));
     }
 }
