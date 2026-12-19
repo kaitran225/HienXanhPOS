@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.Sqlite;
 using POS.Application.Abstractions.Persistence;
+using POS.Application.Features.Admin;
 using POS.Application.Features.Checkout;
 using POS.Application.Features.Customers;
 using POS.Application.Features.Finance;
@@ -107,6 +108,8 @@ builder.Services.AddSingleton<RefundOrderHandler>();
 builder.Services.AddSingleton<GetOrdersHandler>();
 builder.Services.AddSingleton<GetOrderDetailHandler>();
 builder.Services.AddSingleton<UpdateKitchenStatusHandler>();
+builder.Services.AddSingleton<IAdminQueryStore, AdminQueryStore>();
+builder.Services.AddSingleton<AdminQueryService>();
 
 var app = builder.Build();
 
@@ -140,7 +143,6 @@ app.MapPosHealthEndpoints();
 app.MapControllers();
 app.MapRazorPages();
 app.MapApiEndpoints();
-app.MapAdminEndpoints();
 app.MapMusicEndpoints();
 
 var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");

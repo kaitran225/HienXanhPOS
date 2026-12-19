@@ -1,0 +1,21 @@
+@page "/settings"
+@model POS.Web.Pages.Settings.IndexModel
+@{
+    ViewData["Title"] = "Cài đặt";
+}
+<section class="card">
+  <div class="section-title"><h2>Thông tin quán</h2></div>
+  <p><strong>@Model.Receipt.BusinessName</strong></p>
+  <p class="muted">@Model.Receipt.Address @(string.IsNullOrWhiteSpace(Model.Receipt.TaxId) ? "" : $"• MST: {Model.Receipt.TaxId}")</p>
+  <p class="muted">Nhân viên: @Model.Staff.DisplayName • Múi giờ: @Model.Business.TimeZone</p>
+</section>
+<section class="card">
+  <div class="section-title"><h2>Thuế và tích điểm</h2></div>
+  <p class="muted">@Model.Tax.Name: @(Model.Tax.Rate * 100)%</p>
+  <p class="muted">@Model.Loyalty.EarnPoints điểm mỗi @String.Format("{0:N0} ₫", Model.Loyalty.EarnPerAmount) • giá trị điểm @String.Format("{0:N0} ₫", Model.Loyalty.ValuePerPoint)</p>
+</section>
+<section class="card">
+  <div class="section-title"><h2>Nhạc</h2></div>
+  <p class="muted">Thư mục công cụ: @Model.MusicSettings.ToolsPath • thư mục xuất: @Model.MusicSettings.OutputPath</p>
+  <p class="muted">Giới hạn: @Model.MusicSettings.MaxFileSizeMb MB • @Model.MusicSettings.TimeoutSeconds giây</p>
+</section>

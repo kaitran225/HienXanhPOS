@@ -1,0 +1,28 @@
+@page "/admin"
+@model POS.Web.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Admin";
+}
+<section class="card">
+  <div class="section-title"><h2>Truy vấn SQL (chỉ đọc)</h2></div>
+  <p class="hint">Chỉ cho phép một câu lệnh SELECT trên các bảng nghiệp vụ; bảng người dùng và chứng thực bị chặn.</p>
+  <form id="admin-query-form">
+    <textarea id="admin-sql" class="input" rows="4" placeholder="SELECT name, sell_price FROM menu_items LIMIT 10"></textarea>
+    <div class="modal-actions"><button type="submit" class="btn btn-primary">Chạy</button></div>
+  </form>
+  <div class="form-error" id="admin-error" role="alert"></div>
+  <div id="admin-result"></div>
+</section>
+<section class="card">
+  <div class="section-title"><h2>Lược đồ dữ liệu (@Model.Tables.Count bảng)</h2></div>
+  @foreach (var table in Model.Tables)
+  {
+    <details class="conversion-card">
+      <summary><strong>@table.Name</strong> <span class="muted">(@table.Columns.Count cột)</span></summary>
+      <p class="hint">@string.Join(", ", table.Columns)</p>
+    </details>
+  }
+</section>
+@section Scripts {
+  <script type="module" src="/js/pages/admin/query.js"></script>
+}
