@@ -4,6 +4,8 @@
 @{
     ViewData["Title"] = "Nguyên liệu";
     var monitor = Model.ActiveTab == "monitor";
+    var packagingUnits = new[] { "gói", "hộp", "chai", "lon", "cái", "quả" };
+    var allUnits = POS.Core.Services.StandardMeasurement.Units.Concat(packagingUnits).Distinct().ToArray();
     (string Label, string Cls) ExpiryState(string? expiry, string? finished)
     {
         if (!string.IsNullOrWhiteSpace(finished)) return ("Đã kết thúc", "badge-muted");
@@ -36,9 +38,6 @@
 <partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Nguyên liệu", "/inventory?tab=monitor", monitor), new POS.Web.ViewModels.PageTabItem("Nhập nguyên liệu", "/inventory?tab=imports", !monitor) }' />
 
 <section class="page-panel" hidden="@(monitor ? null : "hidden")">
-  <datalist id="standard-units">
-    @foreach (var unit in POS.Core.Services.StandardMeasurement.Units) { <option value="@unit"></option> }
-  </datalist>
   <div class="module-head card">
     <div><div class="music-kicker">Nguyên liệu</div><h2>Theo dõi nguyên liệu</h2><p class="hint">Phân loại trạng thái, hạn dùng và quy đổi đơn vị để tính giá vốn.</p></div>
     <a class="btn btn-primary" href="/inventory?tab=imports">
@@ -117,7 +116,15 @@
               <div class="field"><label for="info-sku-@cat.Id">SKU</label><input id="info-sku-@cat.Id" name="InfoSku" class="input" value="@cat.Sku" placeholder="VD: CF-001" maxlength="60"></div>
               <div class="field"><label for="info-brand-@cat.Id">Thương hiệu</label><input id="info-brand-@cat.Id" name="InfoBrand" class="input" value="@cat.Brand" placeholder="VD: Trung Nguyên" maxlength="120"></div>
               <div class="field"><label for="info-cat-@cat.Id">Nhóm nguyên liệu</label><input id="info-cat-@cat.Id" name="InfoCategory" class="input" value="@cat.Category" placeholder="VD: Cà phê, Trà, Sữa, Bao bì" maxlength="60"></div>
-              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label><input id="info-unit-@cat.Id" name="InfoUnit" class="input" value="@cat.Unit" list="standard-units" placeholder="g, kg, ml, l..."></div>
+              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label>
+                <select id="info-unit-@cat.Id" name="InfoUnit" class="input">
+                  <option value="">— Chọn đơn vị —</option>
+                  @foreach (var unit in allUnits)
+                  {
+                    <option value="@unit" selected="@(string.Equals(cat.Unit, unit, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit</option>
+                  }
+                </select>
+              </div>
               <div class="field"><label for="info-storage-@cat.Id">Nơi bảo quản</label><input id="info-storage-@cat.Id" name="InfoStorage" class="input" value="@cat.Storage" list="storage-options" placeholder="Kho khô, Ngăn mát, Ngăn đông" maxlength="60"></div>
               <div class="field ingredient-field-wide"><label for="info-note-@cat.Id">Ghi chú</label><textarea id="info-note-@cat.Id" name="InfoNote" class="input" rows="2" maxlength="300" placeholder="Thông tin thêm về nguyên liệu...">@cat.Note</textarea></div>
             </div>
@@ -154,7 +161,23 @@
       <div class="form-grid">
         <div class="field"><label for="item-name">Tên nguyên liệu</label><input id="item-name" name="ItemName" class="input" list="ingredient-name-list" value="@Model.ItemName" placeholder="Chọn hoặc nhập tên mới" required></div>
         <div class="field"><label for="purchase-date">Ngày nhập</label><input id="purchase-date" name="PurchaseDate" type="date" class="input" value="@Model.PurchaseDate"></div>
-        <div class="field"><label for="unit">Đơn vị</label><input id="unit" name="Unit" class="input" value="@Model.Unit" placeholder="gói, kg, lít..."></div>
+        <div class="field"><label for="unit">Đơn vị</label>
+          <select id="unit" name="Unit" class="input">
+            <option value="">— Chọn đơn vị —</option>
+            <optgroup label="Đơn vị đo chuẩn">
+              @foreach (var unit in POS.Core.Services.StandardMeasurement.Units)
+              {
+                <option value="@unit" selected="@(string.Equals(Model.Unit, unit, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit</option>
+              }
+            </optgroup>
+            <optgroup label="Đơn vị đóng gói">
+              @foreach (var unit in packagingUnits)
+              {
+                <option value="@unit" selected="@(string.Equals(Model.Unit, unit, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit</option>
+              }
+            </optgroup>
+          </select>
+        </div>
         <div class="field"><label for="qty">Số lượng</label><input id="qty" name="Quantity" type="number" step="0.01" min="0" class="input" value="@Model.Quantity"></div>
         <div class="field"><label for="unit-price">Đơn giá</label><input id="unit-price" name="UnitPrice" type="number" step="1000" min="0" class="input" value="@Model.UnitPrice"></div>
         <div class="field"><label for="total-price">Thành tiền</label><input id="total-price" name="TotalPrice" type="number" step="1000" min="0" class="input" value="@Model.TotalPrice"></div>
