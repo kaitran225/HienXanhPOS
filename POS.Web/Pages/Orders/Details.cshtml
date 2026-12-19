@@ -33,7 +33,7 @@
   <section class="card">
     <div class="section-title"><h2>Trạng thái bếp</h2></div>
     <form method="post" asp-page-handler="Kitchen" asp-route-id="@o.Id" class="toolbar-row">
-      <select name="status" class="input" style="max-width:200px">
+      <select name="status" class="input" aria-label="Trạng thái bếp" style="max-width:200px">
         @foreach (var s in new[] { "pending", "sent", "done" })
         {
           <option value="@s" selected="@(o.KitchenStatus == s)">@s</option>

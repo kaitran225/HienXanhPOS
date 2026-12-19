@@ -50,7 +50,7 @@
     <div class="kpi"><div class="kpi-label">Chưa nhập</div><div class="kpi-value">@untrackedCount</div><div class="kpi-sub">Chưa có lần nhập</div></div>
   </div>
   <div class="filter-bar card ingredient-filter">
-    <label class="field-inline grow"><span>Tìm nguyên liệu</span><input id="ing-cat-search" class="input" type="search" placeholder="Tên, SKU, thương hiệu, nhóm hoặc công thức"></label>
+    <label class="field-inline grow"><span>Tìm nguyên liệu</span><input id="ing-cat-search" class="input" aria-label="Tìm nguyên liệu" type="search" placeholder="Tên, SKU, thương hiệu, nhóm hoặc công thức"></label>
   </div>
   <section class="ingredient-history">
     <div class="section-title"><h2>Danh mục nguyên liệu (@Model.View.Catalog.Count)</h2></div>
@@ -233,7 +233,7 @@
   <section class="ingredient-history">
     <div class="section-title"><h2>Lịch sử nhập (@Model.View.Ingredients.Count)</h2></div>
     <div class="filter-bar card ingredient-filter">
-      <label class="field-inline grow"><span>Tìm trong lịch sử</span><input id="ing-import-search" class="input" type="search" placeholder="Tên, nhà cung cấp hoặc ghi chú"></label>
+      <label class="field-inline grow"><span>Tìm trong lịch sử</span><input id="ing-import-search" class="input" aria-label="Tìm trong lịch sử nhập" type="search" placeholder="Tên, nhà cung cấp hoặc ghi chú"></label>
     </div>
     @if (Model.View.Ingredients.Count == 0)
     {

@@ -4,6 +4,7 @@ document.querySelectorAll('#theme-btn, [data-theme-toggle]').forEach((btn) => {
     const root = document.documentElement;
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#0E110F' : '#F6F6F4');
     try { localStorage.setItem('hx-theme-v2', next); } catch { /* storage unavailable */ }
   });
 });

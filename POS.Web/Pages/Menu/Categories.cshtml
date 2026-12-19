@@ -9,7 +9,7 @@
 <section class="card">
   <form method="post" asp-page-handler="Save" class="toolbar-row">
     <input type="hidden" name="Id" value="@Model.EditId" />
-    <input name="Name" class="input" value="@Model.Name" placeholder="Tên danh mục" required>
+    <input name="Name" class="input" aria-label="Tên danh mục" value="@Model.Name" placeholder="Tên danh mục" required>
     <button type="submit" class="btn btn-primary">Lưu danh mục</button>
   </form>
   <div class="data-list">
