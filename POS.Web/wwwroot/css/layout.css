@@ -234,6 +234,8 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .search-box .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 19px; height: 19px; }
 .search-box .input {
   padding-left: 44px; min-height: 48px; border-radius: 999px;
+  background: var(--surface); border-color: var(--border); box-shadow: var(--shadow-sm); font-size: calc(15px * var(--type-scale));
+}
 
 /* Motion & micro-interactions (ported from reference) */
 @keyframes viewEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

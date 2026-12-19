@@ -1,3 +1,4 @@
+@media (max-width: 500px) {
   .ingredient-kpis .kpi:first-child { grid-column: 1 / -1; }
   .recipe-cost-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recipe-cost-profit { grid-column: 1 / -1; }
