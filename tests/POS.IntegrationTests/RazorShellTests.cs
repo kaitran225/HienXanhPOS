@@ -15,7 +15,8 @@ public sealed class RazorShellTests : IClassFixture<TestWebAppFactory>
         var res = await client.GetAsync("/Error");
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var html = await res.Content.ReadAsStringAsync();
-        Assert.Contains("id=\"side-nav\"", html);
+        Assert.Contains("class=\"app-bar\"", html);
+        Assert.DoesNotContain("id=\"side-nav\"", html);
         Assert.Contains("id=\"main\"", html);
         Assert.Contains("id=\"toast-root\"", html);
     }
@@ -26,7 +27,7 @@ public sealed class RazorShellTests : IClassFixture<TestWebAppFactory>
         using var client = _factory.CreateClient();
         foreach (var path in new[]
         {
-            "/css/tokens.css", "/css/base.css", "/css/layout.css", "/css/components.css",
+            "/css/tokens.css", "/css/base.css", "/css/layout.css", "/css/components.css", "/css/pages/home.css",
             "/css/pages/pos.css", "/css/pages/menu.css", "/css/pages/inventory.css",
             "/css/pages/recipes.css", "/css/pages/reports.css", "/css/pages/saleslog.css",
             "/css/pages/finance.css", "/css/pages/orders.css", "/css/pages/admin.css",
@@ -43,8 +44,10 @@ public sealed class RazorShellTests : IClassFixture<TestWebAppFactory>
     {
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         var root = await client.GetAsync("/");
-        Assert.Equal(HttpStatusCode.Redirect, root.StatusCode);
-        Assert.Contains("/pos", root.Headers.Location?.ToString());
+        Assert.Equal(HttpStatusCode.OK, root.StatusCode);
+        var home = await root.Content.ReadAsStringAsync();
+        Assert.Contains("bento-grid", home);
+        Assert.Contains("Bảng điều khiển", System.Net.WebUtility.HtmlDecode(home));
 
         var sw = await client.GetStringAsync("/sw.js");
         Assert.Contains("hienxanh-pos-v64", sw);

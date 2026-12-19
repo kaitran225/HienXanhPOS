@@ -40,9 +40,9 @@ public sealed class SecurityHeaderTests : IClassFixture<TestWebAppFactory>
         Assert.True(missing.Headers.Contains("Content-Security-Policy"));
 
         using var noRedirect = AuthTestHelper.CreateNoRedirect(_factory);
-        var redirect = await noRedirect.GetAsync("/");
-        Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
-        Assert.True(redirect.Headers.Contains("X-Content-Type-Options"));
+        var home = await noRedirect.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, home.StatusCode);
+        Assert.True(home.Headers.Contains("X-Content-Type-Options"));
     }
 
     [Fact]
