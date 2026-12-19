@@ -157,20 +157,39 @@ audio.addEventListener('ended', () => {
 });
 
 
-function setProgress(pct, text) {
+function setProgress(pct, text, isError = false) {
   const value = Math.max(0, Math.min(100, Math.round(pct)));
   if (progressBar) progressBar.style.width = value + '%';
-  if (progressEl) progressEl.setAttribute('aria-valuenow', String(value));
+  if (progressEl) {
+    progressEl.setAttribute('aria-valuenow', String(value));
+    progressEl.classList.toggle('error', isError);
+  }
   if (progressPct) progressPct.textContent = value + '%';
   if (progressText && text) progressText.textContent = text;
+}
+
+async function refreshTracks() {
+  try {
+    const res = await fetch('/api/music/tracks', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const list = await res.json();
+    let changed = false;
+    for (const track of list || []) {
+      if (state.tracks.some((t) => t.url === track.url)) continue;
+      state.tracks.push({ ...track, isLocal: true });
+      changed = true;
+    }
+    if (changed) renderAll();
+  } catch { /* ignore refresh errors */ }
 }
 
 function addJobTrack(job) {
   if (!job.fileName || state.addedJobFiles.has(job.id)) return null;
   state.addedJobFiles.add(job.id);
+  const url = '/music/' + encodeURIComponent(job.fileName);
+  if (state.tracks.some((t) => t.url === url)) return null;
   const name = job.fileName.replace(/\.mp3$/i, '');
-  const id = job.fileName + '-' + job.id.slice(0, 6);
-  const track = { id, name, url: '/music/' + encodeURIComponent(job.fileName), isLocal: true, duration: 0 };
+  const track = { id: job.fileName, name, url, isLocal: true, duration: 0 };
   state.tracks.unshift(track);
   renderAll();
   return track;
@@ -199,10 +218,12 @@ async function pollJobs(ids) {
       }
       const currentPct = running ? Math.max(2, Number(running.progress || 0)) : 100;
       const overall = ((doneCount + failedCount + (running ? currentPct / 100 : 0)) / total) * 100;
+      const failedOnly = terminal.length === total && failedCount > 0;
       const label = running
         ? (running.status === 'queued' ? `Đang chờ chuyển (${doneCount + failedCount + 1}/${total})...` : `Đang tải và chuyển MP3 (${doneCount + failedCount + 1}/${total})...`)
-        : (failedCount ? `Hoàn tất ${doneCount}/${total}` : `Hoàn tất ${doneCount}/${total}`);
-      setProgress(Math.min(100, terminal.length === total ? 100 : overall), label);
+        : (failedCount ? `Không chuyển được ${failedCount}/${total} link` : `Hoàn tất ${doneCount}/${total}`);
+      const pct = failedOnly ? (doneCount / total) * 100 : Math.min(100, terminal.length === total ? 100 : overall);
+      setProgress(pct, label, failedOnly);
       if (terminal.length === total) {
         clearInterval(state.pollTimer);
         state.pollTimer = null;
@@ -236,7 +257,7 @@ async function resumeRunningJobs() {
     state.busy = true;
     ytBtn.disabled = true;
     progressWrap?.classList.remove('hidden');
-    setProgress(2, 'Đang khôi phục tiến độ chuyển nhạc...');
+    setProgress(2, 'Đang khôi phục tiến độ chuyển nhạc...', false);
     await pollJobs(active);
   } catch { /* ignore resume errors */ }
 }
@@ -249,7 +270,7 @@ async function convertLinks() {
   state.busy = true;
   ytBtn.disabled = true;
   progressWrap?.classList.remove('hidden');
-  setProgress(1, 'Đang gửi yêu cầu chuyển nhạc...');
+  setProgress(1, 'Đang gửi yêu cầu chuyển nhạc...', false);
   try {
     const token = await getCsrfToken();
     const res = await fetch('/api/music/youtube/jobs', {
@@ -268,8 +289,8 @@ async function convertLinks() {
   } catch (err) {
     clearInterval(state.pollTimer);
     state.pollTimer = null;
-    setProgress(0, 'Lỗi chuyển đổi');
-    progressWrap?.classList.add('hidden');
+    setProgress(0, 'Lỗi chuyển đổi', true);
+    progressWrap?.classList.remove('hidden');
     ytError.textContent = err.message;
     if (ytStatus) ytStatus.textContent = '';
     state.busy = false;
@@ -340,3 +361,6 @@ clearBtn?.addEventListener('click', () => {
 
 renderAll();
 resumeRunningJobs();
+refreshTracks();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshTracks(); });
+window.addEventListener('pageshow', (event) => { if (event.persisted) refreshTracks(); });
