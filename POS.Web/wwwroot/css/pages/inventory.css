@@ -38,16 +38,11 @@
 .ingredient-facts-dates { margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--border); }
 .ingredient-delete { color: var(--error); }
 .ingredient-delete:hover { background: var(--error-bg); border-color: color-mix(in srgb, var(--error) 35%, transparent); }
-.ingredient-standard-card { margin-top: 14px; }
-.conv-standard-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-.conv-standard-chip { font-size: calc(12px * var(--type-scale)); padding: 4px 9px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
-.conv-standard-chip strong { color: var(--text); }
-.modal-card .conversion-rows { display: grid; gap: 8px; margin: 12px 0; }
-.modal-card .conversion-row { display: grid; grid-template-columns: minmax(0, 1fr) 16px 90px minmax(0, 1fr) 36px; gap: 6px; align-items: center; margin: 0; padding: 0; border: 0; }
-.modal-card .conversion-row .icon-btn { width: 34px; height: 34px; color: var(--error); }
 .modal-card .modal-actions { margin-top: 14px; }
+.ingredient-cat { font-size: calc(11.5px * var(--type-scale)); font-weight: 650; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 999px; padding: 2px 9px; background: var(--accent-soft); }
+.ingredient-field-wide { grid-column: 1 / -1; }
+.ingredient-field-wide textarea { resize: vertical; min-height: 60px; }
 @media (max-width: 620px) {
   .ingredient-title-actions { margin-left: 0; }
   .ingredient-row { flex-wrap: wrap; }
-  .modal-card .conversion-row { grid-template-columns: minmax(0, 1fr) 12px 74px minmax(0, 1fr) 34px; }
 }

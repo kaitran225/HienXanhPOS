@@ -1,11 +1,5 @@
 namespace POS.Web.ViewModels.Inventory;
 
-public sealed class ConversionRowInput
-{
-    public string? FromUnit { get; set; }
-    public string? ToUnit { get; set; }
-    public decimal Factor { get; set; } = 1m;
-}
 
 public sealed class InventoryPageViewModel
 {

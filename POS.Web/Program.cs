@@ -65,7 +65,6 @@ builder.Services.AddSingleton<ISalesReportService, SalesReportService>();
 builder.Services.AddSingleton<GetInventoryHandler>();
 builder.Services.AddSingleton<SaveIngredientHandler>();
 builder.Services.AddSingleton<DeleteIngredientHandler>();
-builder.Services.AddSingleton<SaveConversionsHandler>();
 builder.Services.AddSingleton<SaveIngredientInfoHandler>();
 builder.Services.AddSingleton<GetMenuCatalogHandler>();
 builder.Services.AddSingleton<SaveProductHandler>();

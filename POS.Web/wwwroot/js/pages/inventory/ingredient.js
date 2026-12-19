@@ -1,19 +1,10 @@
-// Ingredient conversions modal, dynamic rows, search filters and total sync.
-
-function renumber(container) {
-  container.querySelectorAll('.conversion-row').forEach((row, index) => {
-    const inputs = row.querySelectorAll('input');
-    if (inputs[0]) inputs[0].name = `Conversions[${index}].FromUnit`;
-    if (inputs[1]) inputs[1].name = `Conversions[${index}].Factor`;
-    if (inputs[2]) inputs[2].name = `Conversions[${index}].ToUnit`;
-  });
-}
+// Ingredient detail modal, search filters and purchase total sync.
 
 function openModal(modal) {
   if (!modal) return;
   modal.classList.add('open');
   document.body.classList.add('modal-open');
-  setTimeout(() => modal.querySelector('.conversion-row input')?.focus(), 0);
+  setTimeout(() => modal.querySelector('input:not([type="hidden"])')?.focus(), 0);
 }
 
 function closeModals() {
@@ -32,42 +23,12 @@ function filterList(input, listSelector) {
 }
 
 document.addEventListener('click', (event) => {
-  const open = event.target.closest('[data-action="open-modal"], [data-action="open-conv"]');
+  const open = event.target.closest('[data-action="open-modal"]');
   if (open) {
     openModal(document.getElementById(open.dataset.target || ''));
     return;
   }
-  if (event.target.closest('[data-action="close-conv"]')) {
-    closeModals();
-    return;
-  }
-  const add = event.target.closest('[data-action="conv-add"]');
-  if (add) {
-    const form = add.closest('form');
-    const container = form?.querySelector('.conversion-rows');
-    if (!container) return;
-    const template = container.querySelector('.conversion-row');
-    if (template) {
-      const clone = template.cloneNode(true);
-      const inputs = clone.querySelectorAll('input');
-      if (inputs[0]) inputs[0].value = '';
-      if (inputs[1]) inputs[1].value = '1';
-      if (inputs[2]) inputs[2].value = form.dataset.unit || '';
-      container.appendChild(clone);
-      renumber(container);
-      inputs[0]?.focus();
-    }
-    return;
-  }
-  const remove = event.target.closest('[data-action="conv-remove"]');
-  if (remove) {
-    const container = remove.closest('.conversion-rows');
-    const row = remove.closest('.conversion-row');
-    if (row && container && container.querySelectorAll('.conversion-row').length > 1) {
-      row.remove();
-      renumber(container);
-    }
-  }
+  if (event.target.closest('[data-action="close-modal"]')) closeModals();
 });
 
 document.addEventListener('keydown', (event) => {
