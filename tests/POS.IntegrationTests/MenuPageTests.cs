@@ -20,6 +20,13 @@ public sealed class MenuPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/menu/categories")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/menu/discounts")).StatusCode);
 
+        await using (var conn = _factory.Services.GetRequiredService<IDbConnectionFactory>().CreateConnection())
+        {
+            await conn.OpenAsync();
+            await using var fix = conn.CreateCommand();
+            fix.CommandText = "UPDATE ingredient_tracking SET expiry_date = '2099-12-31', finished_date = NULL WHERE ingredient_id IN (13, 16)";
+            await fix.ExecuteNonQueryAsync();
+        }
         var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
         var category = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/menu/categories?handler=Save", new Dictionary<string, string>
         {
@@ -32,8 +39,8 @@ public sealed class MenuPageTests : IClassFixture<TestWebAppFactory>
         var cat = (await categories.GetAllAsync()).First(c => c.Name == "TestCat");
         var save = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/menu/products?handler=Save", new Dictionary<string, string>
         {
-            ["Name"] = "Test Product", ["CategoryId"] = cat.Id.ToString(), ["SellPrice"] = "25000", ["Quantity"] = "5",
-            ["ReorderLevel"] = "1", ["CostOverride"] = "12000", ["ImagePath"] = "/images/menu/test.jpg", ["__RequestVerificationToken"] = token
+            ["Name"] = "Test Product", ["CategoryId"] = cat.Id.ToString(), ["SellPrice"] = "25000",
+            ["CostOverride"] = "12000", ["ImagePath"] = "/images/menu/test.jpg", ["__RequestVerificationToken"] = token
         }));
         Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
         var created = (await items.GetAllAsync()).First(i => i.Name == "Test Product");
@@ -45,8 +52,7 @@ public sealed class MenuPageTests : IClassFixture<TestWebAppFactory>
         var saveExisting = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/menu/products?handler=Save", new Dictionary<string, string>
         {
             ["Id"] = existing.Id.ToString(), ["Name"] = existing.Name, ["CategoryId"] = existing.CategoryId.ToString(),
-            ["SellPrice"] = existing.SellPrice.ToString(System.Globalization.CultureInfo.InvariantCulture), ["Quantity"] = existing.Quantity.ToString(),
-            ["ReorderLevel"] = existing.ReorderLevel.ToString(), ["__RequestVerificationToken"] = token
+            ["SellPrice"] = existing.SellPrice.ToString(System.Globalization.CultureInfo.InvariantCulture), ["__RequestVerificationToken"] = token
         }));
         Assert.Equal(HttpStatusCode.Redirect, saveExisting.StatusCode);
         var updated = await items.GetByIdAsync(existing.Id);
@@ -58,6 +64,9 @@ public sealed class MenuPageTests : IClassFixture<TestWebAppFactory>
         Assert.False(missing.IsSuccess);
         Assert.Equal("not_found", missing.Error!.Code);
 
+        var listPage = System.Net.WebUtility.HtmlDecode(await (await client.GetAsync("/menu/products")).Content.ReadAsStringAsync());
+        Assert.DoesNotContain("Tồn kho", listPage);
+        Assert.Contains("ước tính", listPage);
         var posPage = await client.GetAsync("/pos");
         Assert.Equal(HttpStatusCode.OK, posPage.StatusCode);
         Assert.Contains("Test Product", System.Net.WebUtility.HtmlDecode(await posPage.Content.ReadAsStringAsync()));

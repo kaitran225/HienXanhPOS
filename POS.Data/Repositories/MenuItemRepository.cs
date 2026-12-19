@@ -16,7 +16,7 @@ public sealed class MenuItemRepository : IMenuItemRepository
         var list = new List<MenuItem>();
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("SELECT id, name, sell_price, cost_price, quantity, image, category_id, COALESCE(reorder_level, 0), cost_override, image_path FROM menu_items ORDER BY id ASC");
+        await using var cmd = conn.CreateTextCommand("SELECT id, name, sell_price, cost_price, image, category_id, cost_override, image_path FROM menu_items ORDER BY id ASC");
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             list.Add(MapMenuItem(reader));
@@ -27,7 +27,7 @@ public sealed class MenuItemRepository : IMenuItemRepository
     {
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("SELECT id, name, sell_price, cost_price, quantity, image, category_id, COALESCE(reorder_level, 0), cost_override, image_path FROM menu_items WHERE id = @Id");
+        await using var cmd = conn.CreateTextCommand("SELECT id, name, sell_price, cost_price, image, category_id, cost_override, image_path FROM menu_items WHERE id = @Id");
         cmd.Parameters.AddWithValue("@Id", id);
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -40,15 +40,13 @@ public sealed class MenuItemRepository : IMenuItemRepository
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "INSERT INTO menu_items (name, sell_price, quantity, image, category_id, reorder_level, cost_price, cost_override, image_path) VALUES (@Name, @SellPrice, @Quantity, @Image, @CategoryId, @ReorderLevel, @CostPrice, @CostOverride, @ImagePath) RETURNING id");
+            "INSERT INTO menu_items (name, sell_price, image, category_id, cost_price, cost_override, image_path) VALUES (@Name, @SellPrice, @Image, @CategoryId, @CostPrice, @CostOverride, @ImagePath) RETURNING id");
         cmd.Parameters.AddWithValue("@Name", menuItem.Name ?? "");
         cmd.Parameters.AddWithValue("@SellPrice", menuItem.SellPrice);
         cmd.Parameters.AddWithValue("@CostPrice", (object?)menuItem.CostPrice ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@CostOverride", (object?)menuItem.CostOverride ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@Quantity", menuItem.Quantity);
         cmd.Parameters.AddWithValue("@Image", (object?)menuItem.Image ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@CategoryId", menuItem.CategoryId);
-        cmd.Parameters.AddWithValue("@ReorderLevel", menuItem.ReorderLevel);
         cmd.Parameters.AddWithValue("@ImagePath", string.IsNullOrWhiteSpace(menuItem.ImagePath) ? DBNull.Value : menuItem.ImagePath.Trim());
         menuItem.Id = Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0);
         await using (var link = conn.CreateTextCommand("INSERT OR IGNORE INTO menu_item_option_groups (menu_item_id, option_group_id) SELECT @Id, id FROM product_option_groups"))
@@ -63,14 +61,12 @@ public sealed class MenuItemRepository : IMenuItemRepository
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "UPDATE menu_items SET name = @Name, sell_price = @SellPrice, quantity = @Quantity, image = @Image, category_id = @CategoryId, reorder_level = @ReorderLevel, cost_override = @CostOverride, image_path = @ImagePath WHERE id = @Id");
+            "UPDATE menu_items SET name = @Name, sell_price = @SellPrice, image = @Image, category_id = @CategoryId, cost_override = @CostOverride, image_path = @ImagePath WHERE id = @Id");
         cmd.Parameters.AddWithValue("@Name", menuItem.Name ?? "");
         cmd.Parameters.AddWithValue("@SellPrice", menuItem.SellPrice);
         cmd.Parameters.AddWithValue("@CostOverride", (object?)menuItem.CostOverride ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@Quantity", menuItem.Quantity);
         cmd.Parameters.AddWithValue("@Image", (object?)menuItem.Image ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@CategoryId", menuItem.CategoryId);
-        cmd.Parameters.AddWithValue("@ReorderLevel", menuItem.ReorderLevel);
         cmd.Parameters.AddWithValue("@ImagePath", string.IsNullOrWhiteSpace(menuItem.ImagePath) ? DBNull.Value : menuItem.ImagePath.Trim());
         cmd.Parameters.AddWithValue("@Id", menuItem.Id);
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -92,11 +88,9 @@ public sealed class MenuItemRepository : IMenuItemRepository
         Name = reader.GetString(1),
         SellPrice = reader.GetDecimal(2),
         CostPrice = reader.IsDBNull(3) ? null : reader.GetDecimal(3),
-        Quantity = reader.GetInt32(4),
-        Image = reader.IsDBNull(5) ? null : (byte[]?)reader.GetValue(5),
-        CategoryId = reader.GetInt32(6),
-        ReorderLevel = reader.FieldCount > 7 ? reader.GetInt32(7) : 0,
-        CostOverride = reader.FieldCount > 8 && !reader.IsDBNull(8) ? reader.GetDecimal(8) : null,
-        ImagePath = reader.FieldCount > 9 && !reader.IsDBNull(9) ? reader.GetString(9) : null
+        Image = reader.IsDBNull(4) ? null : (byte[]?)reader.GetValue(4),
+        CategoryId = reader.GetInt32(5),
+        CostOverride = reader.FieldCount > 6 && !reader.IsDBNull(6) ? reader.GetDecimal(6) : null,
+        ImagePath = reader.FieldCount > 7 && !reader.IsDBNull(7) ? reader.GetString(7) : null
     };
 }

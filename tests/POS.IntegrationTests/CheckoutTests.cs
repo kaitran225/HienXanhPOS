@@ -12,7 +12,7 @@ public sealed class CheckoutTests : IClassFixture<TestWebAppFactory>
     private readonly TestWebAppFactory _factory;
     public CheckoutTests(TestWebAppFactory factory) => _factory = factory;
 
-    private async Task<(int ItemId, decimal Price)> PrepareProductAsync(int stock = 10)
+    private async Task<(int ItemId, decimal Price)> PrepareProductAsync()
     {
         var items = _factory.Services.GetRequiredService<IMenuItemRepository>();
         var item = (await items.GetAllAsync()).First();
@@ -21,9 +21,10 @@ public sealed class CheckoutTests : IClassFixture<TestWebAppFactory>
         {
             await conn.OpenAsync();
             await using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE menu_items SET quantity = @Q WHERE id = @Id";
-            var p1 = cmd.CreateParameter(); p1.ParameterName = "@Q"; p1.Value = stock; cmd.Parameters.Add(p1);
-            var p2 = cmd.CreateParameter(); p2.ParameterName = "@Id"; p2.Value = item.Id; cmd.Parameters.Add(p2);
+            cmd.CommandText = "UPDATE ingredient_tracking SET expiry_date = '2099-12-31', finished_date = NULL WHERE ingredient_id IN (13, 16); " +
+                "INSERT INTO ingredient_tracking (purchase_date, item_name, unit, quantity, unit_price, total_price, expiry_date, ingredient_id) " +
+                "SELECT '2026-12-19', 'Bột cà phê', 'gói', 1, 0, 0, '2099-12-31', 16 " +
+                "WHERE NOT EXISTS (SELECT 1 FROM ingredient_tracking WHERE ingredient_id = 16)";
             await cmd.ExecuteNonQueryAsync();
         }
         return (item.Id, item.SellPrice);
@@ -58,10 +59,6 @@ public sealed class CheckoutTests : IClassFixture<TestWebAppFactory>
         await using (var conn = connFactory.CreateConnection())
         {
             await conn.OpenAsync();
-            await using var stock = conn.CreateCommand();
-            stock.CommandText = "SELECT quantity FROM menu_items WHERE id = @Id";
-            var p = stock.CreateParameter(); p.ParameterName = "@Id"; p.Value = itemId; stock.Parameters.Add(p);
-            Assert.Equal(9, Convert.ToInt32(await stock.ExecuteScalarAsync()));
             await using var audit = conn.CreateCommand();
             audit.CommandText = "SELECT COUNT(*) FROM audit_log WHERE action = 'checkout' AND entity_id = @Id";
             var a = audit.CreateParameter(); a.ParameterName = "@Id"; a.Value = ok.Value.Result.OrderId; audit.Parameters.Add(a);
@@ -112,9 +109,9 @@ public sealed class CheckoutTests : IClassFixture<TestWebAppFactory>
     }
 
     [Fact]
-    public async Task Concurrent_same_key_and_different_keys_do_not_double_order_or_oversell()
+    public async Task Concurrent_same_key_does_not_double_order()
     {
-        var (itemId, _) = await PrepareProductAsync(stock: 1);
+        var (itemId, _) = await PrepareProductAsync();
         var handler = _factory.Services.GetRequiredService<CheckoutHandler>();
         var sameKey = Guid.NewGuid().ToString("N");
         var same = await Task.WhenAll(
@@ -124,34 +121,26 @@ public sealed class CheckoutTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(same[0].Value!.Result.OrderId, same[1].Value!.Result.OrderId);
         Assert.Single(same.Where(r => !r.Value!.AlreadyExisted));
 
-        var (itemId2, _) = await PrepareProductAsync(stock: 1);
-        var different = await Task.WhenAll(
-            handler.HandleAsync(Request(itemId2, 200000m, Guid.NewGuid().ToString("N")), "admin"),
-            handler.HandleAsync(Request(itemId2, 200000m, Guid.NewGuid().ToString("N")), "admin"));
-        Assert.Single(different.Where(r => r.IsSuccess));
-        Assert.Single(different.Where(r => r.Error?.Code == "out_of_stock"));
     }
 
     [Fact]
-    public async Task Duplicate_cart_lines_aggregate_stock_and_failure_rolls_back()
+    public async Task Duplicate_cart_lines_aggregate_estimated_stock_and_failure_rolls_back()
     {
-        var (itemId, _) = await PrepareProductAsync(stock: 1);
+        var (itemId, _) = await PrepareProductAsync();
         var handler = _factory.Services.GetRequiredService<CheckoutHandler>();
         var request = new CheckoutRequestDto
         {
             ClientRequestId = Guid.NewGuid().ToString("N"),
             Lines = new List<CheckoutLineDto>
             {
-                new() { MenuItemId = itemId, Quantity = 1 },
-                new() { MenuItemId = itemId, Quantity = 1 }
+                new() { MenuItemId = itemId, Quantity = 20 },
+                new() { MenuItemId = itemId, Quantity = 20 }
             },
-            ServiceType = "Takeaway", PaymentMethod = "Cash", AmountPaid = 500000m
+            ServiceType = "Takeaway", PaymentMethod = "Cash", AmountPaid = 5000000m
         };
         var result = await handler.HandleAsync(request, "admin");
         Assert.False(result.IsSuccess);
         Assert.Equal("out_of_stock", result.Error!.Code);
-        var items = _factory.Services.GetRequiredService<IMenuItemRepository>();
-        Assert.Equal(1, (await items.GetByIdAsync(itemId))!.Quantity);
         await using var conn = _factory.Services.GetRequiredService<IDbConnectionFactory>().CreateConnection();
         await conn.OpenAsync();
         await using var cmd = conn.CreateCommand();

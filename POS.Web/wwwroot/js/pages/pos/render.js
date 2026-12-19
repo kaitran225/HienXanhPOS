@@ -12,13 +12,15 @@ export function productCardsHtml(items) {
   }
   return items.map((i) => {
     const initial = esc((i.name || '?').trim().charAt(0));
-    return `<button type="button" class="product-card ${i.quantity <= 0 ? 'out-of-stock' : ''}" data-action="product-add" data-id="${i.id}" aria-label="${esc(i.name)} — ${money(i.sellPrice)}">
+    const outOfStock = i.estimatedStock === 0;
+    const lowStock = !outOfStock && Number.isInteger(i.estimatedStock) && i.estimatedStock <= 10;
+    return `<button type="button" class="product-card ${outOfStock ? 'out-of-stock' : ''}" data-action="product-add" data-id="${i.id}" aria-label="${esc(i.name)} — ${money(i.sellPrice)}">
       <div class="product-thumb">
         ${i.imageUrl ? `<img src="${esc(i.imageUrl)}" alt="${esc(i.name)}" loading="lazy">` : `<span class="product-initial">${initial}</span>`}
       </div>
       <div class="product-body">
         <div class="product-name">${esc(i.name)}</div>
-        <div class="product-meta"><span class="price">${money(i.sellPrice)}</span>${i.quantity <= 0 ? '<span class="stock">Hết hàng</span>' : ''}</div>
+        <div class="product-meta"><span class="price">${money(i.sellPrice)}</span>${outOfStock ? '<span class="stock">Hết hàng</span>' : lowStock ? `<span class="stock">Còn ~${i.estimatedStock}</span>` : ''}</div>
       </div>
     </button>`;
   }).join('');

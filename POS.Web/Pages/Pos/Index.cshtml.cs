@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Options;
+using POS.Application.Features.Menu;
 using POS.Core.Contracts;
 using POS.Web.Options;
 
@@ -11,7 +12,8 @@ public sealed class IndexModel(
     ICategoryRepository categories,
     IProductOptionRepository productOptions,
     IOptions<TaxOptions> taxOptions,
-    IOptions<ReceiptOptions> receiptOptions) : PageModel
+    IOptions<ReceiptOptions> receiptOptions,
+    IMenuStockEstimator stockEstimator) : PageModel
 {
     public string DataJson { get; private set; } = "{}";
 
@@ -21,6 +23,7 @@ public sealed class IndexModel(
         var allCategories = await categories.GetAllAsync(ct);
         var groups = await productOptions.GetOptionGroupsAsync(ct);
         var links = await productOptions.GetOptionGroupIdsByMenuItemAsync(ct);
+        var estimates = await stockEstimator.EstimateAsync(ct);
         var payload = new
         {
             businessName = receiptOptions.Value.BusinessName,
@@ -31,7 +34,7 @@ public sealed class IndexModel(
                 i.Id,
                 i.Name,
                 SellPrice = i.SellPrice,
-                i.Quantity,
+                EstimatedStock = estimates.TryGetValue(i.Id, out var estimated) ? estimated : (int?)null,
                 i.CategoryId,
                 ImageUrl = i.ImagePath,
                 OptionGroupIds = links.TryGetValue(i.Id, out var ids) ? ids : new List<int>()
