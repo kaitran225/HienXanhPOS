@@ -1,6 +1,3 @@
-  .payment-methods { grid-template-columns: 1fr 1fr; }
-}
-
 /* Notebook modules */
 .ingredient-tabs { width: 100%; margin-bottom: 14px; }
 .sql-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
