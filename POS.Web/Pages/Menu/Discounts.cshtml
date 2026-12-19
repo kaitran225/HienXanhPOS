@@ -15,7 +15,7 @@
       <div class="field"><label for="d-start">Bắt đầu</label><input id="d-start" name="StartDate" type="date" class="input" value="@Model.StartDate?.ToString("yyyy-MM-dd")"></div>
       <div class="field"><label for="d-end">Kết thúc</label><input id="d-end" name="EndDate" type="date" class="input" value="@Model.EndDate?.ToString("yyyy-MM-dd")"></div>
       <div class="field"><label for="d-desc">Mô tả</label><input id="d-desc" name="Description" class="input" value="@Model.Description"></div>
-      <div class="field"><label><input type="checkbox" name="IsDisabled" value="true" checked="@Model.IsDisabled"> Tạm tắt</label></div>
+      <div class="field"><label><input type="checkbox" name="IsDisabled" aria-label="Tạm dừng giảm giá" value="true" checked="@Model.IsDisabled"> Tạm tắt</label></div>
     </div>
     <div class="modal-actions"><button type="submit" class="btn btn-primary">Lưu giảm giá</button></div>
   </form>

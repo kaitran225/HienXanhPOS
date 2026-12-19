@@ -35,7 +35,7 @@
       <button type="button" class="btn btn-primary" id="music-add-btn">
         <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm nhạc
       </button>
-      <input type="file" id="music-file-input" class="hidden" accept="audio/*" multiple>
+      <input type="file" id="music-file-input" aria-label="Chọn tệp nhạc" tabindex="-1" class="hidden" accept="audio/*" multiple>
     </div>
   </div>
 
@@ -75,7 +75,7 @@
     </div>
     <label class="field">
       <span>Tên mới</span>
-      <input class="input" id="rename-input" maxlength="120" autocomplete="off" required>
+      <input class="input" id="rename-input" aria-label="Tên mới" maxlength="120" autocomplete="off" required>
     </label>
     <div class="form-error" id="rename-error" role="alert"></div>
     <div class="row-actions">

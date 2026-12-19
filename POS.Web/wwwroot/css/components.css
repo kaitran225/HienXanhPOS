@@ -284,3 +284,9 @@
 
 @media (max-width: 420px) {
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Touch target polish */
+@media (pointer: coarse) {
+  .btn-sm { min-height: 40px; }
+  .bottom-item { min-height: 56px; }
+}
