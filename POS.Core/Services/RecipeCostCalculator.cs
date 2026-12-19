@@ -4,17 +4,15 @@ namespace POS.Core.Services;
 
 /// <summary>
 /// Single source of truth for recipe and product cost calculation.
-/// Reads the latest ingredient purchase price, per-ingredient conversions and global
-/// unit conversions (metric relations + aliases) from the database. No conversion
-/// factors are hardcoded here.
+/// Reads the latest ingredient purchase price and per-ingredient conversions from the database;
+/// measurement units use the standardised enum in <see cref="StandardMeasurement"/>.
 /// </summary>
 public static class RecipeCostCalculator
 {
     public static RecipeCostResult Calculate(
         NotebookRecipe recipe,
         IReadOnlyDictionary<int, IngredientCatalogItem> catalogById,
-        IReadOnlyDictionary<string, IngredientCatalogItem> catalogByName,
-        IReadOnlyList<UnitConversion> globalConversions)
+        IReadOnlyDictionary<string, IngredientCatalogItem> catalogByName)
     {
         var result = new RecipeCostResult
         {
@@ -59,7 +57,7 @@ public static class RecipeCostCalculator
                 continue;
             }
 
-            var factor = FindUnitFactor(recipeKey, purchaseKey, catalogItem, globalConversions);
+            var factor = FindUnitFactor(recipeKey, purchaseKey, catalogItem);
             if (factor is null)
             {
                 missing++;
@@ -95,8 +93,7 @@ public static class RecipeCostCalculator
     private static decimal? FindUnitFactor(
         string fromKey,
         string toKey,
-        IngredientCatalogItem catalogItem,
-        IReadOnlyList<UnitConversion> globalConversions)
+        IngredientCatalogItem catalogItem)
     {
         if (string.Equals(fromKey, toKey, StringComparison.OrdinalIgnoreCase)) return 1m;
 
@@ -116,8 +113,11 @@ public static class RecipeCostCalculator
             AddEdge(to, from, 1m / factor);
         }
 
-        foreach (var conversion in globalConversions)
-            AddConversion(conversion.FromUnit, conversion.ToUnit, conversion.Factor);
+        foreach (var unit in StandardMeasurement.Units)
+        {
+            var factor = StandardMeasurement.Factor(unit, "g") ?? StandardMeasurement.Factor(unit, "ml");
+            if (factor.HasValue) AddConversion(unit, StandardMeasurement.Factor(unit, "g").HasValue ? "g" : "ml", factor.Value);
+        }
         foreach (var conversion in catalogItem.Conversions)
             AddConversion(conversion.FromUnit, conversion.ToUnit, conversion.Factor);
 

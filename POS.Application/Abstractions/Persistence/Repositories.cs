@@ -22,7 +22,6 @@ public interface IIngredientRepository
 {
     Task<IReadOnlyList<IngredientEntry>> GetIngredientsAsync(string? from, string? to, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<UnitConversion>> GetUnitConversionsAsync(CancellationToken cancellationToken = default);
     Task<IngredientEntry> AddIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default);
     Task<bool> UpdateIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default);
     Task DeleteIngredientAsync(int id, CancellationToken cancellationToken = default);

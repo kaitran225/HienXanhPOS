@@ -36,6 +36,9 @@
 <partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Nguyên liệu", "/inventory?tab=monitor", monitor), new POS.Web.ViewModels.PageTabItem("Nhập nguyên liệu", "/inventory?tab=imports", !monitor) }' />
 
 <section class="page-panel" hidden="@(monitor ? null : "hidden")">
+  <datalist id="standard-units">
+    @foreach (var unit in POS.Core.Services.StandardMeasurement.Units) { <option value="@unit"></option> }
+  </datalist>
   <div class="module-head card">
     <div><div class="music-kicker">Nguyên liệu</div><h2>Theo dõi nguyên liệu</h2><p class="hint">Phân loại trạng thái, hạn dùng và quy đổi đơn vị để tính giá vốn.</p></div>
     <a class="btn btn-primary" href="/inventory?tab=imports">
@@ -118,7 +121,7 @@
                   <input name="Conversions[@i].FromUnit" class="input" value="@(conv?.FromUnit ?? string.Empty)" placeholder="gói" aria-label="Đơn vị nguồn">
                   <span>=</span>
                   <input name="Conversions[@i].Factor" type="number" step="0.01" min="0.01" class="input" value="@(conv?.Factor ?? 1)" aria-label="Hệ số">
-                  <input name="Conversions[@i].ToUnit" class="input" value="@(conv?.ToUnit ?? cat.Unit)" placeholder="g" aria-label="Đơn vị đích">
+                  <input name="Conversions[@i].ToUnit" class="input" value="@(conv?.ToUnit ?? cat.Unit)" list="standard-units" placeholder="g" aria-label="Đơn vị đích">
                   <button type="button" class="icon-btn" data-action="conv-remove" aria-label="Xoá dòng">
                     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>
                   </button>
@@ -149,7 +152,7 @@
             </div>
             <div class="form-grid">
               <div class="field"><label for="info-name-@cat.Id">Tên nguyên liệu</label><input id="info-name-@cat.Id" name="InfoName" class="input" value="@cat.Name" required></div>
-              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label><input id="info-unit-@cat.Id" name="InfoUnit" class="input" value="@cat.Unit"></div>
+              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label><input id="info-unit-@cat.Id" name="InfoUnit" class="input" value="@cat.Unit" list="standard-units" placeholder="g, kg, ml, l..."></div>
               <div class="field"><label for="info-sku-@cat.Id">SKU</label><input id="info-sku-@cat.Id" name="InfoSku" class="input" value="@cat.Sku" placeholder="VD: CF-001" maxlength="60"></div>
               <div class="field"><label for="info-brand-@cat.Id">Thương hiệu</label><input id="info-brand-@cat.Id" name="InfoBrand" class="input" value="@cat.Brand" placeholder="VD: Trung Nguyên"></div>
             </div>
@@ -162,18 +165,6 @@
       }
     </div>
   </section>
-  @if (Model.View.UnitConversions.Count > 0)
-  {
-    <section class="card ingredient-standard-card">
-      <div class="section-title"><h2>Quy đổi chuẩn</h2><span class="hint">@Model.View.UnitConversions.Count quy tắc</span></div>
-      <div class="conv-standard-grid">
-        @foreach (var u in Model.View.UnitConversions)
-        {
-          <span class="conv-standard-chip">1 <strong>@u.FromUnit</strong> = @u.Factor.ToString("0.##") @u.ToUnit</span>
-        }
-      </div>
-    </section>
-  }
 </section>
 
 <section class="page-panel" hidden="@(monitor ? "hidden" : null)">

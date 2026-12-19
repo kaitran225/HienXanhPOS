@@ -14,7 +14,7 @@ public sealed class AdminQueryStore(IConfiguration configuration) : IAdminQueryS
     {
         "categories", "menu_items", "discounts", "customer", "customer_points", "orders", "order_details",
         "order_detail_options", "refunds", "tables", "shift_sessions", "audit_log", "finance_entries",
-        "daily_sales", "ingredients", "ingredient_tracking", "ingredient_conversions", "unit_conversions",
+        "daily_sales", "ingredients", "ingredient_tracking", "ingredient_conversions",
         "recipe_ingredients", "notebook_recipes", "product_option_groups", "product_option_values",
         "menu_item_option_groups"
     };

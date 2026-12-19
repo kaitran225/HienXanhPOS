@@ -3,6 +3,7 @@ using POS.Application.Abstractions;
 using POS.Application.Abstractions.Persistence;
 using POS.Application.Features.Menu;
 using POS.Core.Contracts;
+using POS.Core.Services;
 
 namespace POS.Data.Services;
 
@@ -69,14 +70,6 @@ public sealed class MenuStockEstimator(IDbConnectionFactory factory, IBusinessCl
                 ingredientUnits[reader.GetInt32(0)] = reader.GetString(1).Trim();
         }
 
-        var globalEdges = new List<ConversionEdge>();
-        await using (var cmd = conn.CreateTextCommand("SELECT from_unit, to_unit, factor FROM unit_conversions"))
-        await using (var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
-        {
-            while (await reader.ReadAsync(ct).ConfigureAwait(false))
-                globalEdges.Add(new ConversionEdge(reader.GetString(0), reader.GetString(1), reader.GetDecimal(2)));
-        }
-
         var ingredientEdges = new Dictionary<int, List<ConversionEdge>>();
         await using (var cmd = conn.CreateTextCommand("SELECT ingredient_id, from_unit, to_unit, factor FROM ingredient_conversions"))
         await using (var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
@@ -94,7 +87,11 @@ public sealed class MenuStockEstimator(IDbConnectionFactory factory, IBusinessCl
         {
             if (graphs.TryGetValue(ingredientId, out var existing)) return existing;
             var graph = new UnitGraph();
-            foreach (var edge in globalEdges) graph.Add(edge.From, edge.To, edge.Factor);
+            foreach (var (fromUnit, toUnit) in new[] { ("mg", "g"), ("kg", "g"), ("ml", "l") })
+            {
+                var standardFactor = StandardMeasurement.Factor(fromUnit, toUnit);
+                if (standardFactor.HasValue) graph.Add(fromUnit, toUnit, standardFactor.Value);
+            }
             if (ingredientEdges.TryGetValue(ingredientId, out var custom))
                 foreach (var edge in custom) graph.Add(edge.From, edge.To, edge.Factor);
             graphs[ingredientId] = graph;

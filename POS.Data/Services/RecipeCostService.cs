@@ -22,14 +22,13 @@ public sealed class RecipeCostService : IRecipeCostService
     {
         var recipes = await _recipes.GetRecipesAsync(cancellationToken).ConfigureAwait(false);
         var catalog = await _ingredients.GetIngredientCatalogAsync(cancellationToken).ConfigureAwait(false);
-        var unitConversions = await _ingredients.GetUnitConversionsAsync(cancellationToken).ConfigureAwait(false);
         var byId = catalog.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
         var byName = catalog
             .GroupBy(c => c.Name.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var results = new List<RecipeCostResult>(recipes.Count);
         foreach (var recipe in recipes)
-            results.Add(RecipeCostCalculator.Calculate(recipe, byId, byName, unitConversions));
+            results.Add(RecipeCostCalculator.Calculate(recipe, byId, byName));
         return results;
     }
 
