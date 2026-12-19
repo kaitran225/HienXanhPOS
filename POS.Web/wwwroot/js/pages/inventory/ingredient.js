@@ -1,4 +1,4 @@
-// Ingredient detail modal, search filters and purchase total sync.
+// Ingredient detail modal, search filters, packaging sub-unit conversion and total sync.
 
 function openModal(modal) {
   if (!modal) return;
@@ -22,6 +22,61 @@ function filterList(input, listSelector) {
   });
 }
 
+const UNIT_RANKS = {
+  mg: 0, g: 0, kg: 0, ml: 0, l: 0,
+  'thìa': 1,
+  'gói': 2, 'cái': 2, 'quả': 2,
+  'hộp': 3, 'lon': 3, 'chai': 3,
+  'thùng': 4
+};
+
+function syncSubunit(form) {
+  if (!form) return;
+  const unitSelect = form.querySelector('[data-unit-select]');
+  const wrap = form.querySelector('.subunit-field');
+  if (!unitSelect || !wrap) return;
+  const unit = (unitSelect.value || '').trim().toLocaleLowerCase();
+  const rank = UNIT_RANKS[unit];
+  const packaging = rank !== undefined && rank > 0;
+  const subSelect = wrap.querySelector('select');
+  const subFactor = wrap.querySelector('input');
+  wrap.hidden = !packaging;
+  if (subSelect) {
+    for (const opt of subSelect.options) {
+      if (!opt.value) { opt.disabled = false; opt.hidden = false; continue; }
+      const value = opt.value.toLocaleLowerCase();
+      const optRank = UNIT_RANKS[value];
+      const allowed = packaging && optRank !== undefined && value !== unit && (optRank === 0 || optRank < rank);
+      opt.disabled = !allowed;
+      opt.hidden = !allowed;
+    }
+    if (packaging) {
+      const current = subSelect.selectedOptions[0];
+      if (!current || current.disabled) {
+        const first = Array.from(subSelect.options).find((o) => o.value && !o.disabled);
+        if (first) subSelect.value = first.value;
+      }
+    } else {
+      subSelect.value = '';
+    }
+    subSelect.required = packaging;
+    subSelect.disabled = !packaging;
+  }
+  if (subFactor) {
+    subFactor.required = packaging;
+    subFactor.disabled = !packaging;
+    if (packaging && (!subFactor.value || Number(subFactor.value) <= 0)) subFactor.value = '1';
+  }
+  const fromLabel = wrap.querySelector('[data-subunit-from]');
+  if (fromLabel) fromLabel.textContent = unitSelect.value || '—';
+}
+
+function syncAllSubunits() {
+  document.querySelectorAll('form').forEach((form) => {
+    if (form.querySelector('[data-unit-select]')) syncSubunit(form);
+  });
+}
+
 document.addEventListener('click', (event) => {
   const open = event.target.closest('[data-action="open-modal"]');
   if (open) {
@@ -29,6 +84,10 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (event.target.closest('[data-action="close-modal"]')) closeModals();
+});
+
+document.addEventListener('change', (event) => {
+  if (event.target.matches?.('[data-unit-select]')) syncSubunit(event.target.closest('form'));
 });
 
 document.addEventListener('keydown', (event) => {
@@ -58,8 +117,19 @@ if (importNameInput && importUnitSelect) {
   importNameInput.addEventListener('change', () => {
     const picked = importNameInput.value.trim().toLocaleLowerCase();
     const match = Array.from(importNameList?.options || []).find((o) => o.value.toLocaleLowerCase() === picked);
-    const unit = match?.textContent?.trim();
-    if (!unit) return;
-    if (Array.from(importUnitSelect.options).some((o) => o.value === unit)) importUnitSelect.value = unit;
+    if (!match) return;
+    const unit = match.dataset.unit || match.textContent?.trim();
+    if (unit && Array.from(importUnitSelect.options).some((o) => o.value === unit)) importUnitSelect.value = unit;
+    const form = importUnitSelect.closest('form');
+    syncSubunit(form);
+    const subSelect = form?.querySelector('.subunit-field select');
+    const subFactor = form?.querySelector('.subunit-field input');
+    if (match.dataset.subUnit && subSelect && Array.from(subSelect.options).some((o) => o.value === match.dataset.subUnit && !o.disabled)) {
+      subSelect.value = match.dataset.subUnit;
+      if (subFactor && match.dataset.subFactor) subFactor.value = match.dataset.subFactor;
+    }
+    syncSubunit(form);
   });
 }
+
+syncAllSubunits();

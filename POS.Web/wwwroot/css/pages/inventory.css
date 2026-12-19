@@ -46,3 +46,15 @@
   .ingredient-title-actions { margin-left: 0; }
   .ingredient-row { flex-wrap: wrap; }
 }
+
+/* Packaging sub-unit conversion */
+.subunit-field { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.subunit-field .hint { margin-top: 4px; }
+.subunit-row { display: grid; grid-template-columns: auto minmax(78px, 110px) minmax(0, 1fr); gap: 8px; align-items: center; font-size: calc(13px * var(--type-scale)); }
+.subunit-row > span { white-space: nowrap; color: var(--muted); }
+.subunit-row > span strong { color: var(--text); }
+.unit-required { color: var(--error); }
+@media (max-width: 480px) {
+  .subunit-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .subunit-row > span { grid-column: 1 / -1; }
+}

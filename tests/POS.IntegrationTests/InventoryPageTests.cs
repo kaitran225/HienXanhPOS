@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using POS.Application.Features.Inventory;
 using Xunit;
 
 namespace POS.IntegrationTests;
@@ -38,11 +39,19 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         Assert.True(info.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"info {(int)info.StatusCode}");
         var conversions = await client.GetAsync("/inventory?tab=monitor");
         var monitorHtml = System.Net.WebUtility.HtmlDecode(await conversions.Content.ReadAsStringAsync());
-        Assert.DoesNotContain("Quy đổi", monitorHtml);
+        Assert.DoesNotContain("conv-modal", monitorHtml);
         Assert.Contains("TEST-001", monitorHtml);
         Assert.Contains("Test Brand", monitorHtml);
         Assert.Contains("Bao bì", monitorHtml);
         Assert.Contains("Kho khô", monitorHtml);
         Assert.Contains("Ghi chú thử nghiệm", monitorHtml);
+        var infoHandler = _factory.Services.GetRequiredService<SaveIngredientInfoHandler>();
+        var missingSub = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(created.Id, "Test Ingredient", "gói", "TEST-001", "Test Brand"));
+        Assert.False(missingSub.IsSuccess);
+        Assert.Contains("đơn vị nhỏ hơn", missingSub.Error!.Message, StringComparison.OrdinalIgnoreCase);
+        var withSub = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(created.Id, "Test Ingredient", "gói", "TEST-001", "Test Brand", SubUnit: "g", SubFactor: 500));
+        Assert.True(withSub.IsSuccess, withSub.Error?.Message);
+        var updated = (await _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IIngredientRepository>().GetIngredientCatalogAsync()).First(c => c.Id == created.Id);
+        Assert.Contains(updated.Conversions, c => c.FromUnit == "gói" && c.ToUnit == "g" && c.Factor == 500);
     }
 }
