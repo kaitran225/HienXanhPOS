@@ -6,6 +6,7 @@ using POS.Application.Features.Checkout;
 using POS.Application.Features.Customers;
 using POS.Application.Features.Finance;
 using POS.Application.Features.Inventory;
+using POS.Application.Features.Music;
 using POS.Application.Features.Orders;
 using POS.Application.Features.Menu;
 using POS.Application.Features.Recipes;
@@ -14,6 +15,7 @@ using POS.Application.Features.SalesLog;
 using POS.Application.Features.Shifts;
 using POS.Core.Contracts;
 using POS.Data;
+using POS.Data.Integrations;
 using POS.Data.Repositories;
 using POS.Data.Stores;
 using POS.Data.Services;
@@ -59,7 +61,6 @@ builder.Services.AddSingleton<ISalesLogRepository, SalesLogRepository>();
 builder.Services.AddSingleton<IIngredientRepository, IngredientRepository>();
 builder.Services.AddSingleton<IRecipeRepository, RecipeRepository>();
 builder.Services.AddSingleton<ReceiptBuilder>();
-builder.Services.AddSingleton<YoutubeMp3Service>();
 builder.Services.AddSingleton<IRecipeCostService, RecipeCostService>();
 builder.Services.AddSingleton<ISalesReportService, SalesReportService>();
 builder.Services.AddSingleton<GetInventoryHandler>();
@@ -110,6 +111,16 @@ builder.Services.AddSingleton<GetOrderDetailHandler>();
 builder.Services.AddSingleton<UpdateKitchenStatusHandler>();
 builder.Services.AddSingleton<IAdminQueryStore, AdminQueryStore>();
 builder.Services.AddSingleton<AdminQueryService>();
+builder.Services.AddSingleton(sp =>
+{
+    var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.MusicOptions>>().Value;
+    var root = sp.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>().ContentRootPath;
+    var tools = Path.IsPathRooted(o.ToolsPath) ? o.ToolsPath : Path.Combine(root, o.ToolsPath);
+    var output = Path.IsPathRooted(o.OutputPath) ? o.OutputPath : Path.Combine(root, o.OutputPath);
+    return new MusicToolSettings(tools, output, o.MaxFileSizeMb, o.TimeoutSeconds, o.MaxOutputBytes);
+});
+builder.Services.AddSingleton<IMusicConverter, YoutubeMp3Converter>();
+builder.Services.AddSingleton<ConvertYoutubeHandler>();
 
 var app = builder.Build();
 
@@ -143,7 +154,6 @@ app.MapPosHealthEndpoints();
 app.MapControllers();
 app.MapRazorPages();
 app.MapApiEndpoints();
-app.MapMusicEndpoints();
 
 var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 var indexHtml = Path.Combine(webRoot, "index.html");

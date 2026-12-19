@@ -1,0 +1,109 @@
+using System.Diagnostics;
+using System.Text;
+using POS.Application.Common;
+using POS.Application.Features.Music;
+
+namespace POS.Data.Integrations;
+
+public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConverter
+{
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
+    public async Task<Result<ConvertedMusic>> ConvertAsync(string canonicalYoutubeUrl, string outputFileName, CancellationToken ct = default)
+    {
+        var ytDlp = Path.Combine(settings.ToolsPath, "yt-dlp.exe");
+        var ffmpeg = Path.Combine(settings.ToolsPath, "ffmpeg.exe");
+        if (!File.Exists(ytDlp) || !File.Exists(ffmpeg))
+            return Result<ConvertedMusic>.Failure(new Error("converter_missing", "Không thể chuyển video này."));
+        Directory.CreateDirectory(settings.OutputPath);
+        await Gate.WaitAsync(ct).ConfigureAwait(false);
+        var workDir = Path.Combine(settings.OutputPath, ".tmp-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(workDir);
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(Math.Max(5, settings.TimeoutSeconds)));
+            var outputTemplate = Path.Combine(workDir, "%(id)s.%(ext)s");
+            var args = new List<string>
+            {
+                "--no-config", "--no-playlist", "--no-warnings",
+                "--max-filesize", settings.MaxFileSizeMb + "M",
+                "--socket-timeout", "15", "--retries", "1",
+                "--no-exec", "--no-external-downloader",
+                "-x", "--audio-format", "mp3",
+                "--ffmpeg-location", ffmpeg,
+                "-o", outputTemplate,
+                canonicalYoutubeUrl
+            };
+            var (exitCode, output) = await RunAsync(ytDlp, args, timeoutCts.Token).ConfigureAwait(false);
+            if (exitCode != 0)
+                return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Không thể chuyển video này."));
+            var file = Directory.GetFiles(workDir, "*.mp3").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            if (file is null) return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Không thể chuyển video này."));
+            var full = Path.GetFullPath(file);
+            var root = Path.GetFullPath(workDir) + Path.DirectorySeparatorChar;
+            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !full.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
+                return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Không thể chuyển video này."));
+            var info = new FileInfo(full);
+            if (info.Length <= 0 || info.Length > (long)settings.MaxFileSizeMb * 1024 * 1024)
+                return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Tệp MP3 vượt quá giới hạn cho phép."));
+            var bytes = await File.ReadAllBytesAsync(full, timeoutCts.Token).ConfigureAwait(false);
+            var safeName = "youtube-" + Guid.NewGuid().ToString("N")[..8] + ".mp3";
+            return Result<ConvertedMusic>.Success(new ConvertedMusic(bytes, safeName, bytes.Length));
+        }
+        catch (OperationCanceledException)
+        {
+            return Result<ConvertedMusic>.Failure(new Error("timeout", "Quá thời gian chuyển đổi."));
+        }
+        catch (Exception)
+        {
+            return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Không thể chuyển video này."));
+        }
+        finally
+        {
+            Gate.Release();
+            try { if (Directory.Exists(workDir)) Directory.Delete(workDir, true); } catch { /* temp cleanup */ }
+        }
+    }
+
+    private static async Task<(int ExitCode, string Output)> RunAsync(string fileName, IReadOnlyList<string> args, CancellationToken ct)
+    {
+        using var process = new Process();
+        var psi = process.StartInfo;
+        psi.FileName = fileName;
+        psi.UseShellExecute = false;
+        psi.CreateNoWindow = true;
+        psi.RedirectStandardOutput = true;
+        psi.RedirectStandardError = true;
+        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        var captured = new StringBuilder();
+        var sync = new object();
+        void Append(string? line)
+        {
+            if (line is null) return;
+            lock (sync)
+            {
+                if (captured.Length < 65536)
+                {
+                    captured.AppendLine(line.Length > 4096 ? line[..4096] : line);
+                    if (captured.Length > 65536) captured.Length = 65536;
+                }
+            }
+        }
+        process.OutputDataReceived += (_, e) => Append(e.Data);
+        process.ErrorDataReceived += (_, e) => Append(e.Data);
+        process.Start();
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        try
+        {
+            await process.WaitForExitAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { /* already exited */ }
+            throw;
+        }
+        lock (sync) return (process.ExitCode, captured.ToString());
+    }
+}

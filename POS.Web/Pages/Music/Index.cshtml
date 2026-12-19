@@ -1,0 +1,18 @@
+@page "/music"
+@model POS.Web.Pages.Music.IndexModel
+@{
+    ViewData["Title"] = "Nhạc";
+}
+<section class="card">
+  <div class="section-title"><h2>Chuyển YouTube sang MP3</h2></div>
+  <p class="hint">Chỉ hỗ trợ link YouTube https (watch, youtu.be, shorts, embed), tối đa 25 MB và 90 giây.</p>
+  <form id="music-form" class="toolbar-row">
+    <input id="music-url" class="input" placeholder="https://www.youtube.com/watch?v=..." required>
+    <button type="submit" class="btn btn-primary">Chuyển</button>
+  </form>
+  <div class="form-error" id="music-error" role="alert"></div>
+  <div id="music-result"></div>
+</section>
+@section Scripts {
+  <script type="module" src="/js/pages/music/convert.js"></script>
+}

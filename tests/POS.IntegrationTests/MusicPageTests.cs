@@ -1,0 +1,50 @@
+using System.Net;
+using System.Text.Json;
+using POS.Application.Common;
+using POS.Application.Features.Music;
+using Xunit;
+
+namespace POS.IntegrationTests;
+
+public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
+{
+    private readonly TestWebAppFactory _factory;
+    public MusicPageTests(TestWebAppFactory factory) => _factory = factory;
+
+    private sealed class FakeConverter : IMusicConverter
+    {
+        public Task<Result<ConvertedMusic>> ConvertAsync(string canonicalYoutubeUrl, string outputFileName, CancellationToken ct = default) =>
+            Task.FromResult(Result<ConvertedMusic>.Success(new ConvertedMusic(new byte[] { 1, 2, 3 }, outputFileName, 3)));
+    }
+
+    [Fact]
+    public async Task Music_page_and_controller_validate_urls_and_auth()
+    {
+        using var anon = AuthTestHelper.CreateNoRedirect(_factory);
+        Assert.Equal(HttpStatusCode.Redirect, (await anon.GetAsync("/music")).StatusCode);
+
+        using var client = await AuthTestHelper.LoginClientAsync(_factory);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/music")).StatusCode);
+        var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
+        var noToken = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/music/youtube", "{\"url\":\"https://youtu.be/dQw4w9WgXcQ\"}"));
+        Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
+        var invalid = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/music/youtube", "{\"url\":\"https://example.com/x\"}", token));
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+
+        var handler = new ConvertYoutubeHandler(new FakeConverter());
+        var ok = await handler.HandleAsync(" https://youtu.be/dQw4w9WgXcQ ");
+        Assert.True(ok.IsSuccess);
+        Assert.Equal("dQw4w9WgXcQ.mp3", ok.Value!.FileName);
+        foreach (var bad in new[]
+        {
+            "http://youtu.be/dQw4w9WgXcQ", "https://example.com/watch?v=dQw4w9WgXcQ",
+            "https://www.youtube.com/watch?v=short", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123",
+            "https://user:pass@youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/playlist?list=PL123"
+        })
+        {
+            var res = await handler.HandleAsync(bad);
+            Assert.False(res.IsSuccess, bad);
+            Assert.Equal("invalid_url", res.Error!.Code);
+        }
+    }
+}
