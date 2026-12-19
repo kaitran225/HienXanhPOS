@@ -18,4 +18,3 @@ public sealed class RecipeLineCostResult
     public string? Reason { get; set; }
     public string? PurchaseUnit { get; set; }
 }
-
