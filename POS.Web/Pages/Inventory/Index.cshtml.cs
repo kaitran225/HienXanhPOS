@@ -1,0 +1,71 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Features.Inventory;
+using POS.Web.ViewModels.Inventory;
+
+namespace POS.Web.Pages.Inventory;
+
+public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveConversionsHandler conversionsHandler) : PageModel
+{
+    public InventoryPageViewModel View { get; private set; } = new();
+
+    [BindProperty] public string ItemName { get; set; } = string.Empty;
+    [BindProperty] public string Unit { get; set; } = string.Empty;
+    [BindProperty] public decimal Quantity { get; set; }
+    [BindProperty] public decimal UnitPrice { get; set; }
+    [BindProperty] public decimal TotalPrice { get; set; }
+    [BindProperty] public string? PurchaseDate { get; set; }
+    [BindProperty] public string? ExpiryDate { get; set; }
+    [BindProperty] public string? Note { get; set; }
+    [BindProperty] public List<ConversionRowInput> Conversions { get; set; } = new();
+    [TempData] public string? Toast { get; set; }
+    [TempData] public string? Error { get; set; }
+
+    public async Task OnGetAsync(CancellationToken ct)
+    {
+        await LoadAsync(ct);
+    }
+
+    public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
+    {
+        var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
+            null, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note), ct);
+        if (!result.IsSuccess)
+        {
+            Error = result.Error!.Message;
+            await LoadAsync(ct);
+            return Page();
+        }
+        Toast = "Đã lưu nguyên liệu";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
+    {
+        var result = await deleteHandler.HandleAsync(id, ct);
+        Toast = result.IsSuccess ? "Đã xoá nguyên liệu" : null;
+        Error = result.IsSuccess ? null : result.Error!.Message;
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostConversionsAsync(int id, CancellationToken ct)
+    {
+        var inputs = Conversions.Select(c => new ConversionInput(c.FromUnit, c.ToUnit, c.Factor)).ToList();
+        var result = await conversionsHandler.HandleAsync(id, inputs, ct);
+        if (!result.IsSuccess) Error = result.Error!.Message;
+        else Toast = "Đã lưu quy đổi đơn vị";
+        return RedirectToPage();
+    }
+
+    private async Task LoadAsync(CancellationToken ct)
+    {
+        var result = await getHandler.HandleAsync(null, null, ct);
+        View = new InventoryPageViewModel
+        {
+            Ingredients = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>(),
+            Catalog = result.Value?.Catalog ?? Array.Empty<POS.Core.Models.IngredientCatalogItem>(),
+            UnitConversions = result.Value?.UnitConversions ?? Array.Empty<POS.Core.Models.UnitConversion>(),
+            ErrorMessage = Error
+        };
+    }
+}

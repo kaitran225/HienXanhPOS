@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace POS.IntegrationTests;
 
@@ -42,6 +43,28 @@ public static class AuthTestHelper
         if (res.StatusCode is not (HttpStatusCode.Redirect or HttpStatusCode.SeeOther) && !res.IsSuccessStatusCode)
             throw new InvalidOperationException($"Login failed: {(int)res.StatusCode} {await res.Content.ReadAsStringAsync()}");
         return client;
+    }
+
+    public static async Task<(string Username, string Password, int Id)> CreateUserAsync(
+        TestWebAppFactory factory, string prefix, string role = "Cashier", string password = "User-Password-123!")
+    {
+        var username = prefix + "-" + Guid.NewGuid().ToString("N")[..8];
+        var repo = factory.Services.GetRequiredService<POS.Application.Abstractions.IUserRepository>();
+        var hasher = factory.Services.GetRequiredService<POS.Application.Abstractions.IPasswordHasher>();
+        var now = DateTime.UtcNow;
+        var user = new POS.Core.Models.AppUser
+        {
+            Username = username,
+            DisplayName = username,
+            Role = role,
+            PasswordHash = hasher.Hash(password),
+            SecurityStamp = Guid.NewGuid().ToString("N"),
+            IsActive = true,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        await repo.AddAsync(user);
+        return (username, password, user.Id);
     }
 
     public static HttpRequestMessage Json(HttpMethod method, string path, string json, string? antiforgeryToken = null)

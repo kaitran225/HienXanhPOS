@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.Sqlite;
 using POS.Application.Abstractions.Persistence;
+using POS.Application.Features.Inventory;
 using POS.Core.Contracts;
 using POS.Data;
 using POS.Data.Repositories;
@@ -51,6 +52,10 @@ builder.Services.AddSingleton<ReceiptBuilder>();
 builder.Services.AddSingleton<YoutubeMp3Service>();
 builder.Services.AddSingleton<IRecipeCostService, RecipeCostService>();
 builder.Services.AddSingleton<ISalesReportService, SalesReportService>();
+builder.Services.AddSingleton<GetInventoryHandler>();
+builder.Services.AddSingleton<SaveIngredientHandler>();
+builder.Services.AddSingleton<DeleteIngredientHandler>();
+builder.Services.AddSingleton<SaveConversionsHandler>();
 
 var app = builder.Build();
 
