@@ -60,7 +60,8 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
         "(SELECT t.expiry_date FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.finished_date IS NULL ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
         "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
         "(SELECT t.unit_price FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1) " +
+        "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
+        "COALESCE(i.sku, ''), COALESCE(i.brand, '') " +
         "FROM ingredients i ORDER BY i.name COLLATE NOCASE";
     await using var cmd = conn.CreateTextCommand(sql);
     await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -80,6 +81,8 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
             TrackingCount = reader.GetInt32(6),
             LatestUnitPrice = reader.IsDBNull(7) ? null : reader.GetDecimal(7),
             LatestPriceUnit = reader.IsDBNull(8) ? null : reader.GetString(8),
+            Sku = reader.IsDBNull(9) || string.IsNullOrWhiteSpace(reader.GetString(9)) ? null : reader.GetString(9).Trim(),
+            Brand = reader.IsDBNull(10) || string.IsNullOrWhiteSpace(reader.GetString(10)) ? null : reader.GetString(10).Trim(),
             Conversions = conversions.TryGetValue(reader.GetInt32(0), out var conv)
                 ? conv
                 : new List<IngredientConversion>()
@@ -197,6 +200,27 @@ private static async Task<int> ResolveIngredientIdAsync(DbConnection conn, Ingre
     return entry.IngredientId.Value;
 }
 
+public async Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using (var cmd = conn.CreateTextCommand("UPDATE ingredients SET name = @Name, unit = @Unit, sku = @Sku, brand = @Brand WHERE id = @Id"))
+    {
+        cmd.Parameters.AddWithValue("@Name", name);
+        cmd.Parameters.AddWithValue("@Unit", unit);
+        cmd.Parameters.AddWithValue("@Sku", (object?)NullIfBlank(sku) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Brand", (object?)NullIfBlank(brand) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Id", id);
+        if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0) return false;
+    }
+    await using (var sync = conn.CreateTextCommand("UPDATE ingredient_tracking SET item_name = @Name WHERE ingredient_id = @Id"))
+    {
+        sync.Parameters.AddWithValue("@Name", name);
+        sync.Parameters.AddWithValue("@Id", id);
+        await sync.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+    return true;
+}
 public async Task DeleteIngredientAsync(int id, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();

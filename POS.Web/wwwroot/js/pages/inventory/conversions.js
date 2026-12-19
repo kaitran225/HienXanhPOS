@@ -32,7 +32,7 @@ function filterList(input, listSelector) {
 }
 
 document.addEventListener('click', (event) => {
-  const open = event.target.closest('[data-action="open-conv"]');
+  const open = event.target.closest('[data-action="open-modal"], [data-action="open-conv"]');
   if (open) {
     openModal(document.getElementById(open.dataset.target || ''));
     return;

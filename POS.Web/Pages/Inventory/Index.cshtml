@@ -57,17 +57,24 @@
       @foreach (var cat in Model.View.Catalog)
       {
         var status = CatalogState(cat);
-        var searchText = $"{cat.Name} {cat.Unit} {string.Join(' ', cat.RecipeTitles)}";
+        var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {string.Join(' ', cat.RecipeTitles)}";
         <article class="ingredient-row ingredient-monitor-row" data-search="@searchText">
           <div class="ingredient-main">
             <div class="ingredient-title">
               <strong>@cat.Name</strong>
               <span class="badge @status.Cls">@status.Label</span>
-              <button type="button" class="btn btn-secondary btn-sm ingredient-conv-btn" data-action="open-conv" data-target="conv-modal-@cat.Id">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Quy đổi
-              </button>
+              @if (!string.IsNullOrWhiteSpace(cat.Sku)) { <span class="badge badge-info ingredient-sku">@cat.Sku</span> }
+              @if (!string.IsNullOrWhiteSpace(cat.Brand)) { <span class="ingredient-brand">@cat.Brand</span> }
+              <div class="ingredient-title-actions">
+                <button type="button" class="btn btn-ghost btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tag"></use></svg> Sửa
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="conv-modal-@cat.Id">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Quy đổi
+                </button>
+              </div>
             </div>
-            <div class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong> • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</div>
+            <div class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</div>
             @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) || !string.IsNullOrWhiteSpace(cat.ExpiryDate))
             {
               <div class="ingredient-dates">
@@ -124,6 +131,31 @@
             <div class="modal-actions">
               <button type="button" class="btn btn-ghost" data-action="close-conv">Huỷ</button>
               <button type="submit" class="btn btn-primary">Lưu quy đổi</button>
+            </div>
+          </form>
+        </div>
+        <div id="info-modal-@cat.Id" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="info-title-@cat.Id">
+          <div class="backdrop" data-action="close-conv"></div>
+          <form class="modal-card" method="post" asp-page-handler="Info">
+            <input type="hidden" name="InfoId" value="@cat.Id" />
+            <div class="modal-head">
+              <div>
+                <h2 id="info-title-@cat.Id">Thông tin nguyên liệu</h2>
+                <p>SKU, thương hiệu và đơn vị chuẩn của @cat.Name.</p>
+              </div>
+              <button type="button" class="icon-btn" data-action="close-conv" aria-label="Đóng">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+              </button>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="info-name-@cat.Id">Tên nguyên liệu</label><input id="info-name-@cat.Id" name="InfoName" class="input" value="@cat.Name" required></div>
+              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label><input id="info-unit-@cat.Id" name="InfoUnit" class="input" value="@cat.Unit"></div>
+              <div class="field"><label for="info-sku-@cat.Id">SKU</label><input id="info-sku-@cat.Id" name="InfoSku" class="input" value="@cat.Sku" placeholder="VD: CF-001" maxlength="60"></div>
+              <div class="field"><label for="info-brand-@cat.Id">Thương hiệu</label><input id="info-brand-@cat.Id" name="InfoBrand" class="input" value="@cat.Brand" placeholder="VD: Trung Nguyên"></div>
+            </div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-ghost" data-action="close-conv">Huỷ</button>
+              <button type="submit" class="btn btn-primary">Lưu thông tin</button>
             </div>
           </form>
         </div>
