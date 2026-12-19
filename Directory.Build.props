@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors Condition="'$(MSBuildProjectName)' != 'POS.IntegrationTests' and '$(MSBuildProjectName)' != 'POS.ArchitectureTests' and '$(MSBuildProjectName)' != 'POS.Application.Tests' and '$(MSBuildProjectName)' != 'POS.Domain.Tests'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>
