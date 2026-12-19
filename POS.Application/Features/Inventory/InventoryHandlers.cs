@@ -26,8 +26,7 @@ public sealed record SaveIngredientRequest(
     string? UseReason = null,
     string? Supplier = null);
 
-public sealed record ConversionInput(string? FromUnit, string? ToUnit, decimal Factor);
-public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand);
+public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null);
 
 public sealed class GetInventoryHandler(IIngredientRepository repo)
 {
@@ -103,45 +102,20 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo)
         if (sku is { Length: > 60 }) return Result.Failure(new Error("validation", "SKU quá dài (tối đa 60 ký tự)."));
         var brand = string.IsNullOrWhiteSpace(request.Brand) ? null : request.Brand.Trim();
         if (brand is { Length: > 120 }) return Result.Failure(new Error("validation", "Thương hiệu quá dài (tối đa 120 ký tự)."));
+        var category = string.IsNullOrWhiteSpace(request.Category) ? null : request.Category.Trim();
+        if (category is { Length: > 60 }) return Result.Failure(new Error("validation", "Nhóm nguyên liệu quá dài (tối đa 60 ký tự)."));
+        var storage = string.IsNullOrWhiteSpace(request.Storage) ? null : request.Storage.Trim();
+        if (storage is { Length: > 60 }) return Result.Failure(new Error("validation", "Nơi bảo quản quá dài (tối đa 60 ký tự)."));
+        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        if (note is { Length: > 300 }) return Result.Failure(new Error("validation", "Ghi chú quá dài (tối đa 300 ký tự)."));
         try
         {
-            var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, ct).ConfigureAwait(false);
+            var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, category, storage, note, ct).ConfigureAwait(false);
             return ok ? Result.Success() : Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
         }
         catch (Exception ex) when (ex.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
         {
             return Result.Failure(new Error("conflict", "Tên hoặc SKU đã được dùng cho nguyên liệu khác."));
         }
-    }
-}
-public sealed class SaveConversionsHandler(IIngredientRepository repo, IRecipeCostService costService)
-{
-    public async Task<Result> HandleAsync(int ingredientId, IReadOnlyList<ConversionInput>? inputs, CancellationToken ct = default)
-    {
-        var conversions = new List<IngredientConversion>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var input in inputs ?? Array.Empty<ConversionInput>())
-        {
-            var from = (input.FromUnit ?? string.Empty).Trim();
-            var to = (input.ToUnit ?? string.Empty).Trim();
-            if (from.Length == 0 || to.Length == 0)
-                return Result.Failure(new Error("validation", "Đơn vị không được trống."));
-            if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
-                return Result.Failure(new Error("validation", "Hai đơn vị quy đổi phải khác nhau."));
-            if (input.Factor <= 0)
-                return Result.Failure(new Error("validation", "Hệ số quy đổi phải lớn hơn 0."));
-            if (!seen.Add(from + "|" + to)) continue;
-            conversions.Add(new IngredientConversion
-            {
-                IngredientId = ingredientId,
-                FromUnit = from,
-                ToUnit = to,
-                Factor = input.Factor
-            });
-        }
-        var ok = await repo.ReplaceIngredientConversionsAsync(ingredientId, conversions, ct).ConfigureAwait(false);
-        if (!ok) return Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
-        await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
-        return Result.Success();
     }
 }

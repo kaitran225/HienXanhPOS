@@ -32,13 +32,17 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         var info = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Info", new Dictionary<string, string>
         {
             ["InfoId"] = created.Id.ToString(), ["InfoName"] = "Test Ingredient", ["InfoUnit"] = "g",
-            ["InfoSku"] = "test-001", ["InfoBrand"] = "Test Brand", ["__RequestVerificationToken"] = token
+            ["InfoSku"] = "test-001", ["InfoBrand"] = "Test Brand", ["InfoCategory"] = "Bao bì",
+            ["InfoStorage"] = "Kho khô", ["InfoNote"] = "Ghi chú thử nghiệm", ["__RequestVerificationToken"] = token
         }));
         Assert.True(info.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"info {(int)info.StatusCode}");
         var conversions = await client.GetAsync("/inventory?tab=monitor");
         var monitorHtml = System.Net.WebUtility.HtmlDecode(await conversions.Content.ReadAsStringAsync());
-        Assert.Contains("Quy đổi", monitorHtml);
+        Assert.DoesNotContain("Quy đổi", monitorHtml);
         Assert.Contains("TEST-001", monitorHtml);
         Assert.Contains("Test Brand", monitorHtml);
+        Assert.Contains("Bao bì", monitorHtml);
+        Assert.Contains("Kho khô", monitorHtml);
+        Assert.Contains("Ghi chú thử nghiệm", monitorHtml);
     }
 }

@@ -61,7 +61,7 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
         "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
         "(SELECT t.unit_price FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
         "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "COALESCE(i.sku, ''), COALESCE(i.brand, '') " +
+        "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, '') " +
         "FROM ingredients i ORDER BY i.name COLLATE NOCASE";
     await using var cmd = conn.CreateTextCommand(sql);
     await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -83,6 +83,9 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
             LatestPriceUnit = reader.IsDBNull(8) ? null : reader.GetString(8),
             Sku = reader.IsDBNull(9) || string.IsNullOrWhiteSpace(reader.GetString(9)) ? null : reader.GetString(9).Trim(),
             Brand = reader.IsDBNull(10) || string.IsNullOrWhiteSpace(reader.GetString(10)) ? null : reader.GetString(10).Trim(),
+            Category = reader.IsDBNull(11) || string.IsNullOrWhiteSpace(reader.GetString(11)) ? null : reader.GetString(11).Trim(),
+            Storage = reader.IsDBNull(12) || string.IsNullOrWhiteSpace(reader.GetString(12)) ? null : reader.GetString(12).Trim(),
+            Note = reader.IsDBNull(13) || string.IsNullOrWhiteSpace(reader.GetString(13)) ? null : reader.GetString(13).Trim(),
             Conversions = conversions.TryGetValue(reader.GetInt32(0), out var conv)
                 ? conv
                 : new List<IngredientConversion>()
@@ -183,16 +186,19 @@ private static async Task<int> ResolveIngredientIdAsync(DbConnection conn, Ingre
     return entry.IngredientId.Value;
 }
 
-public async Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, CancellationToken cancellationToken = default)
+public async Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();
     await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-    await using (var cmd = conn.CreateTextCommand("UPDATE ingredients SET name = @Name, unit = @Unit, sku = @Sku, brand = @Brand WHERE id = @Id"))
+    await using (var cmd = conn.CreateTextCommand("UPDATE ingredients SET name = @Name, unit = @Unit, sku = @Sku, brand = @Brand, category = @Category, storage = @Storage, note = @Note WHERE id = @Id"))
     {
         cmd.Parameters.AddWithValue("@Name", name);
         cmd.Parameters.AddWithValue("@Unit", unit);
         cmd.Parameters.AddWithValue("@Sku", (object?)NullIfBlank(sku) ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Brand", (object?)NullIfBlank(brand) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Category", (object?)NullIfBlank(category) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Storage", (object?)NullIfBlank(storage) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Note", (object?)NullIfBlank(note) ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Id", id);
         if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0) return false;
     }

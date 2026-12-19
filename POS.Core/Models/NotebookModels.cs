@@ -85,6 +85,9 @@ public sealed class IngredientCatalogItem
     public string Unit { get; set; } = string.Empty;
     public string? Sku { get; set; }
     public string? Brand { get; set; }
+    public string? Category { get; set; }
+    public string? Storage { get; set; }
+    public string? Note { get; set; }
     public List<string> RecipeTitles { get; set; } = new();
     public string? LastPurchaseDate { get; set; }
     public string? ExpiryDate { get; set; }

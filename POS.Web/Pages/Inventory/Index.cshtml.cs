@@ -6,7 +6,7 @@ using POS.Web.ViewModels.Inventory;
 
 namespace POS.Web.Pages.Inventory;
 
-public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveConversionsHandler conversionsHandler, SaveIngredientInfoHandler infoHandler, IBusinessClock clock) : PageModel
+public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveIngredientInfoHandler infoHandler, IBusinessClock clock) : PageModel
 {
     public InventoryPageViewModel View { get; private set; } = new();
     public string ActiveTab { get; private set; } = "monitor";
@@ -27,12 +27,14 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? FinishedDate { get; set; }
     [BindProperty] public string? UseReason { get; set; }
     [BindProperty] public string? Supplier { get; set; }
-    [BindProperty] public List<ConversionRowInput> Conversions { get; set; } = new();
     [BindProperty] public int InfoId { get; set; }
     [BindProperty] public string InfoName { get; set; } = string.Empty;
     [BindProperty] public string InfoUnit { get; set; } = string.Empty;
     [BindProperty] public string? InfoSku { get; set; }
     [BindProperty] public string? InfoBrand { get; set; }
+    [BindProperty] public string? InfoCategory { get; set; }
+    [BindProperty] public string? InfoStorage { get; set; }
+    [BindProperty] public string? InfoNote { get; set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
@@ -68,17 +70,9 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
 
     public async Task<IActionResult> OnPostInfoAsync(CancellationToken ct)
     {
-        var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand), ct);
+        var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote), ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã cập nhật thông tin nguyên liệu";
-        return RedirectToPage(new { tab = "monitor" });
-    }
-    public async Task<IActionResult> OnPostConversionsAsync(int id, CancellationToken ct)
-    {
-        var inputs = Conversions.Select(c => new ConversionInput(c.FromUnit, c.ToUnit, c.Factor)).ToList();
-        var result = await conversionsHandler.HandleAsync(id, inputs, ct);
-        if (!result.IsSuccess) Error = result.Error!.Message;
-        else Toast = "Đã lưu quy đổi đơn vị";
         return RedirectToPage(new { tab = "monitor" });
     }
 

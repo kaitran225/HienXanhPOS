@@ -52,7 +52,7 @@
     <div class="kpi"><div class="kpi-label">Chưa nhập</div><div class="kpi-value">@untrackedCount</div><div class="kpi-sub">Chưa có lần nhập</div></div>
   </div>
   <div class="filter-bar card ingredient-filter">
-    <label class="field-inline grow"><span>Tìm nguyên liệu</span><input id="ing-cat-search" class="input" type="search" placeholder="Tên, đơn vị hoặc công thức"></label>
+    <label class="field-inline grow"><span>Tìm nguyên liệu</span><input id="ing-cat-search" class="input" type="search" placeholder="Tên, SKU, thương hiệu, nhóm hoặc công thức"></label>
   </div>
   <section class="ingredient-history">
     <div class="section-title"><h2>Danh mục nguyên liệu (@Model.View.Catalog.Count)</h2></div>
@@ -60,7 +60,7 @@
       @foreach (var cat in Model.View.Catalog)
       {
         var status = CatalogState(cat);
-        var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {string.Join(' ', cat.RecipeTitles)}";
+        var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {cat.Category} {cat.Storage} {cat.Note} {string.Join(' ', cat.RecipeTitles)}";
         <article class="ingredient-row ingredient-monitor-row" data-search="@searchText">
           <div class="ingredient-main">
             <div class="ingredient-title">
@@ -68,16 +68,14 @@
               <span class="badge @status.Cls">@status.Label</span>
               @if (!string.IsNullOrWhiteSpace(cat.Sku)) { <span class="badge badge-info ingredient-sku">@cat.Sku</span> }
               @if (!string.IsNullOrWhiteSpace(cat.Brand)) { <span class="ingredient-brand">@cat.Brand</span> }
+              @if (!string.IsNullOrWhiteSpace(cat.Category)) { <span class="ingredient-cat">@cat.Category</span> }
               <div class="ingredient-title-actions">
-                <button type="button" class="btn btn-ghost btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
-                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-tag"></use></svg> Sửa
-                </button>
-                <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="conv-modal-@cat.Id">
-                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Quy đổi
+                <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
                 </button>
               </div>
             </div>
-            <div class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</div>
+            <div class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}")@(string.IsNullOrWhiteSpace(cat.Category) ? "" : $" • Nhóm: {cat.Category}")@(string.IsNullOrWhiteSpace(cat.Storage) ? "" : $" • Bảo quản: {cat.Storage}") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</div>
             @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) || !string.IsNullOrWhiteSpace(cat.ExpiryDate))
             {
               <div class="ingredient-dates">
@@ -85,6 +83,10 @@
                 @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) && !string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span> • </span> }
                 @if (!string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span>HSD gần nhất @cat.ExpiryDate</span> }
               </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(cat.Note))
+            {
+              <div class="ingredient-note">@cat.Note</div>
             }
             @if (cat.RecipeTitles.Count > 0)
             {
@@ -97,63 +99,33 @@
             }
           </div>
         </article>
-        <div id="conv-modal-@cat.Id" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="conv-title-@cat.Id">
-          <div class="backdrop" data-action="close-conv"></div>
-          <form class="modal-card" method="post" asp-page-handler="Conversions" asp-route-id="@cat.Id" data-unit="@cat.Unit">
-            <div class="modal-head">
-              <div>
-                <h2 id="conv-title-@cat.Id">Quy đổi đơn vị</h2>
-                <p>@cat.Name • đơn vị chuẩn: @(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</p>
-              </div>
-              <button type="button" class="icon-btn" data-action="close-conv" aria-label="Đóng">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
-              </button>
-            </div>
-            <div class="conversion-rows">
-              @for (var i = 0; i < Math.Max(1, cat.Conversions.Count); i++)
-              {
-                var conv = i < cat.Conversions.Count ? cat.Conversions[i] : null;
-                <div class="conversion-row">
-                  <input name="Conversions[@i].FromUnit" class="input" value="@(conv?.FromUnit ?? string.Empty)" placeholder="gói" aria-label="Đơn vị nguồn">
-                  <span>=</span>
-                  <input name="Conversions[@i].Factor" type="number" step="0.01" min="0.01" class="input" value="@(conv?.Factor ?? 1)" aria-label="Hệ số">
-                  <input name="Conversions[@i].ToUnit" class="input" value="@(conv?.ToUnit ?? cat.Unit)" list="standard-units" placeholder="g" aria-label="Đơn vị đích">
-                  <button type="button" class="icon-btn" data-action="conv-remove" aria-label="Xoá dòng">
-                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>
-                  </button>
-                </div>
-              }
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-action="conv-add">
-              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm quy đổi
-            </button>
-            <div class="modal-actions">
-              <button type="button" class="btn btn-ghost" data-action="close-conv">Huỷ</button>
-              <button type="submit" class="btn btn-primary">Lưu quy đổi</button>
-            </div>
-          </form>
-        </div>
         <div id="info-modal-@cat.Id" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="info-title-@cat.Id">
-          <div class="backdrop" data-action="close-conv"></div>
+          <div class="backdrop" data-action="close-modal"></div>
           <form class="modal-card" method="post" asp-page-handler="Info">
             <input type="hidden" name="InfoId" value="@cat.Id" />
             <div class="modal-head">
               <div>
                 <h2 id="info-title-@cat.Id">Thông tin nguyên liệu</h2>
-                <p>SKU, thương hiệu và đơn vị chuẩn của @cat.Name.</p>
+                <p>SKU, thương hiệu, nhóm, bảo quản và ghi chú của @cat.Name.</p>
               </div>
-              <button type="button" class="icon-btn" data-action="close-conv" aria-label="Đóng">
+              <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">
                 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
               </button>
             </div>
             <div class="form-grid">
               <div class="field"><label for="info-name-@cat.Id">Tên nguyên liệu</label><input id="info-name-@cat.Id" name="InfoName" class="input" value="@cat.Name" required></div>
-              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label><input id="info-unit-@cat.Id" name="InfoUnit" class="input" value="@cat.Unit" list="standard-units" placeholder="g, kg, ml, l..."></div>
               <div class="field"><label for="info-sku-@cat.Id">SKU</label><input id="info-sku-@cat.Id" name="InfoSku" class="input" value="@cat.Sku" placeholder="VD: CF-001" maxlength="60"></div>
-              <div class="field"><label for="info-brand-@cat.Id">Thương hiệu</label><input id="info-brand-@cat.Id" name="InfoBrand" class="input" value="@cat.Brand" placeholder="VD: Trung Nguyên"></div>
+              <div class="field"><label for="info-brand-@cat.Id">Thương hiệu</label><input id="info-brand-@cat.Id" name="InfoBrand" class="input" value="@cat.Brand" placeholder="VD: Trung Nguyên" maxlength="120"></div>
+              <div class="field"><label for="info-cat-@cat.Id">Nhóm nguyên liệu</label><input id="info-cat-@cat.Id" name="InfoCategory" class="input" value="@cat.Category" placeholder="VD: Cà phê, Trà, Sữa, Bao bì" maxlength="60"></div>
+              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label><input id="info-unit-@cat.Id" name="InfoUnit" class="input" value="@cat.Unit" list="standard-units" placeholder="g, kg, ml, l..."></div>
+              <div class="field"><label for="info-storage-@cat.Id">Nơi bảo quản</label><input id="info-storage-@cat.Id" name="InfoStorage" class="input" value="@cat.Storage" list="storage-options" placeholder="Kho khô, Ngăn mát, Ngăn đông" maxlength="60"></div>
+              <div class="field ingredient-field-wide"><label for="info-note-@cat.Id">Ghi chú</label><textarea id="info-note-@cat.Id" name="InfoNote" class="input" rows="2" maxlength="300" placeholder="Thông tin thêm về nguyên liệu...">@cat.Note</textarea></div>
             </div>
+            <datalist id="storage-options">
+              <option value="Kho khô"></option><option value="Ngăn mát"></option><option value="Ngăn đông"></option><option value="Nhiệt độ phòng"></option>
+            </datalist>
             <div class="modal-actions">
-              <button type="button" class="btn btn-ghost" data-action="close-conv">Huỷ</button>
+              <button type="button" class="btn btn-ghost" data-action="close-modal">Huỷ</button>
               <button type="submit" class="btn btn-primary">Lưu thông tin</button>
             </div>
           </form>
@@ -260,5 +232,5 @@
   </section>
 </section>
 @section Scripts {
-  <script type="module" src="/js/pages/inventory/conversions.js" asp-append-version="true"></script>
+  <script type="module" src="/js/pages/inventory/ingredient.js" asp-append-version="true"></script>
 }
