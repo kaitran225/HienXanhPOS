@@ -14,10 +14,6 @@ public sealed class RecipesPageTests : IClassFixture<TestWebAppFactory>
     [Fact]
     public async Task Recipes_page_requires_manager_and_crud_works()
     {
-        var (cashier, pass, _) = await AuthTestHelper.CreateUserAsync(_factory, "recipe-cashier", "Cashier");
-        using var cashierClient = await AuthTestHelper.LoginClientAsync(_factory, cashier, pass);
-        Assert.Equal(HttpStatusCode.Redirect, (await cashierClient.GetAsync("/recipes")).StatusCode);
-
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/recipes")).StatusCode);
 

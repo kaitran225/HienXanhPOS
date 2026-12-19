@@ -4,60 +4,72 @@
 @{
     ViewData["Title"] = "Sổ bán hàng";
     var vn = CultureInfo.GetCultureInfo("vi-VN");
+    var isList = Model.ActiveTab == "list";
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
-<div class="kpi-grid">
-  <div class="kpi"><div class="kpi-label">Doanh thu tính vào báo cáo</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.Summary.CountedRevenue)</div><div class="kpi-sub">Sổ tay: @String.Format(vn, "{0:N0} ₫", Model.View.Summary.TotalRevenue)@(Model.View.Summary.ExcludedCount > 0 ? $" • bỏ qua {Model.View.Summary.ExcludedCount} dòng" : "")</div></div>
-  <div class="kpi"><div class="kpi-label">Tổng ly</div><div class="kpi-value">@Model.View.Summary.TotalQuantity</div><div class="kpi-sub">@Model.View.Summary.Items món</div></div>
-  <div class="kpi"><div class="kpi-label">Ngày có bán</div><div class="kpi-value">@Model.View.Summary.Days</div></div>
-</div>
-<section class="card">
-  <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa số liệu" : "Thêm số liệu bán")</h2></div>
-  <p class="hint">Mặc định dòng trùng ngày đã có đơn POS được tự động bỏ qua khi tính báo cáo; có thể chọn Luôn tính hoặc Không tính cho từng dòng.</p>
-  <form method="post" asp-page-handler="Save">
-    <div class="form-grid">
-      <div class="field"><label for="s-date">Ngày bán</label><input id="s-date" name="SaleDate" type="date" class="input" value="@Model.SaleDate"></div>
-      <div class="field"><label for="s-item">Tên món</label><input id="s-item" name="ItemName" class="input" value="@Model.ItemName" required></div>
-      <div class="field"><label for="s-qty">Số lượng</label><input id="s-qty" name="Quantity" type="number" min="1" class="input" value="@Model.Quantity"></div>
-      <div class="field"><label for="s-price">Đơn giá</label><input id="s-price" name="UnitPrice" type="number" min="0" step="1000" class="input" value="@Model.UnitPrice"></div>
-      <div class="field"><label for="s-note">Ghi chú</label><input id="s-note" name="Note" class="input" value="@Model.Note"></div>
-      <div class="field"><label for="s-mode">Tính vào báo cáo</label>
-        <select id="s-mode" name="ReportMode" class="input">
-          <option value="auto" selected="@(Model.ReportMode is null or "auto")">Tự động — bỏ qua nếu ngày đã có đơn POS</option>
-          <option value="include" selected="@(Model.ReportMode == "include")">Luôn tính vào báo cáo</option>
-          <option value="exclude" selected="@(Model.ReportMode == "exclude")">Không tính vào báo cáo</option>
-        </select>
-      </div>
-    </div>
-    <div class="modal-actions">
-      @if (Model.EditId.HasValue) { <a class="btn btn-secondary" href="/saleslog">Huỷ sửa</a> }
-      <button type="submit" class="btn btn-primary">Lưu số liệu</button>
-    </div>
-  </form>
-</section>
-<section class="card">
-  <div class="section-title"><h2>Theo ngày (@Model.View.Entries.Select(e => e.SaleDate).Distinct().Count())</h2></div>
-  @foreach (var day in Model.View.Entries.GroupBy(e => e.SaleDate).OrderByDescending(g => g.Key))
-  {
-    var counted = day.Where(e => POS.Core.Services.SalesLogPolicy.Counts(e.ReportMode, e.HasPosOrders)).ToList();
-    var skipped = day.Count() - counted.Count;
-    <div class="sales-day">
-      <div class="sales-day-head"><strong>@day.Key</strong><span>@counted.Sum(e => e.Quantity) ly • @String.Format(vn, "{0:N0} ₫", counted.Sum(e => e.LineTotal))@(skipped > 0 ? $" • bỏ qua {skipped} dòng" : "")</span></div>
-      @foreach (var e in day)
-      {
-        var badge = Model.ModeBadge(e).Split('|');
-        <div class="sales-row">
-          <span class="sales-item"><span>@e.ItemName</span><span class="badge @badge[0]">@badge[1]</span></span>
-          <span class="muted">@e.Quantity × @String.Format(vn, "{0:N0} ₫", e.UnitPrice)</span>
-          <span class="num sales-total">@String.Format(vn, "{0:N0} ₫", e.LineTotal)</span>
-          <div class="row-actions">
-            <a class="btn btn-secondary btn-sm" href="/saleslog?editId=@e.Id">Sửa</a>
-            <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sổ bán hàng", "/saleslog?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue ? "Sửa số liệu" : "Nhập số liệu", "/saleslog?tab=entry", !isList) }' />
+
+<section class="page-panel" hidden="@(isList ? null : "hidden")">
+  <div class="module-head card">
+    <div><div class="music-kicker">Sổ bán hàng</div><h2>Số lượng món bán theo ngày</h2><p class="hint">Sổ ghi tay riêng — không tự tạo từ đơn POS. Mặc định dòng trùng ngày đã có đơn POS được tự động bỏ qua khi tính báo cáo; có thể chọn Luôn tính hoặc Không tính cho từng dòng.</p></div>
+    <a class="btn btn-primary" href="/saleslog?tab=entry">Thêm số liệu</a>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Doanh thu tính vào báo cáo</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.Summary.CountedRevenue)</div><div class="kpi-sub">Sổ tay: @String.Format(vn, "{0:N0} ₫", Model.View.Summary.TotalRevenue)@(Model.View.Summary.ExcludedCount > 0 ? $" • bỏ qua {Model.View.Summary.ExcludedCount} dòng" : "")</div></div>
+    <div class="kpi"><div class="kpi-label">Tổng ly</div><div class="kpi-value">@Model.View.Summary.TotalQuantity</div><div class="kpi-sub">@Model.View.Summary.Items món</div></div>
+    <div class="kpi"><div class="kpi-label">Ngày có bán</div><div class="kpi-value">@Model.View.Summary.Days</div></div>
+  </div>
+  <section class="card">
+    <div class="section-title"><h2>Theo ngày (@Model.View.Entries.Select(e => e.SaleDate).Distinct().Count())</h2></div>
+    @foreach (var day in Model.View.Entries.GroupBy(e => e.SaleDate).OrderByDescending(g => g.Key))
+    {
+      var counted = day.Where(e => POS.Core.Services.SalesLogPolicy.Counts(e.ReportMode, e.HasPosOrders)).ToList();
+      var skipped = day.Count() - counted.Count;
+      <div class="sales-day">
+        <div class="sales-day-head"><strong>@day.Key</strong><span>@counted.Sum(e => e.Quantity) ly • @String.Format(vn, "{0:N0} ₫", counted.Sum(e => e.LineTotal))@(skipped > 0 ? $" • bỏ qua {skipped} dòng" : "")</span></div>
+        @foreach (var e in day)
+        {
+          var badge = Model.ModeBadge(e).Split('|');
+          <div class="sales-row">
+            <span class="sales-item"><span>@e.ItemName</span><span class="badge @badge[0]">@badge[1]</span></span>
+            <span class="muted">@e.Quantity × @String.Format(vn, "{0:N0} ₫", e.UnitPrice)</span>
+            <span class="num sales-total">@String.Format(vn, "{0:N0} ₫", e.LineTotal)</span>
+            <div class="row-actions">
+              <a class="btn btn-secondary btn-sm" href="/saleslog?tab=entry&editId=@e.Id">Sửa</a>
+              <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+            </div>
           </div>
+        }
+      </div>
+    }
+    @if (Model.View.Entries.Count == 0) { <p class="hint">Chưa có số liệu bán hàng.</p> }
+  </section>
+</section>
+
+<section class="page-panel" hidden="@(isList ? "hidden" : null)">
+  <section class="card">
+    <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa số liệu" : "Thêm số liệu bán")</h2></div>
+    <p class="hint">Mặc định dòng trùng ngày đã có đơn POS được tự động bỏ qua khi tính báo cáo; có thể chọn Luôn tính hoặc Không tính cho từng dòng.</p>
+    <form method="post" asp-page-handler="Save">
+      <div class="form-grid">
+        <div class="field"><label for="s-date">Ngày bán</label><input id="s-date" name="SaleDate" type="date" class="input" value="@Model.SaleDate"></div>
+        <div class="field"><label for="s-item">Tên món</label><input id="s-item" name="ItemName" class="input" value="@Model.ItemName" required></div>
+        <div class="field"><label for="s-qty">Số lượng</label><input id="s-qty" name="Quantity" type="number" min="1" class="input" value="@Model.Quantity"></div>
+        <div class="field"><label for="s-price">Đơn giá</label><input id="s-price" name="UnitPrice" type="number" min="0" step="1000" class="input" value="@Model.UnitPrice"></div>
+        <div class="field"><label for="s-note">Ghi chú</label><input id="s-note" name="Note" class="input" value="@Model.Note"></div>
+        <div class="field"><label for="s-mode">Tính vào báo cáo</label>
+          <select id="s-mode" name="ReportMode" class="input">
+            <option value="auto" selected="@(Model.ReportMode is null or "auto")">Tự động — bỏ qua nếu ngày đã có đơn POS</option>
+            <option value="include" selected="@(Model.ReportMode == "include")">Luôn tính vào báo cáo</option>
+            <option value="exclude" selected="@(Model.ReportMode == "exclude")">Không tính vào báo cáo</option>
+          </select>
         </div>
-      }
-    </div>
-  }
-  @if (Model.View.Entries.Count == 0) { <p class="hint">Chưa có số liệu bán hàng.</p> }
+      </div>
+      <div class="modal-actions">
+        <a class="btn btn-secondary" href="/saleslog?tab=list">Huỷ</a>
+        <button type="submit" class="btn btn-primary">Lưu số liệu</button>
+      </div>
+    </form>
+  </section>
 </section>

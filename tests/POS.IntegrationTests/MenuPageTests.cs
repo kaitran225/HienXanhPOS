@@ -12,12 +12,8 @@ public sealed class MenuPageTests : IClassFixture<TestWebAppFactory>
     public MenuPageTests(TestWebAppFactory factory) => _factory = factory;
 
     [Fact]
-    public async Task Menu_pages_require_manager_and_crud_works_with_cost_cache_preserved()
+    public async Task Menu_pages_crud_works_with_cost_cache_preserved()
     {
-        var (cashier, pass, _) = await AuthTestHelper.CreateUserAsync(_factory, "menu-cashier", "Cashier");
-        using var cashierClient = await AuthTestHelper.LoginClientAsync(_factory, cashier, pass);
-        var denied = await cashierClient.GetAsync("/menu/products");
-        Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
 
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/menu/products")).StatusCode);

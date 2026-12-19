@@ -40,7 +40,7 @@ public sealed class SecurityHeaderTests : IClassFixture<TestWebAppFactory>
         Assert.True(missing.Headers.Contains("Content-Security-Policy"));
 
         using var noRedirect = AuthTestHelper.CreateNoRedirect(_factory);
-        var redirect = await noRedirect.GetAsync("/Account/Logout");
+        var redirect = await noRedirect.GetAsync("/");
         Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
         Assert.True(redirect.Headers.Contains("X-Content-Type-Options"));
     }
@@ -49,16 +49,13 @@ public sealed class SecurityHeaderTests : IClassFixture<TestWebAppFactory>
     public async Task Legacy_spa_index_has_no_inline_script_and_theme_init_loads()
     {
         using var client = _factory.CreateClient();
-        var login = await client.GetStringAsync("/Account/Login");
-        var inlineScripts = Regex.Matches(login, "<script(?![^>]*\\bsrc=)[^>]*>", RegexOptions.IgnoreCase);
+        var pos = await client.GetStringAsync("/pos");
+        var inlineScripts = Regex.Matches(pos, "<script(?![^>]*(\\bsrc=|type=\"application/json\"))[^>]*>", RegexOptions.IgnoreCase);
         Assert.Empty(inlineScripts);
 
         var theme = await client.GetAsync("/js/theme-init.js");
         Assert.Equal(HttpStatusCode.OK, theme.StatusCode);
 
-        using var authed = await AuthTestHelper.LoginClientAsync(_factory);
-        var pos = await authed.GetStringAsync("/pos");
-        Assert.DoesNotContain("<script>", pos);
-        Assert.Equal(HttpStatusCode.NotFound, (await authed.GetAsync("/app.js")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/app.js")).StatusCode);
     }
 }

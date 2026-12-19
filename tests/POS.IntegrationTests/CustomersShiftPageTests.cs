@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using POS.Application.Abstractions;
 using POS.Application.Features.Customers;
 using POS.Application.Features.Shifts;
-using POS.Application.Security;
 using Xunit;
 
 namespace POS.IntegrationTests;
@@ -53,13 +52,13 @@ public sealed class CustomersShiftPageTests : IClassFixture<TestWebAppFactory>
         Assert.False(duplicate.IsSuccess);
         Assert.Equal("conflict", duplicate.Error!.Code);
 
-        var forbidden = await end.HandleAsync(shiftId, 50000m, "cashier-other", UserRole.Cashier);
+        var forbidden = await end.HandleAsync(shiftId, 50000m, "cashier-other", "Cashier");
         Assert.False(forbidden.IsSuccess);
         Assert.Equal("forbidden", forbidden.Error!.Code);
 
-        var ok = await end.HandleAsync(shiftId, 80000m, "admin", UserRole.Admin);
+        var ok = await end.HandleAsync(shiftId, 80000m, "admin", "Admin");
         Assert.True(ok.IsSuccess);
-        var closed = await end.HandleAsync(shiftId, 80000m, "admin", UserRole.Admin);
+        var closed = await end.HandleAsync(shiftId, 80000m, "admin", "Admin");
         Assert.False(closed.IsSuccess);
         Assert.Equal("already_closed", closed.Error!.Code);
     }

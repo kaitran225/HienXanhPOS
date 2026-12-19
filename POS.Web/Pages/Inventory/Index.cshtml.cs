@@ -8,6 +8,7 @@ namespace POS.Web.Pages.Inventory;
 public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveConversionsHandler conversionsHandler) : PageModel
 {
     public InventoryPageViewModel View { get; private set; } = new();
+    public string ActiveTab { get; private set; } = "monitor";
 
     [BindProperty] public string ItemName { get; set; } = string.Empty;
     [BindProperty] public string Unit { get; set; } = string.Empty;
@@ -21,8 +22,9 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(CancellationToken ct)
+    public async Task OnGetAsync(string? tab, CancellationToken ct)
     {
+        ActiveTab = tab == "imports" ? "imports" : "monitor";
         await LoadAsync(ct);
     }
 
@@ -33,11 +35,12 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         if (!result.IsSuccess)
         {
             Error = result.Error!.Message;
+            ActiveTab = "imports";
             await LoadAsync(ct);
             return Page();
         }
         Toast = "Đã lưu nguyên liệu";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "imports" });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
@@ -45,7 +48,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         var result = await deleteHandler.HandleAsync(id, ct);
         Toast = result.IsSuccess ? "Đã xoá nguyên liệu" : null;
         Error = result.IsSuccess ? null : result.Error!.Message;
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "imports" });
     }
 
     public async Task<IActionResult> OnPostConversionsAsync(int id, CancellationToken ct)
@@ -54,7 +57,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         var result = await conversionsHandler.HandleAsync(id, inputs, ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã lưu quy đổi đơn vị";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "monitor" });
     }
 
     private async Task LoadAsync(CancellationToken ct)

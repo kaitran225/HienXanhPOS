@@ -14,10 +14,6 @@ public sealed class ReportsPageTests : IClassFixture<TestWebAppFactory>
     [Fact]
     public async Task Reports_page_requires_manager_and_renders_range()
     {
-        var (cashier, pass, _) = await AuthTestHelper.CreateUserAsync(_factory, "rep-cashier", "Cashier");
-        using var cashierClient = await AuthTestHelper.LoginClientAsync(_factory, cashier, pass);
-        Assert.Equal(HttpStatusCode.Redirect, (await cashierClient.GetAsync("/reports")).StatusCode);
-
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/reports")).StatusCode);
         var week = await client.GetAsync("/reports?range=week");

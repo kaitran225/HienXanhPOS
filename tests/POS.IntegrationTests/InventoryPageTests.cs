@@ -9,22 +9,12 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
     public InventoryPageTests(TestWebAppFactory factory) => _factory = factory;
 
     [Fact]
-    public async Task Inventory_requires_auth_and_manager_role_and_crud_works()
+    public async Task Inventory_tabs_and_crud_work()
     {
-        using var anon = AuthTestHelper.CreateNoRedirect(_factory);
-        var noAuth = await anon.GetAsync("/inventory");
-        Assert.Equal(HttpStatusCode.Redirect, noAuth.StatusCode);
-
-        var (cashier, pass, _) = await AuthTestHelper.CreateUserAsync(_factory, "inv-cashier", "Cashier");
-        using var cashierClient = await AuthTestHelper.LoginClientAsync(_factory, cashier, pass);
-        var denied = await cashierClient.GetAsync("/inventory");
-        Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
-        Assert.Contains("/Account/AccessDenied", denied.Headers.Location?.ToString());
-
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
-        var page = await client.GetAsync("/inventory");
-        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-        Assert.Contains("Nguyên liệu", System.Net.WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync()));
+        var monitor = await client.GetAsync("/inventory");
+        Assert.Equal(HttpStatusCode.OK, monitor.StatusCode);
+        Assert.Contains("Nhập nguyên liệu", System.Net.WebUtility.HtmlDecode(await monitor.Content.ReadAsStringAsync()));
 
         var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
         var save = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Save", new Dictionary<string, string>
@@ -34,9 +24,9 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         }));
         Assert.True(save.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"save {(int)save.StatusCode}");
 
-        var after = await client.GetAsync("/inventory");
+        var after = await client.GetAsync("/inventory?tab=imports");
         Assert.Contains("Test Ingredient", System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync()));
-
-        Assert.Contains("Test Ingredient", System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync()));
+        var conversions = await client.GetAsync("/inventory?tab=monitor");
+        Assert.Contains("Quy đổi", System.Net.WebUtility.HtmlDecode(await conversions.Content.ReadAsStringAsync()));
     }
 }

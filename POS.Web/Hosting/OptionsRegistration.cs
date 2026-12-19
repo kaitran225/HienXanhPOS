@@ -14,10 +14,6 @@ public static class OptionsRegistration
         services.AddOptions<LoyaltyOptions>().Bind(configuration.GetSection("Loyalty"))
             .Validate(o => o.EarnPerAmount > 0m && o.EarnPoints >= 0 && o.ValuePerPoint >= 0m, "Loyalty options are invalid").ValidateOnStart();
         services.AddOptions<StaffOptions>().Bind(configuration.GetSection("Staff")).ValidateOnStart();
-        services.AddOptions<AuthOptions>().Bind(configuration.GetSection("Auth"))
-            .Validate(o => o.CookieSecurityMode is "SameAsRequest" or "Always" or "TrustedLanHttp", "Auth:CookieSecurityMode is invalid")
-            .Validate(o => o.LockoutMaxAttempts > 0 && o.LockoutMinutes > 0 && o.SessionHours > 0, "Auth lockout/session values must be positive")
-            .ValidateOnStart();
         services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection("Database")).ValidateOnStart();
         services.AddOptions<BusinessOptions>().Bind(configuration.GetSection("Business"))
             .Validate(o => IsValidTimeZone(o.TimeZone), "Business:TimeZone is invalid").ValidateOnStart();
@@ -32,9 +28,6 @@ public static class OptionsRegistration
         _ = services.GetRequiredService<IOptions<TaxOptions>>().Value;
         _ = services.GetRequiredService<IOptions<LoyaltyOptions>>().Value;
         _ = services.GetRequiredService<IOptions<StaffOptions>>().Value;
-        var auth = services.GetRequiredService<IOptions<AuthOptions>>().Value;
-        if (auth.CookieSecurityMode is not ("SameAsRequest" or "Always" or "TrustedLanHttp"))
-            throw new InvalidOperationException("Auth:CookieSecurityMode is invalid.");
         _ = services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
         var business = services.GetRequiredService<IOptions<BusinessOptions>>().Value;
         if (!IsValidTimeZone(business.TimeZone)) throw new InvalidOperationException("Business:TimeZone is invalid.");

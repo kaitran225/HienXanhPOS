@@ -19,10 +19,6 @@ public sealed class SalesLogPageTests : IClassFixture<TestWebAppFactory>
     [Fact]
     public async Task Sales_log_page_auto_excludes_rows_on_pos_dates_and_allows_include()
     {
-        var (cashier, pass, _) = await AuthTestHelper.CreateUserAsync(_factory, "sale-cashier", "Cashier");
-        using var cashierClient = await AuthTestHelper.LoginClientAsync(_factory, cashier, pass);
-        Assert.Equal(HttpStatusCode.Redirect, (await cashierClient.GetAsync("/saleslog")).StatusCode);
-
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/saleslog")).StatusCode);
 

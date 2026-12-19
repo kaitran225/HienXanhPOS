@@ -20,7 +20,6 @@ using POS.Data.Repositories;
 using POS.Data.Stores;
 using POS.Data.Services;
 using POS.Web.Hosting;
-using POS.Web.Infrastructure.Authorization;
 using POS.Web.Infrastructure.Middleware;
 using POS.Web.Infrastructure.Security;
 using POS.Web.Services;
@@ -39,8 +38,8 @@ builder.Host.UseSerilog((context, _, configuration) => configuration
 builder.Services.AddPosOptions(builder.Configuration);
 builder.Services.AddPosHealthChecks();
 builder.Services.AddControllers();
-builder.Services.AddRazorPages(options => options.Conventions.AddPosPageAuthorization());
-builder.Services.AddPosAuth(builder.Configuration);
+builder.Services.AddRazorPages();
+builder.Services.AddPosWebServices();
 builder.Services.AddSingleton<IDbConnectionFactory, SqliteConnectionFactory>();
 builder.Services.AddSingleton<ICategoryRepository, CategoryRepository>();
 builder.Services.AddSingleton<IMenuItemRepository, MenuItemRepository>();
@@ -145,8 +144,6 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 app.UseRateLimiter();
-app.UseAuthentication();
-app.UseAuthorization();
 app.UseMiddleware<AntiforgeryValidationMiddleware>();
 app.MapPosHealthEndpoints();
 app.MapControllers();

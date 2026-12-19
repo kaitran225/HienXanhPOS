@@ -13,10 +13,6 @@ public sealed class FinancePageTests : IClassFixture<TestWebAppFactory>
     [Fact]
     public async Task Finance_page_requires_manager_and_crud_works()
     {
-        var (cashier, pass, _) = await AuthTestHelper.CreateUserAsync(_factory, "fin-cashier", "Cashier");
-        using var cashierClient = await AuthTestHelper.LoginClientAsync(_factory, cashier, pass);
-        Assert.Equal(HttpStatusCode.Redirect, (await cashierClient.GetAsync("/finance")).StatusCode);
-
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/finance")).StatusCode);
         var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);

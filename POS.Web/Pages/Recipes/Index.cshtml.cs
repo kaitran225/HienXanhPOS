@@ -7,6 +7,7 @@ namespace POS.Web.Pages.Recipes;
 public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler saveHandler, DeleteRecipeHandler deleteHandler) : PageModel
 {
     public RecipeCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.NotebookRecipe>(), Array.Empty<POS.Core.Models.IngredientCatalogItem>());
+    public string ActiveTab { get; private set; } = "list";
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string Title { get; set; } = string.Empty;
     [BindProperty] public int? MenuItemId { get; set; }
@@ -16,8 +17,9 @@ public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler s
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(int? editId, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
     {
+        ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
         await LoadAsync(ct);
         if (editId.HasValue)
         {
@@ -29,15 +31,14 @@ public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler s
             }
         }
         if (Items.Count == 0) Items.Add(new RecipeItemInput());
-        if (string.IsNullOrEmpty(Title) && EditId is null) Title = string.Empty;
     }
 
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveRecipeRequest(EditId, Title, MenuItemId, Steps, Note, Items), ct);
-        if (!result.IsSuccess) Error = result.Error!.Message;
-        else Toast = "Đã lưu công thức";
-        return RedirectToPage();
+        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = EditId }); }
+        Toast = "Đã lưu công thức";
+        return RedirectToPage(new { tab = "list" });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
@@ -45,7 +46,7 @@ public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler s
         var result = await deleteHandler.HandleAsync(id, ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã xoá công thức";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "list" });
     }
 
     private async Task LoadAsync(CancellationToken ct)

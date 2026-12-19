@@ -25,20 +25,12 @@
       <partial name="_Nav" />
     </aside>
     <div class="main-wrap">
-      <header class="topbar">
-        <button type="button" class="icon-btn" id="sidebar-toggle" aria-label="Mở menu">☰</button>
-        <div id="page-title" class="page-title">@title</div>
-        <form method="post" action="/Account/Logout" class="topbar-actions">
-          <button type="submit" class="btn btn-secondary btn-sm">Đăng xuất</button>
-        </form>
-      </header>
       <main id="main">
         @RenderBody()
       </main>
     </div>
   </div>
   <div id="toast-root" aria-live="polite"></div>
-  <script type="module" src="/js/app-shell.js"></script>
   @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

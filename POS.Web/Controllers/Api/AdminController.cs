@@ -1,8 +1,6 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using POS.Application.Features.Admin;
-using POS.Web.Infrastructure.Authorization;
 
 namespace POS.Web.Controllers.Api;
 
@@ -10,7 +8,6 @@ public sealed record SqlQueryRequest(string? Sql);
 
 [ApiController]
 [Route("api/admin")]
-[Authorize(Policy = PageAuthorizationConvention.AdminPolicy)]
 public sealed class AdminController(AdminQueryService service) : ControllerBase
 {
     [HttpGet("schema")]

@@ -18,30 +18,18 @@ public sealed class HostSmokeTests : IClassFixture<TestWebAppFactory>
     public HostSmokeTests(TestWebAppFactory factory) => _factory = factory;
 
     [Fact]
-    public async Task Health_endpoints_return_ok_json()
+    public async Task Health_endpoints_and_pages_are_public()
     {
-        var client = _factory.CreateClient();
+        using var client = _factory.CreateClient();
         var live = await client.GetAsync("/health/live");
         Assert.Equal(HttpStatusCode.OK, live.StatusCode);
         using var liveJson = JsonDocument.Parse(await live.Content.ReadAsStringAsync());
         Assert.Equal("ok", liveJson.RootElement.GetProperty("status").GetString());
-
-        var ready = await client.GetAsync("/health/ready");
-        Assert.Equal(HttpStatusCode.OK, ready.StatusCode);
-        using var readyJson = JsonDocument.Parse(await ready.Content.ReadAsStringAsync());
-        Assert.Equal("ok", readyJson.RootElement.GetProperty("status").GetString());
-    }
-
-    [Fact]
-    public async Task Legacy_health_and_unknown_api_keep_shapes()
-    {
-        using var anon = _factory.CreateClient();
-        var health = await anon.GetAsync("/api/health");
-        Assert.Equal(HttpStatusCode.OK, health.StatusCode);
-
-        using var client = await AuthTestHelper.LoginClientAsync(_factory);
-        var missing = await client.GetAsync("/api/nope");
-        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/health")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/nope")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/pos")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/Account/Login")).StatusCode);
     }
 
     [Fact]

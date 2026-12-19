@@ -1,6 +1,5 @@
 using POS.Application.Abstractions;
 using POS.Application.Common;
-using POS.Application.Security;
 using POS.Core.Contracts;
 using POS.Core.Models;
 
@@ -40,7 +39,7 @@ public sealed class EndShiftHandler(IShiftSessionRepository repo, IBusinessClock
         if (shift is null) return Result.Failure(new Error("not_found", "Không tìm thấy ca làm việc."));
         if (shift.EndAt.HasValue) return Result.Failure(new Error("already_closed", "Ca làm việc đã đóng."));
         if (!string.Equals(shift.Username, actorUsername, StringComparison.OrdinalIgnoreCase) &&
-            actorRole is not (UserRole.Admin or UserRole.Manager))
+            actorRole is not ("Admin" or "Manager"))
             return Result.Failure(new Error("forbidden", "Bạn không thể đóng ca của người khác."));
         await repo.EndShiftAsync(shiftId, closingCash, ct).ConfigureAwait(false);
         return Result.Success();

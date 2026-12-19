@@ -8,6 +8,7 @@ public sealed class IndexModel(SearchCustomersHandler searchHandler, SaveCustome
 {
     public IReadOnlyList<POS.Core.Models.Customer> Customers { get; private set; } = Array.Empty<POS.Core.Models.Customer>();
     public string? Q { get; private set; }
+    public string ActiveTab { get; private set; } = "list";
     [BindProperty] public string? EditPhone { get; set; }
     [BindProperty] public string? Name { get; set; }
     [BindProperty] public string? PhoneNumber { get; set; }
@@ -17,9 +18,10 @@ public sealed class IndexModel(SearchCustomersHandler searchHandler, SaveCustome
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(string? q, string? editPhone, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, string? q, string? editPhone, CancellationToken ct)
     {
         Q = q;
+        ActiveTab = tab == "entry" || !string.IsNullOrWhiteSpace(editPhone) ? "entry" : "list";
         await LoadAsync(ct);
         if (!string.IsNullOrWhiteSpace(editPhone))
         {
@@ -35,9 +37,9 @@ public sealed class IndexModel(SearchCustomersHandler searchHandler, SaveCustome
     {
         var result = await saveHandler.HandleAsync(new SaveCustomerRequest(
             string.IsNullOrWhiteSpace(EditPhone) ? null : 0, Name, PhoneNumber, Email, Address, Point), ct);
-        if (!result.IsSuccess) Error = result.Error!.Message;
-        else Toast = "Đã lưu khách hàng";
-        return RedirectToPage(new { q = Q });
+        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editPhone = EditPhone }); }
+        Toast = "Đã lưu khách hàng";
+        return RedirectToPage(new { tab = "list", q = Q });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string phoneNumber, CancellationToken ct)
@@ -45,7 +47,7 @@ public sealed class IndexModel(SearchCustomersHandler searchHandler, SaveCustome
         var result = await deleteHandler.HandleAsync(phoneNumber, ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã xoá khách hàng";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "list" });
     }
 
     private async Task LoadAsync(CancellationToken ct)

@@ -8,6 +8,7 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
 {
     public SalesLogPageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.DailySaleEntry>(),
         new SalesLogSummary(0m, 0m, 0, 0, 0, 0, 0, 0));
+    public string ActiveTab { get; private set; } = "list";
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string? SaleDate { get; set; }
     [BindProperty] public string? ItemName { get; set; }
@@ -18,8 +19,9 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(int? editId, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
     {
+        ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
         await LoadAsync(ct);
         if (SaleDate is null) SaleDate = DateTime.Today.ToString("yyyy-MM-dd");
         if (editId.HasValue)
@@ -36,9 +38,9 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveSalesLogRequest(EditId, SaleDate, ItemName, Quantity, UnitPrice, Note, ReportMode), ct);
-        if (!result.IsSuccess) Error = result.Error!.Message;
-        else Toast = "Đã lưu số liệu bán hàng";
-        return RedirectToPage();
+        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = EditId }); }
+        Toast = "Đã lưu số liệu bán hàng";
+        return RedirectToPage(new { tab = "list" });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
@@ -46,7 +48,7 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
         var result = await deleteHandler.HandleAsync(id, ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã xoá số liệu";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "list" });
     }
 
     public string ModeBadge(POS.Core.Models.DailySaleEntry e)

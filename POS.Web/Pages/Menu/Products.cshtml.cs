@@ -7,6 +7,7 @@ namespace POS.Web.Pages.Menu;
 public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductHandler saveHandler, DeleteProductHandler deleteHandler) : PageModel
 {
     public MenuCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.MenuItem>(), Array.Empty<POS.Core.Models.Category>(), Array.Empty<POS.Core.Models.Discount>());
+    public string ActiveTab { get; private set; } = "list";
     public int? Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public decimal SellPrice { get; private set; }
@@ -18,8 +19,9 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(int? editId, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
     {
+        ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
         await LoadAsync(ct);
         if (editId.HasValue)
         {
@@ -36,9 +38,9 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
     public async Task<IActionResult> OnPostSaveAsync(int? Id, string? Name, decimal SellPrice, int CategoryId, int Quantity, int ReorderLevel, decimal? CostOverride, string? ImagePath, CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveProductRequest(Id, Name, SellPrice, CategoryId, Quantity, ReorderLevel, CostOverride, ImagePath), ct);
-        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(); }
+        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = Id }); }
         Toast = "Đã lưu sản phẩm";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "list" });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
@@ -46,7 +48,7 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
         var result = await deleteHandler.HandleAsync(id, ct);
         Toast = result.IsSuccess ? "Đã xoá sản phẩm" : null;
         Error = result.IsSuccess ? null : result.Error!.Message;
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "list" });
     }
 
     private async Task LoadAsync(CancellationToken ct)

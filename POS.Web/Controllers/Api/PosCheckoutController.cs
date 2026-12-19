@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using POS.Application.Features.Checkout;
 
@@ -9,11 +8,10 @@ namespace POS.Web.Controllers.Api;
 public sealed class PosCheckoutController(CheckoutHandler handler) : ControllerBase
 {
     [HttpPost("checkout")]
-    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout([FromBody] CheckoutRequestDto request, CancellationToken ct)
     {
-        var actor = User.Identity?.Name;
+        var actor = User.Identity?.Name ?? "Staff";
         if (string.IsNullOrWhiteSpace(actor)) return Unauthorized(new { error = "Chưa đăng nhập.", code = "unauthorized" });
         var result = await handler.HandleAsync(request, actor, ct);
         if (!result.IsSuccess)

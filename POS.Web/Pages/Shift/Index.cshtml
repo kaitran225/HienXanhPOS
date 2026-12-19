@@ -4,36 +4,51 @@
 @{
     ViewData["Title"] = "Ca làm việc";
     var vn = CultureInfo.GetCultureInfo("vi-VN");
+    var isList = Model.ActiveTab == "list";
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
-<section class="card">
-  <div class="section-title"><h2>Ca hiện tại</h2></div>
-  @if (Model.Current is null)
-  {
-    <form method="post" asp-page-handler="Start" class="toolbar-row">
-      <div class="field"><label for="opening">Tiền mặt đầu ca</label><input id="opening" name="OpeningCash" type="number" min="0" step="1000" class="input" value="0"></div>
-      <button type="submit" class="btn btn-primary">Mở ca</button>
-    </form>
-  }
-  else
-  {
-    <p><strong>@Model.Current.Username</strong> — mở lúc @Model.Current.StartAt.ToString("dd/MM/yyyy HH:mm") • đầu ca @String.Format(vn, "{0:N0} ₫", Model.Current.OpeningCash)</p>
-    <form method="post" asp-page-handler="End" asp-route-id="@Model.Current.Id" class="toolbar-row">
-      <div class="field"><label for="closing">Tiền mặt cuối ca</label><input id="closing" name="ClosingCash" type="number" min="0" step="1000" class="input" value="@Model.Current.OpeningCash"></div>
-      <button type="submit" class="btn btn-primary">Đóng ca</button>
-    </form>
-  }
-</section>
-<section class="card">
-  <div class="section-title"><h2>Ca trong ngày (@Model.TodayShifts.Count)</h2></div>
-  <div class="data-list">
-    @foreach (var s in Model.TodayShifts)
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Ca trong ngày", "/shift?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.Current is null ? "Mở ca" : "Kết thúc ca", "/shift?tab=entry", !isList) }' />
+
+<section class="page-panel" hidden="@(isList ? null : "hidden")">
+  <div class="module-head card">
+    <div><div class="music-kicker">Ca làm việc</div><h2>Ca trong ngày</h2><p class="hint">@(Model.Current is null ? "Chưa mở ca cho hôm nay." : $"Ca hiện tại đang mở cho {Model.Current.Username}.")</p></div>
+    <a class="btn btn-primary" href="/shift?tab=entry">@(Model.Current is null ? "Mở ca" : "Kết thúc ca")</a>
+  </div>
+  <section class="card">
+    <div class="section-title"><h2>Ca trong ngày (@Model.TodayShifts.Count)</h2></div>
+    @if (Model.TodayShifts.Count == 0) { <p class="hint">Chưa có ca làm việc nào hôm nay.</p> }
+    else
     {
-      <div class="data-row">
-        <div><strong>@s.Username</strong> <span class="muted">@s.StartAt.ToString("HH:mm") → @(s.EndAt.HasValue ? s.EndAt.Value.ToString("HH:mm") : "đang mở")</span></div>
-        <span class="muted">đầu @String.Format(vn, "{0:N0} ₫", s.OpeningCash) • cuối @(s.ClosingCash.HasValue ? String.Format(vn, "{0:N0} ₫", s.ClosingCash.Value) : "—")</span>
+      <div class="data-list">
+        @foreach (var s in Model.TodayShifts)
+        {
+          <div class="data-row">
+            <div><strong>@s.Username</strong> <span class="badge @(s.EndAt.HasValue ? "badge-muted" : "badge-success")">@(s.EndAt.HasValue ? "Đã kết thúc" : "Đang mở")</span><div class="muted">@s.StartAt.ToString("HH:mm") → @(s.EndAt.HasValue ? s.EndAt.Value.ToString("HH:mm") : "...") • đầu @String.Format(vn, "{0:N0} ₫", s.OpeningCash)@(s.ClosingCash.HasValue ? $" • cuối {String.Format(vn, "{0:N0} ₫", s.ClosingCash.Value)}" : "")</div></div>
+          </div>
+        }
       </div>
     }
-  </div>
+  </section>
+</section>
+
+<section class="page-panel" hidden="@(isList ? "hidden" : null)">
+  <section class="card">
+    <div class="section-title"><h2>@(Model.Current is null ? "Mở ca" : "Kết thúc ca")</h2></div>
+    @if (Model.Current is null)
+    {
+      <form method="post" asp-page-handler="Start" class="toolbar-row">
+        <div class="field"><label for="opening">Tiền mặt đầu ca</label><input id="opening" name="OpeningCash" type="number" min="0" step="1000" class="input" value="0"></div>
+        <button type="submit" class="btn btn-primary">Mở ca</button>
+      </form>
+    }
+    else
+    {
+      <p><strong>@Model.Current.Username</strong> — mở lúc @Model.Current.StartAt.ToString("dd/MM/yyyy HH:mm") • đầu ca @String.Format(vn, "{0:N0} ₫", Model.Current.OpeningCash)</p>
+      <form method="post" asp-page-handler="End" asp-route-id="@Model.Current.Id" class="toolbar-row">
+        <div class="field"><label for="closing">Tiền mặt cuối ca</label><input id="closing" name="ClosingCash" type="number" min="0" step="1000" class="input" value="@Model.Current.OpeningCash"></div>
+        <button type="submit" class="btn btn-primary">Đóng ca</button>
+      </form>
+    }
+  </section>
 </section>

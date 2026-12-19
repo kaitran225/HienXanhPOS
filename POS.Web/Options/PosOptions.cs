@@ -26,16 +26,6 @@ public sealed class StaffOptions
     public string DisplayName { get; set; } = "Hiên Xanh";
 }
 
-public sealed class AuthOptions
-{
-    public string InitialAdminUsername { get; set; } = "admin";
-    public string InitialAdminPassword { get; set; } = string.Empty;
-    public string CookieName { get; set; } = "hx_auth";
-    public string CookieSecurityMode { get; set; } = "SameAsRequest";
-    public int LockoutMaxAttempts { get; set; } = 5;
-    public int LockoutMinutes { get; set; } = 15;
-    public int SessionHours { get; set; } = 8;
-}
 
 public sealed class DatabaseOptions
 {

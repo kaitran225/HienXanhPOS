@@ -7,6 +7,7 @@ namespace POS.Web.Pages.Finance;
 public sealed class IndexModel(GetFinanceHandler getHandler, SaveFinanceHandler saveHandler, DeleteFinanceHandler deleteHandler) : PageModel
 {
     public FinancePageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.FinanceEntry>(), 0m, 0m, 0m);
+    public string ActiveTab { get; private set; } = "list";
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string? EntryDate { get; set; }
     [BindProperty] public string? Description { get; set; }
@@ -16,8 +17,9 @@ public sealed class IndexModel(GetFinanceHandler getHandler, SaveFinanceHandler 
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(int? editId, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
     {
+        ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
         await LoadAsync(ct);
         if (editId.HasValue)
         {
@@ -29,9 +31,9 @@ public sealed class IndexModel(GetFinanceHandler getHandler, SaveFinanceHandler 
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveFinanceRequest(EditId, EntryDate, Description, Income, Expense, Note), ct);
-        if (!result.IsSuccess) Error = result.Error!.Message;
-        else Toast = "Đã lưu thu chi";
-        return RedirectToPage();
+        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = EditId }); }
+        Toast = "Đã lưu thu chi";
+        return RedirectToPage(new { tab = "list" });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
@@ -39,7 +41,7 @@ public sealed class IndexModel(GetFinanceHandler getHandler, SaveFinanceHandler 
         var result = await deleteHandler.HandleAsync(id, ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã xoá thu chi";
-        return RedirectToPage();
+        return RedirectToPage(new { tab = "list" });
     }
 
     private async Task LoadAsync(CancellationToken ct)

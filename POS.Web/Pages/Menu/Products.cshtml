@@ -2,52 +2,62 @@
 @model POS.Web.Pages.Menu.ProductsModel
 @{
     ViewData["Title"] = "Thực đơn";
+    var isList = Model.ActiveTab == "list";
 }
-<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sản phẩm", "/menu/products", true), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts") }' />
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Thực đơn", "/menu/products?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.Id.HasValue ? "Sửa thực đơn" : "Nhập thực đơn", "/menu/products?tab=entry", !isList), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts") }' />
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
-<section class="card">
-  <div class="section-title"><h2>@(Model.Id.HasValue ? "Sửa sản phẩm" : "Thêm sản phẩm")</h2></div>
-  <form method="post" asp-page-handler="Save">
-    <input type="hidden" name="Id" value="@Model.Id" />
-    <div class="form-grid">
-      <div class="field"><label for="name">Tên sản phẩm</label><input id="name" name="Name" class="input" value="@Model.Name" required></div>
-      <div class="field"><label for="category">Danh mục</label>
-        <select id="category" name="CategoryId" class="input">
-          @foreach (var c in Model.View.Categories)
-          {
-            <option value="@c.Id" selected="@(c.Id == Model.CategoryId)">@c.Name</option>
-          }
-        </select>
-      </div>
-      <div class="field"><label for="sell">Giá bán</label><input id="sell" name="SellPrice" type="number" min="0" step="1000" class="input" value="@Model.SellPrice"></div>
-      <div class="field"><label for="qty">Tồn kho</label><input id="qty" name="Quantity" type="number" min="0" class="input" value="@Model.Quantity"></div>
-      <div class="field"><label for="reorder">Mức cảnh báo</label><input id="reorder" name="ReorderLevel" type="number" min="0" class="input" value="@Model.ReorderLevel"></div>
-      <div class="field"><label for="cost-override">Giá vốn tuỳ chỉnh</label><input id="cost-override" name="CostOverride" type="number" min="0" step="1000" class="input" value="@Model.CostOverride"></div>
-      <div class="field"><label for="image-path">Đường dẫn ảnh</label><input id="image-path" name="ImagePath" class="input" value="@Model.ImagePath" placeholder="/images/menu/..."></div>
-    </div>
-    <div class="modal-actions">
-      @if (Model.Id.HasValue) { <a class="btn btn-secondary" href="/menu/products">Huỷ sửa</a> }
-      <button type="submit" class="btn btn-primary">Lưu sản phẩm</button>
-    </div>
-  </form>
-</section>
-<section class="card">
-  <div class="section-title"><h2>Sản phẩm (@Model.View.Products.Count)</h2></div>
-  <div class="data-list">
-    @foreach (var p in Model.View.Products)
-    {
-      var cat = Model.View.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Name ?? "?";
-      <div class="data-row">
-        <div>
-          <strong>@p.Name</strong>
-          <div class="muted">@cat • bán @String.Format("{0:N0} ₫", p.SellPrice) • vốn @(p.CostPrice.HasValue ? String.Format("{0:N0} ₫", p.CostPrice.Value) : "—") • tồn @p.Quantity</div>
-        </div>
-        <div class="row-actions">
-          <a class="btn btn-secondary btn-sm" href="/menu/products?editId=@p.Id">Sửa</a>
-          <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
-        </div>
-      </div>
-    }
+
+<section class="page-panel" hidden="@(isList ? null : "hidden")">
+  <div class="module-head card">
+    <div><div class="music-kicker">Thực đơn</div><h2>Sản phẩm (@Model.View.Products.Count)</h2><p class="hint">Danh sách món, giá bán và giá vốn tính từ công thức.</p></div>
+    <a class="btn btn-primary" href="/menu/products?tab=entry">Nhập thực đơn</a>
   </div>
+  <section class="card">
+    <div class="data-list">
+      @foreach (var p in Model.View.Products)
+      {
+        var cat = Model.View.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Name ?? "?";
+        <div class="data-row">
+          <div>
+            <strong>@p.Name</strong>
+            <div class="muted">@cat • bán @String.Format("{0:N0} ₫", p.SellPrice) • vốn @(p.CostPrice.HasValue ? String.Format("{0:N0} ₫", p.CostPrice.Value) : "—") • tồn @p.Quantity</div>
+          </div>
+          <div class="row-actions">
+            <a class="btn btn-secondary btn-sm" href="/menu/products?tab=entry&editId=@p.Id">Sửa</a>
+            <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</section>
+
+<section class="page-panel" hidden="@(isList ? "hidden" : null)">
+  <section class="card">
+    <div class="section-title"><h2>@(Model.Id.HasValue ? "Sửa sản phẩm" : "Nhập thực đơn")</h2></div>
+    <form method="post" asp-page-handler="Save">
+      <input type="hidden" name="Id" value="@Model.Id" />
+      <div class="form-grid">
+        <div class="field"><label for="name">Tên sản phẩm</label><input id="name" name="Name" class="input" value="@Model.Name" required></div>
+        <div class="field"><label for="category">Danh mục</label>
+          <select id="category" name="CategoryId" class="input">
+            @foreach (var c in Model.View.Categories)
+            {
+              <option value="@c.Id" selected="@(c.Id == Model.CategoryId ? "selected" : null)">@c.Name</option>
+            }
+          </select>
+        </div>
+        <div class="field"><label for="sell">Giá bán</label><input id="sell" name="SellPrice" type="number" min="0" step="1000" class="input" value="@Model.SellPrice"></div>
+        <div class="field"><label for="qty">Tồn kho</label><input id="qty" name="Quantity" type="number" min="0" class="input" value="@Model.Quantity"></div>
+        <div class="field"><label for="reorder">Mức cảnh báo</label><input id="reorder" name="ReorderLevel" type="number" min="0" class="input" value="@Model.ReorderLevel"></div>
+        <div class="field"><label for="cost-override">Giá vốn tuỳ chỉnh</label><input id="cost-override" name="CostOverride" type="number" min="0" step="1000" class="input" value="@Model.CostOverride"></div>
+        <div class="field"><label for="image-path">Đường dẫn ảnh</label><input id="image-path" name="ImagePath" class="input" value="@Model.ImagePath" placeholder="/images/menu/..."></div>
+      </div>
+      <div class="modal-actions">
+        <a class="btn btn-secondary" href="/menu/products?tab=list">Huỷ</a>
+        <button type="submit" class="btn btn-primary">Lưu sản phẩm</button>
+      </div>
+    </form>
+  </section>
 </section>

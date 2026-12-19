@@ -49,8 +49,8 @@ public sealed class FinalArchitectureTests
         var root = Root();
         var pages = Directory.GetFiles(Path.Combine(root, "POS.Web", "Pages"), "*.cshtml", SearchOption.AllDirectories);
         Assert.NotEmpty(pages);
-        Assert.Contains(pages, p => p.EndsWith(Path.Combine("Account", "Login.cshtml"), StringComparison.OrdinalIgnoreCase));
         Assert.Contains(pages, p => p.EndsWith(Path.Combine("Pos", "Index.cshtml"), StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(pages, p => p.EndsWith(Path.Combine("Account", "Login.cshtml"), StringComparison.OrdinalIgnoreCase));
         Assert.True(File.Exists(Path.Combine(root, "POS.Web", "Pages", "Shared", "_Layout.cshtml")));
     }
 }

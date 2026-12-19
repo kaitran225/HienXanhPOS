@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using POS.Application.Features.Music;
@@ -9,7 +8,6 @@ public sealed record YoutubeConvertRequest(string? Url);
 
 [ApiController]
 [Route("api/music")]
-[Authorize]
 public sealed class MusicController(ConvertYoutubeHandler handler) : ControllerBase
 {
     [HttpPost("youtube")]
