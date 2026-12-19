@@ -22,6 +22,7 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
     {
         using var anon = AuthTestHelper.CreateNoRedirect(_factory);
         Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/music")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/api/music/tracks")).StatusCode);
 
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         var page = await client.GetAsync("/music");

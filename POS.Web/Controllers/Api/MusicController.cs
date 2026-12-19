@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using POS.Web.Options;
 using POS.Application.Features.Music;
 using POS.Web.Services;
 
@@ -10,8 +13,11 @@ public sealed record YoutubeBatchRequest(List<string>? Urls);
 
 [ApiController]
 [Route("api/music")]
-public sealed class MusicController(ConvertYoutubeHandler handler, MusicConversionJobStore jobs) : ControllerBase
+public sealed class MusicController(ConvertYoutubeHandler handler, MusicConversionJobStore jobs, IWebHostEnvironment env, IOptions<MusicOptions> options) : ControllerBase
 {
+    [HttpGet("tracks")]
+    public IActionResult Tracks() => Ok(MusicLibrary.List(env, options.Value));
+
     [HttpPost("youtube")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("music")]
