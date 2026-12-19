@@ -25,9 +25,11 @@ public sealed record SaveIngredientRequest(
     string? UsedDate = null,
     string? FinishedDate = null,
     string? UseReason = null,
-    string? Supplier = null);
+    string? Supplier = null,
+    string? SubUnit = null,
+    decimal? SubFactor = null);
 
-public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null);
+public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null, string? SubUnit = null, decimal? SubFactor = null);
 
 public sealed class GetInventoryHandler(IIngredientRepository repo)
 {
@@ -51,6 +53,17 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
         var standardUnit = string.Empty;
         if (rawUnit.Length > 0 && !StandardMeasurement.TryStandardize(rawUnit, out standardUnit))
             return Result<int>.Failure(new Error("validation", "Đơn vị không hợp lệ."));
+        string? subUnit = null;
+        decimal? subFactor = null;
+        if (StandardMeasurement.IsPackaging(standardUnit))
+        {
+            if (!StandardMeasurement.TryStandardize(request.SubUnit, out var parsedSub) || !StandardMeasurement.IsAllowedSubUnit(standardUnit, parsedSub))
+                return Result<int>.Failure(new Error("validation", "Đơn vị đóng gói cần chỉ định đơn vị nhỏ hơn (ví dụ: gói → g, thùng → chai)."));
+            if (request.SubFactor is null or <= 0)
+                return Result<int>.Failure(new Error("validation", "Số lượng quy đổi phải lớn hơn 0."));
+            subUnit = parsedSub;
+            subFactor = request.SubFactor;
+        }
         var total = request.TotalPrice;
         if (total <= 0 && request.Quantity > 0 && request.UnitPrice > 0) total = request.Quantity * request.UnitPrice;
         var entry = new IngredientEntry
@@ -79,6 +92,8 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
         {
             return Result<int>.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
         }
+        if (subUnit is not null && subFactor is not null && entry.IngredientId.HasValue)
+            await repo.UpsertIngredientConversionAsync(entry.IngredientId.Value, standardUnit, subUnit, subFactor.Value, ct).ConfigureAwait(false);
         await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
         return Result<int>.Success(entry.Id);
     }
@@ -94,7 +109,7 @@ public sealed class DeleteIngredientHandler(IIngredientRepository repo, IRecipeC
     }
 }
 
-public sealed class SaveIngredientInfoHandler(IIngredientRepository repo)
+public sealed class SaveIngredientInfoHandler(IIngredientRepository repo, IRecipeCostService costService)
 {
     public async Task<Result> HandleAsync(SaveIngredientInfoRequest request, CancellationToken ct = default)
     {
@@ -106,6 +121,17 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo)
         var unit = string.Empty;
         if (rawUnit.Length > 0 && !StandardMeasurement.TryStandardize(rawUnit, out unit))
             return Result.Failure(new Error("validation", "Đơn vị không hợp lệ."));
+        string? subUnit = null;
+        decimal? subFactor = null;
+        if (StandardMeasurement.IsPackaging(unit))
+        {
+            if (!StandardMeasurement.TryStandardize(request.SubUnit, out var parsedSub) || !StandardMeasurement.IsAllowedSubUnit(unit, parsedSub))
+                return Result.Failure(new Error("validation", "Đơn vị đóng gói cần chỉ định đơn vị nhỏ hơn (ví dụ: gói → g, thùng → chai)."));
+            if (request.SubFactor is null or <= 0)
+                return Result.Failure(new Error("validation", "Số lượng quy đổi phải lớn hơn 0."));
+            subUnit = parsedSub;
+            subFactor = request.SubFactor;
+        }
         var sku = string.IsNullOrWhiteSpace(request.Sku) ? null : request.Sku.Trim().ToUpperInvariant();
         if (sku is { Length: > 60 }) return Result.Failure(new Error("validation", "SKU quá dài (tối đa 60 ký tự)."));
         var brand = string.IsNullOrWhiteSpace(request.Brand) ? null : request.Brand.Trim();
@@ -119,7 +145,11 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo)
         try
         {
             var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, category, storage, note, ct).ConfigureAwait(false);
-            return ok ? Result.Success() : Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
+            if (!ok) return Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
+            if (subUnit is not null && subFactor is not null)
+                await repo.UpsertIngredientConversionAsync(request.Id, unit, subUnit, subFactor.Value, ct).ConfigureAwait(false);
+            await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
+            return Result.Success();
         }
         catch (Exception ex) when (ex.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
         {

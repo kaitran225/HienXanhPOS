@@ -187,6 +187,30 @@ private static async Task<int> ResolveIngredientIdAsync(DbConnection conn, Ingre
     return entry.IngredientId.Value;
 }
 
+public async Task<bool> UpsertIngredientConversionAsync(int ingredientId, string fromUnit, string toUnit, decimal factor, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+    await using (var del = conn.CreateTextCommand("DELETE FROM ingredient_conversions WHERE ingredient_id = @Id AND lower(trim(from_unit)) = lower(trim(@From))"))
+    {
+        del.Transaction = tx;
+        del.Parameters.AddWithValue("@Id", ingredientId);
+        del.Parameters.AddWithValue("@From", fromUnit);
+        await del.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+    await using (var ins = conn.CreateTextCommand("INSERT INTO ingredient_conversions (ingredient_id, from_unit, to_unit, factor) VALUES (@Id, @From, @To, @Factor)"))
+    {
+        ins.Transaction = tx;
+        ins.Parameters.AddWithValue("@Id", ingredientId);
+        ins.Parameters.AddWithValue("@From", StandardizeUnit(fromUnit));
+        ins.Parameters.AddWithValue("@To", StandardizeUnit(toUnit));
+        ins.Parameters.AddWithValue("@Factor", factor);
+        await ins.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+    await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+    return true;
+}
 public async Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();

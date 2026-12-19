@@ -21,6 +21,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? PurchaseDate { get; set; }
     [BindProperty] public string? ExpiryDate { get; set; }
     [BindProperty] public string? Note { get; set; }
+    [BindProperty] public string? SubUnit { get; set; }
+    [BindProperty] public decimal? SubFactor { get; set; }
     [BindProperty] public string? ProductionDate { get; set; }
     [BindProperty] public string? OpenedDate { get; set; }
     [BindProperty] public string? UsedDate { get; set; }
@@ -35,6 +37,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? InfoCategory { get; set; }
     [BindProperty] public string? InfoStorage { get; set; }
     [BindProperty] public string? InfoNote { get; set; }
+    [BindProperty] public string? InfoSubUnit { get; set; }
+    [BindProperty] public decimal? InfoSubFactor { get; set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
@@ -48,7 +52,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     {
         var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
             null, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note,
-            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier), ct);
+            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor), ct);
         if (!result.IsSuccess)
         {
             Error = result.Error!.Message;
@@ -70,7 +74,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
 
     public async Task<IActionResult> OnPostInfoAsync(CancellationToken ct)
     {
-        var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote), ct);
+        var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote, InfoSubUnit, InfoSubFactor), ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã cập nhật thông tin nguyên liệu";
         return RedirectToPage(new { tab = "monitor" });
