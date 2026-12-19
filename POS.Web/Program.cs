@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.Sqlite;
 using POS.Application.Abstractions.Persistence;
+using POS.Application.Features.Checkout;
 using POS.Application.Features.Customers;
 using POS.Application.Features.Finance;
 using POS.Application.Features.Inventory;
+using POS.Application.Features.Orders;
 using POS.Application.Features.Menu;
 using POS.Application.Features.Recipes;
 using POS.Application.Features.Reports;
@@ -12,6 +14,7 @@ using POS.Application.Features.Shifts;
 using POS.Core.Contracts;
 using POS.Data;
 using POS.Data.Repositories;
+using POS.Data.Stores;
 using POS.Data.Services;
 using POS.Web;
 using POS.Web.Hosting;
@@ -54,7 +57,6 @@ builder.Services.AddSingleton<IFinanceRepository, FinanceRepository>();
 builder.Services.AddSingleton<ISalesLogRepository, SalesLogRepository>();
 builder.Services.AddSingleton<IIngredientRepository, IngredientRepository>();
 builder.Services.AddSingleton<IRecipeRepository, RecipeRepository>();
-builder.Services.AddSingleton<ICheckoutRepository, CheckoutRepository>();
 builder.Services.AddSingleton<ReceiptBuilder>();
 builder.Services.AddSingleton<YoutubeMp3Service>();
 builder.Services.AddSingleton<IRecipeCostService, RecipeCostService>();
@@ -85,6 +87,26 @@ builder.Services.AddSingleton<DeleteCustomerHandler>();
 builder.Services.AddSingleton<GetCurrentShiftHandler>();
 builder.Services.AddSingleton<StartShiftHandler>();
 builder.Services.AddSingleton<EndShiftHandler>();
+builder.Services.AddSingleton(sp =>
+{
+    var tax = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.TaxOptions>>().Value;
+    var loyalty = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.LoyaltyOptions>>().Value;
+    return new CheckoutPricingSettings(tax.Rate, loyalty.ValuePerPoint, loyalty.EarnPerAmount, loyalty.EarnPoints);
+});
+builder.Services.AddSingleton(sp =>
+{
+    var receipt = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.ReceiptOptions>>().Value;
+    return new CheckoutReceiptSettings(receipt.BusinessName, receipt.Address, receipt.TaxId, receipt.ThankYou);
+});
+builder.Services.AddSingleton<ICheckoutPlanner, CheckoutPlanner>();
+builder.Services.AddSingleton<ICheckoutStore, SqliteCheckoutStore>();
+builder.Services.AddSingleton<CheckoutHandler>();
+builder.Services.AddSingleton<LegacyCheckoutRequestAdapter>();
+builder.Services.AddSingleton<IOrderTransactionStore, SqliteOrderTransactionStore>();
+builder.Services.AddSingleton<RefundOrderHandler>();
+builder.Services.AddSingleton<GetOrdersHandler>();
+builder.Services.AddSingleton<GetOrderDetailHandler>();
+builder.Services.AddSingleton<UpdateKitchenStatusHandler>();
 
 var app = builder.Build();
 

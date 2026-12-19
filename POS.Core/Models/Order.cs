@@ -24,5 +24,8 @@ public class Order
     public decimal ChangeAmount { get; set; }
     public int PointsRedeemed { get; set; }
     public string? CouponCode { get; set; }
+    public string? ReceiptSnapshot { get; set; }
+    public string? ClientRequestId { get; set; }
+    public string? RequestFingerprint { get; set; }
     public List<OrderDetail> OrderDetails { get; set; } = new();
 }

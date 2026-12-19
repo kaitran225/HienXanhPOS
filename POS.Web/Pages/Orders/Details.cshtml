@@ -1,0 +1,61 @@
+@page "/orders/{id:int}"
+@model POS.Web.Pages.Orders.DetailsModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Chi tiết đơn";
+    var vn = CultureInfo.GetCultureInfo("vi-VN");
+}
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+@if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+@if (Model.View is not null)
+{
+  var o = Model.View.Order;
+  <div class="toolbar-row">
+    <div><div class="music-kicker">Đơn hàng</div><h2>Đơn #@o.Id</h2><p class="hint">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm") • @o.ServiceType • @o.PaymentMethod@(Model.View.TableName is null ? "" : $" • {Model.View.TableName}")</p></div>
+    <a class="btn btn-secondary" href="/orders">Về danh sách</a>
+  </div>
+  <section class="card">
+    <div class="section-title"><h2>Món (@Model.View.Lines.Count)</h2></div>
+    <div class="data-list">
+      @foreach (var line in Model.View.Lines)
+      {
+        <div class="data-row">
+          <div>
+            <strong>@line.ItemName</strong> <span class="muted">×@line.Quantity • @String.Format(vn, "{0:N0} ₫", line.UnitPrice)</span>
+            @if (line.Options.Count > 0) { <div class="muted">@string.Join(", ", line.Options.Select(x => $"{x.Label}: {x.Value}"))</div> }
+          </div>
+          <strong>@String.Format(vn, "{0:N0} ₫", line.UnitPrice * line.Quantity)</strong>
+        </div>
+      }
+    </div>
+    <p><strong>Tổng cộng: @String.Format(vn, "{0:N0} ₫", o.TotalPrice)</strong> • khách đưa @String.Format(vn, "{0:N0} ₫", o.AmountPaid) • thừa @String.Format(vn, "{0:N0} ₫", o.ChangeAmount)</p>
+  </section>
+  <section class="card">
+    <div class="section-title"><h2>Trạng thái bếp</h2></div>
+    <form method="post" asp-page-handler="Kitchen" asp-route-id="@o.Id" class="toolbar-row">
+      <select name="status" class="input" style="max-width:200px">
+        @foreach (var s in new[] { "pending", "sent", "done" })
+        {
+          <option value="@s" selected="@(o.KitchenStatus == s)">@s</option>
+        }
+      </select>
+      <button type="submit" class="btn btn-secondary">Cập nhật bếp</button>
+    </form>
+  </section>
+  <section class="card">
+    <div class="section-title"><h2>Hoàn tiền</h2></div>
+    <p class="hint">Đã hoàn: @String.Format(vn, "{0:N0} ₫", Model.View.RefundedTotal) / @String.Format(vn, "{0:N0} ₫", o.TotalPrice)</p>
+    @foreach (var r in Model.View.Refunds)
+    {
+      <div class="muted">#@r.Id • @String.Format(vn, "{0:N0} ₫", r.Amount) • @r.Method • @r.Reason</div>
+    }
+    <form method="post" asp-page-handler="Refund" asp-route-id="@o.Id">
+      <div class="form-grid">
+        <div class="field"><label for="refund-amount">Số tiền hoàn</label><input id="refund-amount" name="amount" type="number" min="1" step="1000" class="input" required></div>
+        <div class="field"><label for="refund-method">Phương thức</label><select id="refund-method" name="method" class="input"><option value="Cash">Tiền mặt</option><option value="Transfer">Chuyển khoản</option><option value="Card">Thẻ</option></select></div>
+        <div class="field"><label for="refund-reason">Lý do</label><input id="refund-reason" name="reason" class="input"></div>
+      </div>
+      <div class="modal-actions"><button type="submit" class="btn btn-danger">Hoàn tiền</button></div>
+    </form>
+  </section>
+}

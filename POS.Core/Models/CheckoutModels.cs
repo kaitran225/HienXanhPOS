@@ -16,6 +16,7 @@ public sealed class CheckoutRequest
     public string PaymentMethod { get; set; } = "Cash";
     public decimal AmountPaid { get; set; }
     public string Username { get; set; } = "Staff";
+    public string? ClientRequestId { get; set; }
 }
 
 public sealed class CheckoutLine

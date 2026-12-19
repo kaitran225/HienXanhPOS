@@ -821,11 +821,21 @@ async function submitCheckout(e) {
     amountPaid,
     username: state.data.staff.username,
   };
+  const signature = JSON.stringify(payload);
+  if (!state.checkout) state.checkout = { method: 'Cash' };
+  if (!state.checkout.clientRequestId || state.checkout.signature !== signature) {
+    state.checkout.signature = signature;
+    state.checkout.clientRequestId = globalThis.crypto?.randomUUID
+      ? crypto.randomUUID()
+      : 'req-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+  payload.clientRequestId = state.checkout.clientRequestId;
   btn.disabled = true;
   btn.textContent = 'Đang xử lý...';
   try {
     const res = await api('/orders/checkout', { method: 'POST', body: payload });
     closeModal();
+    if (state.checkout) { state.checkout.clientRequestId = null; state.checkout.signature = null; }
     state.pos.cart = [];
     state.pos.customer = null;
     state.pos.customerPhone = '';

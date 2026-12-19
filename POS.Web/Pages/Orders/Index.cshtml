@@ -1,0 +1,33 @@
+@page "/orders"
+@model POS.Web.Pages.Orders.IndexModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Đơn hàng";
+    var vn = CultureInfo.GetCultureInfo("vi-VN");
+}
+<div class="toolbar-row">
+  <form method="get" style="display:flex;gap:6px;flex:1">
+    <input name="q" class="input" value="@Model.Q" placeholder="Tìm theo mã đơn, SĐT, thanh toán...">
+    <button type="submit" class="btn btn-secondary">Tìm</button>
+  </form>
+  <a class="btn btn-primary" href="/pos">Bán hàng</a>
+</div>
+<section class="card">
+  <div class="section-title"><h2>Đơn hàng (@Model.Orders.Count)</h2></div>
+  <div class="data-list">
+    @foreach (var o in Model.Orders)
+    {
+      <div class="data-row">
+        <div>
+          <strong><a href="/orders/@o.Id">Đơn #@o.Id</a></strong>
+          <span class="muted">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm") • @o.ServiceType • @o.PaymentMethod • @o.LineCount món@(o.TableName is null ? "" : $" • {o.TableName}")</span>
+        </div>
+        <div class="row-actions">
+          <span class="badge badge-info">@o.KitchenStatus</span>
+          <strong>@String.Format(vn, "{0:N0} ₫", o.TotalPrice)</strong>
+        </div>
+      </div>
+    }
+    @if (Model.Orders.Count == 0) { <p class="hint">Chưa có đơn hàng.</p> }
+  </div>
+</section>

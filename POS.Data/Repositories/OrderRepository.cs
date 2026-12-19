@@ -16,7 +16,7 @@ public sealed class OrderRepository : IOrderRepository
         var list = new List<Order>();
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("SELECT id, total_price, phone_number, customer_id, created_at, note, COALESCE(kitchen_status, 'pending'), table_id, COALESCE(service_type, 'Dine-in'), delivery_address, COALESCE(delivery_fee, 0), COALESCE(subtotal, 0), COALESCE(discount_amount, 0), COALESCE(tax_amount, 0), COALESCE(payment_method, 'Cash'), COALESCE(amount_paid, 0), COALESCE(change_amount, 0), COALESCE(points_redeemed, 0), coupon_code FROM orders ORDER BY created_at DESC");
+        await using var cmd = conn.CreateTextCommand("SELECT id, total_price, phone_number, customer_id, created_at, note, COALESCE(kitchen_status, 'pending'), table_id, COALESCE(service_type, 'Dine-in'), delivery_address, COALESCE(delivery_fee, 0), COALESCE(subtotal, 0), COALESCE(discount_amount, 0), COALESCE(tax_amount, 0), COALESCE(payment_method, 'Cash'), COALESCE(amount_paid, 0), COALESCE(change_amount, 0), COALESCE(points_redeemed, 0), coupon_code, receipt_snapshot, client_request_id, request_fingerprint FROM orders ORDER BY created_at DESC");
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             list.Add(MapOrder(reader));
@@ -28,7 +28,7 @@ public sealed class OrderRepository : IOrderRepository
     {
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("SELECT id, total_price, phone_number, customer_id, created_at, note, COALESCE(kitchen_status, 'pending'), table_id, COALESCE(service_type, 'Dine-in'), delivery_address, COALESCE(delivery_fee, 0), COALESCE(subtotal, 0), COALESCE(discount_amount, 0), COALESCE(tax_amount, 0), COALESCE(payment_method, 'Cash'), COALESCE(amount_paid, 0), COALESCE(change_amount, 0), COALESCE(points_redeemed, 0), coupon_code FROM orders WHERE id = @Id");
+        await using var cmd = conn.CreateTextCommand("SELECT id, total_price, phone_number, customer_id, created_at, note, COALESCE(kitchen_status, 'pending'), table_id, COALESCE(service_type, 'Dine-in'), delivery_address, COALESCE(delivery_fee, 0), COALESCE(subtotal, 0), COALESCE(discount_amount, 0), COALESCE(tax_amount, 0), COALESCE(payment_method, 'Cash'), COALESCE(amount_paid, 0), COALESCE(change_amount, 0), COALESCE(points_redeemed, 0), coupon_code, receipt_snapshot, client_request_id, request_fingerprint FROM orders WHERE id = @Id");
         cmd.Parameters.AddWithValue("@Id", id);
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -71,6 +71,9 @@ public sealed class OrderRepository : IOrderRepository
         if (reader.FieldCount > 16) o.ChangeAmount = reader.GetDecimal(16);
         if (reader.FieldCount > 17) o.PointsRedeemed = reader.GetInt32(17);
         if (reader.FieldCount > 18) o.CouponCode = reader.IsDBNull(18) ? null : reader.GetString(18);
+        if (reader.FieldCount > 19) o.ReceiptSnapshot = reader.IsDBNull(19) ? null : reader.GetString(19);
+        if (reader.FieldCount > 20) o.ClientRequestId = reader.IsDBNull(20) ? null : reader.GetString(20);
+        if (reader.FieldCount > 21) o.RequestFingerprint = reader.IsDBNull(21) ? null : reader.GetString(21);
         return o;
     }
 }

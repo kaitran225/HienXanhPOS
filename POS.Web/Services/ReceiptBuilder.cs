@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using POS.Core.Contracts;
 using POS.Core.Models;
@@ -73,6 +74,23 @@ public sealed class ReceiptBuilder
     {
         var order = await _orders.GetByIdAsync(orderId, ct).ConfigureAwait(false);
         if (order is null) return null;
+        if (!string.IsNullOrWhiteSpace(order.ReceiptSnapshot))
+        {
+            try
+            {
+                using var snapshot = JsonDocument.Parse(order.ReceiptSnapshot);
+                if (snapshot.RootElement.TryGetProperty("receipt", out var receiptElement))
+                {
+                    var saved = JsonSerializer.Deserialize<ReceiptView>(
+                        receiptElement.GetRawText(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                    if (saved is not null && !string.IsNullOrWhiteSpace(saved.Text)) return saved;
+                }
+            }
+            catch (JsonException)
+            {
+                // fall back to rebuilding for legacy or malformed snapshots
+            }
+        }
 
         var view = new ReceiptView
         {

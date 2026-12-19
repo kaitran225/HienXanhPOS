@@ -8,4 +8,5 @@ public class OrderDetail
     public int Quantity { get; set; }
     public decimal Price { get; set; }
     public bool IsCombo { get; set; }
+    public string? ItemName { get; set; }
 }

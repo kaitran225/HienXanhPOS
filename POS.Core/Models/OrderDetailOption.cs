@@ -8,4 +8,7 @@ public class OrderDetailOption
     public string OptionType { get; set; } = string.Empty;
     public int? OptionValueId { get; set; }
     public string? Note { get; set; }
+    public string? OptionLabel { get; set; }
+    public string? OptionValueLabel { get; set; }
+    public decimal? ExtraPrice { get; set; }
 }

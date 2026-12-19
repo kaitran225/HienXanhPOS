@@ -16,7 +16,7 @@ public sealed class OrderDetailRepository : IOrderDetailRepository
         var list = new List<OrderDetail>();
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("SELECT id, order_id, menu_item_id, quantity, price, is_combo FROM order_details WHERE order_id = @OrderId");
+        await using var cmd = conn.CreateTextCommand("SELECT id, order_id, menu_item_id, quantity, price, is_combo, item_name FROM order_details WHERE order_id = @OrderId");
         cmd.Parameters.AddWithValue("@OrderId", orderId);
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -27,7 +27,8 @@ public sealed class OrderDetailRepository : IOrderDetailRepository
                 MenuItemId = reader.GetInt32(2),
                 Quantity = reader.GetInt32(3),
                 Price = reader.GetDecimal(4),
-                IsCombo = reader.GetBooleanCompat(5)
+                IsCombo = reader.GetBooleanCompat(5),
+                ItemName = reader.FieldCount > 6 && !reader.IsDBNull(6) ? reader.GetString(6) : null
             });
         return list;
     }

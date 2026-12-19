@@ -1,5 +1,9 @@
 using System.Globalization;
 using Microsoft.Extensions.Configuration;
+using POS.Application.Abstractions.Persistence;
+using POS.Application.Common;
+using POS.Application.Features.Checkout;
+using POS.Application.Features.Orders;
 using POS.Core.Contracts;
 using POS.Core.Models;
 using POS.Core.Services;
@@ -26,7 +30,7 @@ public static class ApiEndpoints
             status = "ok",
             database = "sqlite",
             path = config["Database:Path"] ?? "data/hienxanh.db"
-        }));
+        })).AllowAnonymous();
 
         api.MapGet("/bootstrap", async (
             IConfiguration config,
@@ -252,12 +256,26 @@ public static class ApiEndpoints
             });
         });
 
-        api.MapPost("/orders/checkout", async (CheckoutRequest request, ICheckoutRepository checkout, ReceiptBuilder receipts, IConfiguration config, CancellationToken ct) =>
+        api.MapPost("/orders/checkout", async (HttpContext http, CheckoutRequest request, LegacyCheckoutRequestAdapter adapter, CheckoutHandler handler, IConfiguration config, CancellationToken ct) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Username)) request.Username = StaffName(config);
-            var result = await checkout.CompleteSaleAsync(request, ct);
-            var receipt = await receipts.BuildAsync(result.OrderId, ct);
-            return Results.Ok(new { result, receipt });
+            var actor = string.IsNullOrWhiteSpace(http.User.Identity?.Name) ? StaffName(config) : http.User.Identity!.Name!;
+            var adapted = adapter.Adapt(request, actor);
+            if (!adapted.IsSuccess)
+            {
+                if (adapted.Error!.Code == "validation") throw new ValidationException(adapted.Error.Message);
+                return Results.BadRequest(new { error = adapted.Error.Message });
+            }
+            var result = await handler.HandleAsync(adapted.Value!, actor, ct);
+            if (!result.IsSuccess)
+            {
+                if (result.Error!.Code == "validation") throw new ValidationException(result.Error.Message);
+                if (result.Error.Code == "idempotency_conflict") return Results.Conflict(new { error = result.Error.Message, code = result.Error.Code });
+                if (result.Error.Code == "out_of_stock") return Results.Conflict(new { error = result.Error.Message, code = result.Error.Code });
+                if (result.Error.Code == "insufficient_payment") return Results.BadRequest(new { error = result.Error.Message, code = result.Error.Code });
+                return Results.BadRequest(new { error = result.Error.Message, code = result.Error.Code });
+            }
+            var exec = result.Value!;
+            return Results.Ok(new { result = exec.Result, receipt = exec.Receipt });
         });
 
         api.MapGet("/orders/{id:int}/receipt", async (int id, ReceiptBuilder receipts, CancellationToken ct) =>
@@ -278,40 +296,26 @@ public static class ApiEndpoints
 
         api.MapPost("/orders/{id:int}/refund", async (
             int id,
+            HttpContext http,
             RefundRequest body,
-            IOrderRepository orders,
-            IRefundRepository refunds,
-            IAuditLogRepository audit,
+            RefundOrderHandler handler,
             IConfiguration config,
             CancellationToken ct) =>
         {
-            var order = await orders.GetByIdAsync(id, ct);
-            if (order is null) return Results.NotFound(new { error = "Không tìm thấy đơn hàng." });
-            if (body.Amount <= 0) return Results.BadRequest(new { error = "Số tiền hoàn phải lớn hơn 0." });
-            var existing = await refunds.GetByOrderIdAsync(id, ct);
-            var refunded = existing.Sum(r => r.Amount);
-            if (refunded + body.Amount > order.TotalPrice + 0.01m)
-                return Results.BadRequest(new { error = "Tổng tiền hoàn vượt quá giá trị đơn hàng." });
-
-            var refund = new Refund
+            var actor = string.IsNullOrWhiteSpace(http.User.Identity?.Name) ? StaffName(config) : http.User.Identity!.Name!;
+            var result = await handler.HandleAsync(new RefundOrderRequest(id, body.Amount, body.Method, body.Reason, actor), ct);
+            if (!result.IsSuccess)
             {
-                OrderId = id,
-                Amount = body.Amount,
-                Method = string.IsNullOrWhiteSpace(body.Method) ? "Cash" : body.Method.Trim(),
-                Reason = string.IsNullOrWhiteSpace(body.Reason) ? null : body.Reason.Trim()
-            };
-            refund.Id = await refunds.AddAsync(refund, ct);
-            await audit.AddAsync(new AuditLogEntry
-            {
-                Username = string.IsNullOrWhiteSpace(body.Username) ? StaffName(config) : body.Username!.Trim(),
-                Action = "Refund",
-                EntityType = "Order",
-                EntityId = id,
-                Details = $"Hoàn {body.Amount:N0} ₫ ({refund.Method}){(refund.Reason is null ? "" : ": " + refund.Reason)}"
-            }, ct);
-            return Results.Ok(refund);
+                var err = result.Error!;
+                return err.Code switch
+                {
+                    "not_found" => Results.NotFound(new { error = err.Message }),
+                    "validation" => Results.BadRequest(new { error = err.Message }),
+                    _ => Results.Conflict(new { error = err.Message, code = err.Code })
+                };
+            }
+            return Results.Ok(result.Value);
         });
-
         // ---- Discounts -----------------------------------------------------
         api.MapPost("/discounts", async (Discount input, IDiscountRepository repo, CancellationToken ct) =>
         {
@@ -431,7 +435,7 @@ public static class ApiEndpoints
             return Results.Ok(await salesReport.GetReportAsync(fromDate, toDate, ct));
         });
         // ---- Notebook modules: ledger, ingredients, daily sales, recipes ----
-        api.MapGet("/finance", async (string? from, string? to, INotebookRepository repo, CancellationToken ct) =>
+        api.MapGet("/finance", async (string? from, string? to, IFinanceRepository repo, CancellationToken ct) =>
         {
             var entries = await repo.GetFinanceAsync(from, to, ct);
             return Results.Ok(new
@@ -447,7 +451,7 @@ public static class ApiEndpoints
             });
         });
 
-        api.MapPost("/finance", async (FinanceEntry input, INotebookRepository repo, CancellationToken ct) =>
+        api.MapPost("/finance", async (FinanceEntry input, IFinanceRepository repo, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.EntryDate)) return Results.BadRequest(new { error = "Ngày không được trống." });
             if (input.Income < 0 || input.Expense < 0) return Results.BadRequest(new { error = "Thu và chi không được âm." });
@@ -457,7 +461,7 @@ public static class ApiEndpoints
             return Results.Created($"/api/finance/{input.Id}", input);
         });
 
-        api.MapPut("/finance/{id:int}", async (int id, FinanceEntry input, INotebookRepository repo, CancellationToken ct) =>
+        api.MapPut("/finance/{id:int}", async (int id, FinanceEntry input, IFinanceRepository repo, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.EntryDate)) return Results.BadRequest(new { error = "Ngày không được trống." });
             if (input.Income < 0 || input.Expense < 0) return Results.BadRequest(new { error = "Thu và chi không được âm." });
@@ -468,15 +472,15 @@ public static class ApiEndpoints
                 : Results.NotFound(new { error = "Không tìm thấy dòng thu/chi." });
         });
 
-        api.MapDelete("/finance/{id:int}", async (int id, INotebookRepository repo, CancellationToken ct) =>
+        api.MapDelete("/finance/{id:int}", async (int id, IFinanceRepository repo, CancellationToken ct) =>
         {
             await repo.DeleteFinanceAsync(id, ct);
             return Results.NoContent();
         });
 
-        api.MapGet("/ingredients/catalog", async (INotebookRepository repo, CancellationToken ct) =>
+        api.MapGet("/ingredients/catalog", async (IIngredientRepository repo, CancellationToken ct) =>
             Results.Ok(await repo.GetIngredientCatalogAsync(ct)));
-        api.MapPut("/ingredients/{id:int}/conversions", async (int id, IngredientConversionsRequest body, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        api.MapPut("/ingredients/{id:int}/conversions", async (int id, IngredientConversionsRequest body, IIngredientRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             var conversions = new List<IngredientConversion>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -504,7 +508,7 @@ public static class ApiEndpoints
             return ok ? Results.Ok(conversions) : Results.NotFound(new { error = "Không tìm thấy nguyên liệu." });
         });
 
-        api.MapGet("/ingredients", async (string? from, string? to, INotebookRepository repo, CancellationToken ct) =>
+        api.MapGet("/ingredients", async (string? from, string? to, IIngredientRepository repo, CancellationToken ct) =>
         {
             var entries = await repo.GetIngredientsAsync(from, to, ct);
             return Results.Ok(new
@@ -522,7 +526,7 @@ public static class ApiEndpoints
             });
         });
 
-        api.MapPost("/ingredients", async (IngredientEntry input, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        api.MapPost("/ingredients", async (IngredientEntry input, IIngredientRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.ItemName)) return Results.BadRequest(new { error = "Tên nguyên liệu không được trống." });
             if (input.Quantity < 0 || input.UnitPrice < 0 || input.TotalPrice < 0) return Results.BadRequest(new { error = "Số lượng và giá không được âm." });
@@ -534,7 +538,7 @@ public static class ApiEndpoints
             return Results.Created($"/api/ingredients/{input.Id}", input);
         });
 
-        api.MapPut("/ingredients/{id:int}", async (int id, IngredientEntry input, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        api.MapPut("/ingredients/{id:int}", async (int id, IngredientEntry input, IIngredientRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.ItemName)) return Results.BadRequest(new { error = "Tên nguyên liệu không được trống." });
             if (input.Quantity < 0 || input.UnitPrice < 0 || input.TotalPrice < 0) return Results.BadRequest(new { error = "Số lượng và giá không được âm." });
@@ -547,14 +551,14 @@ public static class ApiEndpoints
             return Results.Ok(input);
         });
 
-        api.MapDelete("/ingredients/{id:int}", async (int id, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        api.MapDelete("/ingredients/{id:int}", async (int id, IIngredientRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             await repo.DeleteIngredientAsync(id, ct);
             await costService.RefreshMenuCostsAsync(ct);
             return Results.NoContent();
         });
 
-        api.MapGet("/sales-log", async (string? from, string? to, INotebookRepository repo, CancellationToken ct) =>
+        api.MapGet("/sales-log", async (string? from, string? to, ISalesLogRepository repo, CancellationToken ct) =>
         {
             var entries = await repo.GetDailySalesAsync(from, to, ct);
             var counted = entries.Where(e => e.CountsInReport()).ToList();
@@ -575,7 +579,7 @@ public static class ApiEndpoints
             });
         });
 
-        api.MapPost("/sales-log", async (DailySaleEntry input, INotebookRepository repo, CancellationToken ct) =>
+        api.MapPost("/sales-log", async (DailySaleEntry input, ISalesLogRepository repo, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.SaleDate)) return Results.BadRequest(new { error = "Ngày bán không được trống." });
             if (string.IsNullOrWhiteSpace(input.ItemName)) return Results.BadRequest(new { error = "Tên món không được trống." });
@@ -591,7 +595,7 @@ public static class ApiEndpoints
             return Results.Created($"/api/sales-log/{input.Id}", input);
         });
 
-        api.MapPut("/sales-log/{id:int}", async (int id, DailySaleEntry input, INotebookRepository repo, CancellationToken ct) =>
+        api.MapPut("/sales-log/{id:int}", async (int id, DailySaleEntry input, ISalesLogRepository repo, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.SaleDate)) return Results.BadRequest(new { error = "Ngày bán không được trống." });
             if (string.IsNullOrWhiteSpace(input.ItemName)) return Results.BadRequest(new { error = "Tên món không được trống." });
@@ -608,13 +612,13 @@ public static class ApiEndpoints
                 : Results.NotFound(new { error = "Không tìm thấy dòng bán hàng." });
         });
 
-        api.MapDelete("/sales-log/{id:int}", async (int id, INotebookRepository repo, CancellationToken ct) =>
+        api.MapDelete("/sales-log/{id:int}", async (int id, ISalesLogRepository repo, CancellationToken ct) =>
         {
             await repo.DeleteDailySaleAsync(id, ct);
             return Results.NoContent();
         });
 
-        api.MapGet("/recipes", async (INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        api.MapGet("/recipes", async (IRecipeRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             var recipes = await repo.GetRecipesAsync(ct);
             var costResults = await costService.GetRecipeCostsAsync(ct);
@@ -637,7 +641,7 @@ public static class ApiEndpoints
             }
             return Results.Ok(recipes);
         });
-        api.MapPost("/recipes", async (NotebookRecipe input, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        api.MapPost("/recipes", async (NotebookRecipe input, IRecipeRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Title)) return Results.BadRequest(new { error = "Tên công thức không được trống." });
             input.Id = 0;
@@ -646,7 +650,7 @@ public static class ApiEndpoints
             await costService.RefreshMenuCostsAsync(ct);
             return Results.Created($"/api/recipes/{input.Id}", input);
         });
-        api.MapPut("/recipes/{id:int}", async (int id, NotebookRecipe input, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        api.MapPut("/recipes/{id:int}", async (int id, NotebookRecipe input, IRecipeRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Title)) return Results.BadRequest(new { error = "Tên công thức không được trống." });
             input.Id = id;
@@ -656,7 +660,7 @@ public static class ApiEndpoints
             await costService.RefreshMenuCostsAsync(ct);
             return Results.Ok(input);
         });
-        api.MapDelete("/recipes/{id:int}", async (int id, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        api.MapDelete("/recipes/{id:int}", async (int id, IRecipeRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             await repo.DeleteRecipeAsync(id, ct);
             await costService.RefreshMenuCostsAsync(ct);
