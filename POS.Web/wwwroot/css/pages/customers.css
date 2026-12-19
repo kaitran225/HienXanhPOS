@@ -1,0 +1,23 @@
+/* Customer tiers & shift reconciliation */
+.customer-list { display: grid; gap: 10px; }
+.customer-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); transition: border-color .15s, box-shadow .15s; }
+.customer-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.customer-avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 750; font-size: calc(15px * var(--type-scale)); flex: none; }
+.customer-main { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.customer-name { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.customer-name strong { font-size: calc(14px * var(--type-scale)); }
+.customer-meta { font-size: calc(12px * var(--type-scale)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.customer-points { font-size: calc(12px * var(--type-scale)); color: var(--text); }
+.customer-points strong { font-variant-numeric: tabular-nums; }
+.customer-delete { color: var(--error); }
+.customer-delete:hover { background: var(--error-bg); }
+.tier-member { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+.tier-silver { background: #EEF1F4; color: #3E5368; border: 1px solid #DCE3EA; }
+.tier-gold { background: #FBF1DC; color: #8A5A12; border: 1px solid #F0DFC0; }
+[data-theme="dark"] .tier-silver { background: rgba(160, 180, 198, .14); color: #B9CBD9; border-color: rgba(160, 180, 198, .25); }
+[data-theme="dark"] .tier-gold { background: rgba(212, 164, 91, .16); color: #E8C58A; border-color: rgba(212, 164, 91, .28); }
+.shift-stats { margin-top: 2px; font-size: calc(12px * var(--type-scale)); }
+@media (max-width: 560px) {
+  .customer-card { align-items: flex-start; flex-wrap: wrap; }
+  .customer-card .row-actions { width: 100%; justify-content: flex-end; }
+}

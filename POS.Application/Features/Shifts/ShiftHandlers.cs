@@ -23,19 +23,12 @@ public sealed class StartShiftHandler(IShiftSessionRepository repo)
     }
 }
 
-public sealed class EndShiftHandler(IShiftSessionRepository repo, IBusinessClock clock)
+public sealed class EndShiftHandler(IShiftSessionRepository repo)
 {
     public async Task<Result> HandleAsync(int shiftId, decimal closingCash, string actorUsername, string actorRole, CancellationToken ct = default)
     {
         if (closingCash < 0) return Result.Failure(new Error("validation", "Tiền mặt cuối ca không được âm."));
-        var today = clock.BusinessToday().ToDateTime(TimeOnly.MinValue);
-        var shifts = await repo.GetByDateAsync(today, ct).ConfigureAwait(false);
-        var shift = shifts.FirstOrDefault(s => s.Id == shiftId);
-        if (shift is null)
-        {
-            var current = await repo.GetCurrentAsync(actorUsername, ct).ConfigureAwait(false);
-            if (current?.Id == shiftId) shift = current;
-        }
+        var shift = await repo.GetByIdAsync(shiftId, ct).ConfigureAwait(false);
         if (shift is null) return Result.Failure(new Error("not_found", "Không tìm thấy ca làm việc."));
         if (shift.EndAt.HasValue) return Result.Failure(new Error("already_closed", "Ca làm việc đã đóng."));
         if (!string.Equals(shift.Username, actorUsername, StringComparison.OrdinalIgnoreCase) &&
