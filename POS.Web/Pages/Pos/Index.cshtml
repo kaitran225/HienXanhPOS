@@ -4,29 +4,25 @@
     ViewData["Title"] = "Bán hàng";
 }
 <div class="pos-layout">
-  <section>
-    <div class="section-title"><h2>Chọn món</h2></div>
-    <div id="pos-products" class="product-grid">
-      @foreach (var item in System.Text.Json.JsonDocument.Parse(Model.DataJson).RootElement.GetProperty("items").EnumerateArray())
-      {
-        var id = item.GetProperty("id").GetInt32();
-        var name = item.GetProperty("name").GetString();
-        var price = item.GetProperty("sellPrice").GetDecimal();
-        <button type="button" class="product-card" data-action="pos-add" data-id="@id">
-          <strong>@name</strong>
-          <span>@String.Format("{0:N0} ₫", price)</span>
+  <section class="pos-menu">
+    <div class="pos-toolbar">
+      <div class="search-box">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input id="pos-search" class="input" type="search" placeholder="Tìm món theo tên..." autocomplete="off">
+        <button type="button" class="pos-search-close" id="pos-search-close" aria-label="Đóng tìm kiếm">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
         </button>
-      }
+      </div>
     </div>
+    <div class="pos-category-row">
+      <div class="category-chips" id="category-chips"></div>
+    </div>
+    <div class="product-grid" id="product-grid"></div>
   </section>
-  <aside class="card">
-    <div class="section-title"><h2>Giỏ hàng</h2></div>
-    <div id="pos-cart"></div>
-    <div class="form-error" id="pos-error" role="alert"></div>
-    <button type="button" id="pos-pay" class="btn btn-primary btn-block">Thanh toán</button>
-    <pre id="pos-receipt"></pre>
-  </aside>
+  <aside class="cart-panel" id="cart-panel" aria-label="Giỏ hàng"></aside>
 </div>
+<div class="mobile-cart-bar" id="mobile-cart-bar"></div>
+<div id="modal-root" class="modal-root" aria-live="polite"></div>
 <script type="application/json" id="pos-data">@Html.Raw(Model.DataJson)</script>
 @section Scripts {
   <script type="module" src="/js/pages/pos/checkout.js"></script>

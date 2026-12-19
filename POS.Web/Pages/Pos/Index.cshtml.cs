@@ -1,10 +1,17 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Options;
 using POS.Core.Contracts;
+using POS.Web.Options;
 
 namespace POS.Web.Pages.Pos;
 
-public sealed class IndexModel(IMenuItemRepository items, ICategoryRepository categories) : PageModel
+public sealed class IndexModel(
+    IMenuItemRepository items,
+    ICategoryRepository categories,
+    IProductOptionRepository productOptions,
+    IOptions<TaxOptions> taxOptions,
+    IOptions<ReceiptOptions> receiptOptions) : PageModel
 {
     public string DataJson { get; private set; } = "{}";
 
@@ -12,10 +19,30 @@ public sealed class IndexModel(IMenuItemRepository items, ICategoryRepository ca
     {
         var allItems = await items.GetAllAsync(ct);
         var allCategories = await categories.GetAllAsync(ct);
+        var groups = await productOptions.GetOptionGroupsAsync(ct);
+        var links = await productOptions.GetOptionGroupIdsByMenuItemAsync(ct);
         var payload = new
         {
-            items = allItems.Select(i => new { i.Id, i.Name, i.SellPrice, i.CategoryId }),
-            categories = allCategories.Select(c => new { c.Id, c.Name })
+            businessName = receiptOptions.Value.BusinessName,
+            taxRate = taxOptions.Value.Rate,
+            categories = allCategories.Select(c => new { c.Id, c.Name }),
+            items = allItems.Select(i => new
+            {
+                i.Id,
+                i.Name,
+                SellPrice = i.SellPrice,
+                i.Quantity,
+                i.CategoryId,
+                ImageUrl = i.ImagePath,
+                OptionGroupIds = links.TryGetValue(i.Id, out var ids) ? ids : new List<int>()
+            }),
+            optionGroups = groups.Select(g => new
+            {
+                g.Id,
+                g.Name,
+                g.OptionType,
+                values = g.Values.Select(v => new { v.Id, v.Name, ExtraPrice = v.ExtraPrice ?? 0, v.IsDefault })
+            })
         };
         DataJson = JsonSerializer.Serialize(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web))
             .Replace("</", "<\\/", StringComparison.Ordinal);
