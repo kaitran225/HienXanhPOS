@@ -43,7 +43,7 @@
       <h2>Sơ đồ quan hệ dữ liệu (ERD)</h2>
       <span class="hint">@Model.Tables.Count bảng • nhấn vào bảng để chạy SELECT</span>
     </div>
-    <div id="admin-erd" class="erd-wrap"><p class="hint">Đang vẽ sơ đồ...</p></div>
+    <div id="admin-erd" class="erd-wrap">@if (Model.ErdSvg.Length > 0) { @Html.Raw(Model.ErdSvg) } else { <p class="hint">Không đọc được lược đồ dữ liệu.</p> }</div>
   </div>
 </section>
 
