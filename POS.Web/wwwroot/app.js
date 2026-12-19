@@ -78,13 +78,41 @@ const music = {
 };
 
 /* ---------------- API / utils ---------------- */
+let csrfToken = null;
+async function loadCsrfToken(force = false) {
+  if (!force && csrfToken) return csrfToken;
+  try {
+    const res = await fetch('/api/antiforgery/token', { credentials: 'same-origin' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    csrfToken = data?.token || null;
+  } catch { csrfToken = null; }
+  return csrfToken;
+}
 async function api(path, options = {}) {
-  const opts = { ...options, headers: { ...(options.headers || {}) } };
-  if (opts.body !== undefined && typeof opts.body !== 'string') {
-    opts.headers['Content-Type'] = 'application/json';
-    opts.body = JSON.stringify(opts.body);
+  const method = String(options.method || 'GET').toUpperCase();
+  const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+  const buildOpts = async () => {
+    const opts = { ...options, headers: { ...(options.headers || {}) } };
+    if (opts.body !== undefined && typeof opts.body !== 'string') {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(opts.body);
+    }
+    if (mutating) {
+      const token = await loadCsrfToken();
+      if (token) opts.headers['RequestVerificationToken'] = token;
+    }
+    return opts;
+  };
+  let res = await fetch(`/api${path}`, await buildOpts());
+  if (mutating && (res.status === 400 || res.status === 403)) {
+    let body = null;
+    try { body = await res.clone().json(); } catch { /* empty body */ }
+    if (body?.code === 'antiforgery') {
+      csrfToken = null;
+      res = await fetch(`/api${path}`, await buildOpts());
+    }
   }
-  const res = await fetch(`/api${path}`, opts);
   if (res.status === 204) return null;
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }

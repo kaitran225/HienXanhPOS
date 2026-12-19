@@ -19,7 +19,8 @@ public sealed class TestWebAppFactory : WebApplicationFactory<Program>
             {
                 ["Database:Path"] = DbPath,
                 ["Business:TimeZone"] = "Asia/Ho_Chi_Minh",
-                ["Auth:CookieSecurityMode"] = "SameAsRequest"
+                ["Auth:CookieSecurityMode"] = "SameAsRequest",
+                ["Auth:InitialAdminPassword"] = "Test-Password-123!"
             });
         });
     }

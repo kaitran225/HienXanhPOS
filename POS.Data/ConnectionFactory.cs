@@ -16,7 +16,8 @@ public sealed class SqliteConnectionFactory : IDbConnectionFactory
         {
             DataSource = path,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared
+            ForeignKeys = true,
+            DefaultTimeout = 5
         }.ConnectionString;
         DatabaseFilePath = path;
     }

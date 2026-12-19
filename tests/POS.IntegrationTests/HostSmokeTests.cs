@@ -35,10 +35,11 @@ public sealed class HostSmokeTests : IClassFixture<TestWebAppFactory>
     [Fact]
     public async Task Legacy_health_and_unknown_api_keep_shapes()
     {
-        var client = _factory.CreateClient();
-        var health = await client.GetAsync("/api/health");
+        using var anon = _factory.CreateClient();
+        var health = await anon.GetAsync("/api/health");
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
 
+        using var client = await AuthTestHelper.LoginClientAsync(_factory);
         var missing = await client.GetAsync("/api/nope");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         using var json = JsonDocument.Parse(await missing.Content.ReadAsStringAsync());
@@ -48,11 +49,9 @@ public sealed class HostSmokeTests : IClassFixture<TestWebAppFactory>
     [Fact]
     public async Task Validation_exception_maps_to_400_json_with_correlation_id()
     {
-        var client = _factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/orders/checkout")
-        {
-            Content = new StringContent("{\"lines\":[]}", Encoding.UTF8, "application/json")
-        };
+        using var client = await AuthTestHelper.LoginClientAsync(_factory);
+        var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
+        using var request = AuthTestHelper.Json(HttpMethod.Post, "/api/orders/checkout", "{\"lines\":[]}", token);
         request.Headers.Add("X-Correlation-ID", "corr-test-1");
         var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

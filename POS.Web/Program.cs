@@ -6,7 +6,9 @@ using POS.Data.Repositories;
 using POS.Data.Services;
 using POS.Web;
 using POS.Web.Hosting;
+using POS.Web.Infrastructure.Authorization;
 using POS.Web.Infrastructure.Middleware;
+using POS.Web.Infrastructure.Security;
 using POS.Web.Services;
 using Serilog;
 
@@ -21,6 +23,9 @@ builder.Host.UseSerilog((context, _, configuration) => configuration
     .WriteTo.File(Path.Combine(logDir, "pos-.log"), rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14));
 builder.Services.AddPosOptions(builder.Configuration);
 builder.Services.AddPosHealthChecks();
+builder.Services.AddControllers();
+builder.Services.AddRazorPages(options => options.Conventions.AddPosPageAuthorization());
+builder.Services.AddPosAuth(builder.Configuration);
 builder.Services.AddSingleton<IDbConnectionFactory, SqliteConnectionFactory>();
 builder.Services.AddSingleton<ICategoryRepository, CategoryRepository>();
 builder.Services.AddSingleton<IMenuItemRepository, MenuItemRepository>();
@@ -46,8 +51,15 @@ var app = builder.Build();
 
 // Ensure the shared SQLite database exists and is up to date before serving requests.
 var dbPath = SqliteDatabaseEnsurer.EnsureExists(app.Configuration);
-var connectionString = new SqliteConnectionStringBuilder { DataSource = dbPath }.ConnectionString;
+var connectionString = new SqliteConnectionStringBuilder { DataSource = dbPath, ForeignKeys = true, DefaultTimeout = 5 }.ConnectionString;
 DatabaseMigrationRunner.Run(connectionString);
+await using (var pragmaConn = new SqliteConnection(connectionString))
+{
+    await pragmaConn.OpenAsync();
+    await using var pragma = pragmaConn.CreateCommand();
+    pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;";
+    await pragma.ExecuteNonQueryAsync();
+}
 try
 {
     app.Services.GetRequiredService<IRecipeCostService>().RefreshMenuCostsAsync().GetAwaiter().GetResult();
@@ -56,6 +68,7 @@ catch (Exception ex)
 {
     app.Logger.LogWarning(ex, "Recipe cost cache refresh failed; values will be computed on demand.");
 }
+app.Services.GetRequiredService<InitialAdminSeeder>().SeedAsync().GetAwaiter().GetResult();
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -76,7 +89,13 @@ app.UseStaticFiles(new StaticFileOptions
         }
     }
 });
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseMiddleware<AntiforgeryValidationMiddleware>();
 app.MapPosHealthEndpoints();
+app.MapControllers();
+app.MapRazorPages();
 app.MapApiEndpoints();
 app.MapAdminEndpoints();
 app.MapMusicEndpoints();
