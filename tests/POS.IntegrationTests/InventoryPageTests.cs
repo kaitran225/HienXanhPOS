@@ -32,7 +32,7 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
             ["ItemName"] = "Test Ingredient", ["Unit"] = "g", ["Quantity"] = "100", ["UnitPrice"] = "50",
             ["PurchaseDate"] = "2026-12-19", ["__RequestVerificationToken"] = token
         }));
-        Assert.True(save.IsSuccessStatusCode, $"save {(int)save.StatusCode}");
+        Assert.True(save.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"save {(int)save.StatusCode}");
 
         var after = await client.GetAsync("/inventory");
         Assert.Contains("Test Ingredient", System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync()));
