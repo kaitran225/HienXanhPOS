@@ -24,7 +24,7 @@
     <button type="submit" class="btn btn-secondary btn-sm">Xem</button>
   </form>
 </div>
-<div class="kpi-grid">
+<div class="kpi-grid kpi-strip">
   <div class="kpi"><div class="kpi-label">Doanh thu • @Model.View.From → @Model.View.To</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", s.TotalRevenue)</div><div class="kpi-sub">POS @String.Format(vn, "{0:N0} ₫", s.PosRevenue) · Sổ bán hàng thủ công @String.Format(vn, "{0:N0} ₫", s.SalesLogRevenue)</div></div>
   <div class="kpi"><div class="kpi-label">Số đơn</div><div class="kpi-value">@s.OrderCount</div><div class="kpi-sub">Sổ bán hàng thủ công: @s.SalesLogCount dòng</div></div>
   <div class="kpi"><div class="kpi-label">Giá trị trung bình</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", s.AverageTicket)</div><div class="kpi-sub">@(s.AverageBasis == "order" ? "Theo đơn POS" : s.AverageBasis == "saleslog" ? "Theo dòng sổ thủ công" : "Chưa có dữ liệu")</div></div>

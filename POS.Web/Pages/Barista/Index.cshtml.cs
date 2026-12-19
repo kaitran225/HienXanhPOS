@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Abstractions;
 using POS.Application.Features.Orders;
 
 namespace POS.Web.Pages.Barista;
@@ -7,9 +8,10 @@ namespace POS.Web.Pages.Barista;
 public sealed class IndexModel(
     GetOrdersHandler ordersHandler,
     GetOrderDetailHandler detailHandler,
-    UpdateKitchenStatusHandler statusHandler) : PageModel
+    UpdateKitchenStatusHandler statusHandler,
+    IBusinessClock clock) : PageModel
 {
-    public sealed record KitchenOrder(OrderSummaryDto Summary, IReadOnlyList<OrderLineDto> Lines);
+    public sealed record KitchenOrder(OrderSummaryDto Summary, IReadOnlyList<OrderLineDto> Lines, int ElapsedSeconds);
 
     public IReadOnlyList<KitchenOrder> Pending { get; private set; } = Array.Empty<KitchenOrder>();
     public IReadOnlyList<KitchenOrder> Sent { get; private set; } = Array.Empty<KitchenOrder>();
@@ -29,7 +31,8 @@ public sealed class IndexModel(
                 continue;
             }
             var detail = await detailHandler.HandleAsync(order.Id, ct).ConfigureAwait(false);
-            var entry = new KitchenOrder(order, detail.Value?.Lines ?? Array.Empty<OrderLineDto>());
+            var elapsed = (int)Math.Max(0, (clock.UtcNow - order.CreatedAt).TotalSeconds);
+            var entry = new KitchenOrder(order, detail.Value?.Lines ?? Array.Empty<OrderLineDto>(), elapsed);
             if (string.Equals(order.KitchenStatus, "sent", StringComparison.OrdinalIgnoreCase)) sent.Add(entry);
             else pending.Add(entry);
         }

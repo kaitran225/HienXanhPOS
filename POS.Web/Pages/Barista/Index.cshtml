@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Pha chế";
     var totalOpen = Model.Pending.Count + Model.Sent.Count;
+    string FmtElapsed(int sec) => sec >= 3600 ? $"{sec / 3600}h {(sec % 3600) / 60}m" : $"{sec / 60}:{sec % 60:00}";
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 <div class="module-head card">
@@ -25,27 +26,29 @@
     <div class="section-title"><h2>Chờ pha chế (@Model.Pending.Count)</h2></div>
     @if (Model.Pending.Count == 0)
     {
-      <p class="hint card barista-empty">Không có đơn chờ pha chế.</p>
+      <div class="ticket-empty"><span class="ticket-empty-icon">✓</span><strong>Sạch hàng chờ</strong><p class="hint">Đơn mới từ Bán hàng sẽ xuất hiện tại đây.</p></div>
     }
     @foreach (var item in Model.Pending)
     {
       var o = item.Summary;
-      <article class="ticket-card pending">
+      <article class="ticket-card pending" data-elapsed="@item.ElapsedSeconds">
         <header class="ticket-head">
           <div><strong>Đơn #@o.Id</strong> <span class="badge badge-warning">Chờ pha chế</span></div>
-          <span class="ticket-time">@o.CreatedAt.ToString("HH:mm")</span>
+          <span class="ticket-time" title="@o.CreatedAt.ToString("HH:mm")"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg><span class="ticket-timer">@FmtElapsed(item.ElapsedSeconds)</span></span>
         </header>
         <div class="ticket-meta">@o.ServiceType@(o.TableName is null ? "" : $" • {o.TableName}") • @o.PaymentMethod</div>
         <ul class="ticket-lines">
           @foreach (var line in item.Lines)
           {
-            <li>
-              <span><strong>@line.Quantity×</strong> @line.ItemName</span>
+            <li class="ticket-line" role="checkbox" aria-checked="false" tabindex="0">
+              <span class="ticket-check" aria-hidden="true">✓</span>
+              <span class="ticket-line-body"><span><strong>@line.Quantity×</strong> @line.ItemName</span>
               @if (line.Options.Count > 0)
               {
                 <small>@string.Join(", ", line.Options.Select(x => $"{x.Label}: {x.Value}"))</small>
               }
               @if (!string.IsNullOrWhiteSpace(line.Note)) { <small class="ticket-note">Ghi chú: @line.Note</small> }
+              </span>
             </li>
           }
         </ul>
@@ -61,27 +64,29 @@
     <div class="section-title"><h2>Đang pha chế (@Model.Sent.Count)</h2></div>
     @if (Model.Sent.Count == 0)
     {
-      <p class="hint card barista-empty">Không có đơn đang pha chế.</p>
+      <div class="ticket-empty"><span class="ticket-empty-icon">✓</span><strong>Không có đơn đang pha</strong><p class="hint">Bắt đầu pha chế để đưa đơn sang cột này.</p></div>
     }
     @foreach (var item in Model.Sent)
     {
       var o = item.Summary;
-      <article class="ticket-card preparing">
+      <article class="ticket-card preparing" data-elapsed="@item.ElapsedSeconds">
         <header class="ticket-head">
           <div><strong>Đơn #@o.Id</strong> <span class="badge badge-info">Đang pha chế</span></div>
-          <span class="ticket-time">@o.CreatedAt.ToString("HH:mm")</span>
+          <span class="ticket-time" title="@o.CreatedAt.ToString("HH:mm")"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg><span class="ticket-timer">@FmtElapsed(item.ElapsedSeconds)</span></span>
         </header>
         <div class="ticket-meta">@o.ServiceType@(o.TableName is null ? "" : $" • {o.TableName}") • @o.PaymentMethod</div>
         <ul class="ticket-lines">
           @foreach (var line in item.Lines)
           {
-            <li>
-              <span><strong>@line.Quantity×</strong> @line.ItemName</span>
+            <li class="ticket-line" role="checkbox" aria-checked="false" tabindex="0">
+              <span class="ticket-check" aria-hidden="true">✓</span>
+              <span class="ticket-line-body"><span><strong>@line.Quantity×</strong> @line.ItemName</span>
               @if (line.Options.Count > 0)
               {
                 <small>@string.Join(", ", line.Options.Select(x => $"{x.Label}: {x.Value}"))</small>
               }
               @if (!string.IsNullOrWhiteSpace(line.Note)) { <small class="ticket-note">Ghi chú: @line.Note</small> }
+              </span>
             </li>
           }
         </ul>
@@ -97,4 +102,7 @@
 @if (totalOpen == 0)
 {
   <p class="hint barista-all-clear">Tất cả đơn đã được xử lý.</p>
+}
+@section Scripts {
+  <script type="module" src="/js/pages/barista/queue.js" asp-append-version="true"></script>
 }
