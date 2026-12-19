@@ -27,7 +27,10 @@
 /* Ingredient monitor & history */
 .ingredient-cards { display: grid; gap: 10px; }
 .ingredient-monitor-row:hover { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); box-shadow: var(--shadow); }
-.ingredient-conv-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+.ingredient-title-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ingredient-title-actions .btn { display: inline-flex; align-items: center; gap: 5px; }
+.ingredient-sku { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; letter-spacing: .03em; }
+.ingredient-brand { font-size: calc(11.5px * var(--type-scale)); font-weight: 650; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; background: var(--surface); }
 .ingredient-recipes { font-size: calc(12.5px * var(--type-scale)); }
 .ingredient-recipes summary { cursor: pointer; color: var(--accent); font-weight: 650; }
 .ingredient-recipe-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -44,7 +47,7 @@
 .modal-card .conversion-row .icon-btn { width: 34px; height: 34px; color: var(--error); }
 .modal-card .modal-actions { margin-top: 14px; }
 @media (max-width: 620px) {
-  .ingredient-title .ingredient-conv-btn { margin-left: 0; }
+  .ingredient-title-actions { margin-left: 0; }
   .ingredient-row { flex-wrap: wrap; }
   .modal-card .conversion-row { grid-template-columns: minmax(0, 1fr) 12px 74px minmax(0, 1fr) 34px; }
 }

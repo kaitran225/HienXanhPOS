@@ -28,6 +28,7 @@ public sealed record SaveIngredientRequest(
     string? Supplier = null);
 
 public sealed record ConversionInput(string? FromUnit, string? ToUnit, decimal Factor);
+public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand);
 
 public sealed class GetInventoryHandler(IIngredientRepository repo)
 {
@@ -91,6 +92,30 @@ public sealed class DeleteIngredientHandler(IIngredientRepository repo, IRecipeC
     }
 }
 
+public sealed class SaveIngredientInfoHandler(IIngredientRepository repo)
+{
+    public async Task<Result> HandleAsync(SaveIngredientInfoRequest request, CancellationToken ct = default)
+    {
+        if (request.Id <= 0) return Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
+        if (string.IsNullOrWhiteSpace(request.Name))
+            return Result.Failure(new Error("validation", "Tên nguyên liệu không được trống."));
+        var name = request.Name.Trim();
+        var unit = (request.Unit ?? string.Empty).Trim();
+        var sku = string.IsNullOrWhiteSpace(request.Sku) ? null : request.Sku.Trim().ToUpperInvariant();
+        if (sku is { Length: > 60 }) return Result.Failure(new Error("validation", "SKU quá dài (tối đa 60 ký tự)."));
+        var brand = string.IsNullOrWhiteSpace(request.Brand) ? null : request.Brand.Trim();
+        if (brand is { Length: > 120 }) return Result.Failure(new Error("validation", "Thương hiệu quá dài (tối đa 120 ký tự)."));
+        try
+        {
+            var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, ct).ConfigureAwait(false);
+            return ok ? Result.Success() : Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
+        }
+        catch (Exception ex) when (ex.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
+        {
+            return Result.Failure(new Error("conflict", "Tên hoặc SKU đã được dùng cho nguyên liệu khác."));
+        }
+    }
+}
 public sealed class SaveConversionsHandler(IIngredientRepository repo, IRecipeCostService costService)
 {
     public async Task<Result> HandleAsync(int ingredientId, IReadOnlyList<ConversionInput>? inputs, CancellationToken ct = default)
