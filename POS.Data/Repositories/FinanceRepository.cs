@@ -1,0 +1,77 @@
+using POS.Application.Abstractions.Persistence;
+using POS.Core.Contracts;
+using POS.Core.Models;
+
+namespace POS.Data.Repositories;
+
+public sealed class FinanceRepository(IDbConnectionFactory factory) : IFinanceRepository
+{
+public async Task<IReadOnlyList<FinanceEntry>> GetFinanceAsync(string? from, string? to, CancellationToken cancellationToken = default)
+{
+    var list = new List<FinanceEntry>();
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    var sql = "SELECT id, entry_date, COALESCE(description, ''), COALESCE(income, 0), COALESCE(expense, 0), note, created_at FROM finance_entries WHERE 1=1";
+    if (!string.IsNullOrWhiteSpace(from)) sql += " AND entry_date >= @From";
+    if (!string.IsNullOrWhiteSpace(to)) sql += " AND entry_date <= @To";
+    sql += " ORDER BY entry_date, id";
+    await using var cmd = conn.CreateTextCommand(sql);
+    if (!string.IsNullOrWhiteSpace(from)) cmd.Parameters.AddWithValue("@From", from.Trim());
+    if (!string.IsNullOrWhiteSpace(to)) cmd.Parameters.AddWithValue("@To", to.Trim());
+    await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+    {
+        list.Add(new FinanceEntry
+        {
+            Id = reader.GetInt32(0),
+            EntryDate = reader.GetString(1),
+            Description = reader.GetString(2),
+            Income = reader.GetDecimal(3),
+            Expense = reader.GetDecimal(4),
+            Note = reader.IsDBNull(5) ? null : reader.GetString(5),
+            CreatedAt = reader.ReadDateTime(6)
+        });
+    }
+    return list;
+}
+
+public async Task<FinanceEntry> AddFinanceAsync(FinanceEntry entry, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var cmd = conn.CreateTextCommand(
+        "INSERT INTO finance_entries (entry_date, description, income, expense, note) VALUES (@Date, @Description, @Income, @Expense, @Note) RETURNING id");
+    cmd.Parameters.AddWithValue("@Date", entry.EntryDate);
+    cmd.Parameters.AddWithValue("@Description", entry.Description ?? "");
+    cmd.Parameters.AddWithValue("@Income", entry.Income);
+    cmd.Parameters.AddWithValue("@Expense", entry.Expense);
+    cmd.Parameters.AddWithValue("@Note", (object?)entry.Note ?? DBNull.Value);
+    entry.Id = Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
+    entry.CreatedAt = DateTime.Now;
+    return entry;
+}
+
+public async Task<bool> UpdateFinanceAsync(FinanceEntry entry, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var cmd = conn.CreateTextCommand(
+        "UPDATE finance_entries SET entry_date = @Date, description = @Description, income = @Income, expense = @Expense, note = @Note WHERE id = @Id");
+    cmd.Parameters.AddWithValue("@Date", entry.EntryDate);
+    cmd.Parameters.AddWithValue("@Description", entry.Description ?? "");
+    cmd.Parameters.AddWithValue("@Income", entry.Income);
+    cmd.Parameters.AddWithValue("@Expense", entry.Expense);
+    cmd.Parameters.AddWithValue("@Note", (object?)entry.Note ?? DBNull.Value);
+    cmd.Parameters.AddWithValue("@Id", entry.Id);
+    return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) > 0;
+}
+
+public async Task DeleteFinanceAsync(int id, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var cmd = conn.CreateTextCommand("DELETE FROM finance_entries WHERE id = @Id");
+    cmd.Parameters.AddWithValue("@Id", id);
+    await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+}
+}

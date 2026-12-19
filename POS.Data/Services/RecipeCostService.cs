@@ -1,3 +1,4 @@
+using POS.Application.Abstractions.Persistence;
 using POS.Core.Contracts;
 using POS.Core.Models;
 using POS.Core.Services;
@@ -6,20 +7,22 @@ namespace POS.Data.Services;
 
 public sealed class RecipeCostService : IRecipeCostService
 {
-    private readonly INotebookRepository _notebook;
+    private readonly IRecipeRepository _recipes;
+    private readonly IIngredientRepository _ingredients;
     private readonly IDbConnectionFactory _factory;
 
-    public RecipeCostService(INotebookRepository notebook, IDbConnectionFactory factory)
+    public RecipeCostService(IRecipeRepository recipes, IIngredientRepository ingredients, IDbConnectionFactory factory)
     {
-        _notebook = notebook;
+        _recipes = recipes;
+        _ingredients = ingredients;
         _factory = factory;
     }
 
     public async Task<IReadOnlyList<RecipeCostResult>> GetRecipeCostsAsync(CancellationToken cancellationToken = default)
     {
-        var recipes = await _notebook.GetRecipesAsync(cancellationToken).ConfigureAwait(false);
-        var catalog = await _notebook.GetIngredientCatalogAsync(cancellationToken).ConfigureAwait(false);
-        var unitConversions = await _notebook.GetUnitConversionsAsync(cancellationToken).ConfigureAwait(false);
+        var recipes = await _recipes.GetRecipesAsync(cancellationToken).ConfigureAwait(false);
+        var catalog = await _ingredients.GetIngredientCatalogAsync(cancellationToken).ConfigureAwait(false);
+        var unitConversions = await _ingredients.GetUnitConversionsAsync(cancellationToken).ConfigureAwait(false);
         var byId = catalog.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
         var byName = catalog
             .GroupBy(c => c.Name.Trim(), StringComparer.OrdinalIgnoreCase)

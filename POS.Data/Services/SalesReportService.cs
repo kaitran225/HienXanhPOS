@@ -1,3 +1,4 @@
+using POS.Application.Abstractions.Persistence;
 using POS.Core.Contracts;
 using POS.Core.Models;
 
@@ -11,12 +12,14 @@ namespace POS.Data.Services;
 public sealed class SalesReportService : ISalesReportService
 {
     private readonly IAnalyticsRepository _analytics;
-    private readonly INotebookRepository _notebook;
+    private readonly ISalesLogRepository _salesLog;
+    private readonly IFinanceRepository _finance;
 
-    public SalesReportService(IAnalyticsRepository analytics, INotebookRepository notebook)
+    public SalesReportService(IAnalyticsRepository analytics, ISalesLogRepository salesLog, IFinanceRepository finance)
     {
         _analytics = analytics;
-        _notebook = notebook;
+        _salesLog = salesLog;
+        _finance = finance;
     }
 
     public async Task<SalesReportResult> GetReportAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
@@ -28,8 +31,8 @@ public sealed class SalesReportService : ISalesReportService
         var summary = await _analytics.GetSalesSummaryAsync(fromUtc, toUtc, cancellationToken).ConfigureAwait(false);
         var topPos = await _analytics.GetTopSellingAsync(fromUtc, toUtc, 50, cancellationToken).ConfigureAwait(false);
         var hourly = await _analytics.GetSalesByHourAsync(fromDate.Date, toDate.Date, cancellationToken).ConfigureAwait(false);
-        var salesLog = await _notebook.GetDailySalesAsync(fromStr, toStr, cancellationToken).ConfigureAwait(false);
-        var finance = await _notebook.GetFinanceAsync(fromStr, toStr, cancellationToken).ConfigureAwait(false);
+        var salesLog = await _salesLog.GetDailySalesAsync(fromStr, toStr, cancellationToken).ConfigureAwait(false);
+        var finance = await _finance.GetFinanceAsync(fromStr, toStr, cancellationToken).ConfigureAwait(false);
 
         var countedSalesLog = salesLog.Where(e => e.CountsInReport()).ToList();
         var salesLogExcludedCount = salesLog.Count - countedSalesLog.Count;

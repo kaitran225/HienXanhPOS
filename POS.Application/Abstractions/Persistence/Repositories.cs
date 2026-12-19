@@ -1,0 +1,38 @@
+using POS.Core.Models;
+
+namespace POS.Application.Abstractions.Persistence;
+
+public interface IFinanceRepository
+{
+    Task<IReadOnlyList<FinanceEntry>> GetFinanceAsync(string? from, string? to, CancellationToken cancellationToken = default);
+    Task<FinanceEntry> AddFinanceAsync(FinanceEntry entry, CancellationToken cancellationToken = default);
+    Task<bool> UpdateFinanceAsync(FinanceEntry entry, CancellationToken cancellationToken = default);
+    Task DeleteFinanceAsync(int id, CancellationToken cancellationToken = default);
+}
+
+public interface ISalesLogRepository
+{
+    Task<IReadOnlyList<DailySaleEntry>> GetDailySalesAsync(string? from, string? to, CancellationToken cancellationToken = default);
+    Task<DailySaleEntry> AddDailySaleAsync(DailySaleEntry entry, CancellationToken cancellationToken = default);
+    Task<bool> UpdateDailySaleAsync(DailySaleEntry entry, CancellationToken cancellationToken = default);
+    Task DeleteDailySaleAsync(int id, CancellationToken cancellationToken = default);
+}
+
+public interface IIngredientRepository
+{
+    Task<IReadOnlyList<IngredientEntry>> GetIngredientsAsync(string? from, string? to, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UnitConversion>> GetUnitConversionsAsync(CancellationToken cancellationToken = default);
+    Task<IngredientEntry> AddIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default);
+    Task<bool> UpdateIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default);
+    Task DeleteIngredientAsync(int id, CancellationToken cancellationToken = default);
+    Task<bool> ReplaceIngredientConversionsAsync(int ingredientId, IReadOnlyList<IngredientConversion> conversions, CancellationToken cancellationToken = default);
+}
+
+public interface IRecipeRepository
+{
+    Task<IReadOnlyList<NotebookRecipe>> GetRecipesAsync(CancellationToken cancellationToken = default);
+    Task<NotebookRecipe> AddRecipeAsync(NotebookRecipe recipe, CancellationToken cancellationToken = default);
+    Task<bool> UpdateRecipeAsync(NotebookRecipe recipe, CancellationToken cancellationToken = default);
+    Task DeleteRecipeAsync(int id, CancellationToken cancellationToken = default);
+}

@@ -30,3 +30,4 @@
 # Local configuration
 POS.Web/appsettings.Local.json
 /Debug/
+backups/
