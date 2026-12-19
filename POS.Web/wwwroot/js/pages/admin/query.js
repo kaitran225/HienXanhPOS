@@ -9,6 +9,9 @@ const templateSelect = document.querySelector('#admin-template');
 const clearBtn = document.querySelector('#admin-clear');
 const erdRoot = document.querySelector('#admin-erd');
 const schemaEl = document.querySelector('#admin-schema-data');
+const queryPanel = document.querySelector('#admin-query-panel');
+let schema = [];
+try { schema = JSON.parse(schemaEl?.textContent || '[]'); } catch { schema = []; }
 
 const templates = [
   { id: 'menu', label: 'Thực đơn & giá', sql: 'SELECT id, name, sell_price, quantity\nFROM menu_items\nORDER BY id\nLIMIT 50' },
@@ -29,11 +32,25 @@ function escapeHtml(value) {
 
 function populateTemplates() {
   if (!templateSelect) return;
+  const tplGroup = document.createElement('optgroup');
+  tplGroup.label = 'Mẫu truy vấn';
   for (const tpl of templates) {
     const option = document.createElement('option');
     option.value = tpl.id;
     option.textContent = tpl.label;
-    templateSelect.appendChild(option);
+    tplGroup.appendChild(option);
+  }
+  templateSelect.appendChild(tplGroup);
+  if (schema.length) {
+    const tableGroup = document.createElement('optgroup');
+    tableGroup.label = 'Bảng dữ liệu';
+    for (const t of schema) {
+      const option = document.createElement('option');
+      option.value = 'tbl:' + t.name;
+      option.textContent = `${t.name} (${(t.columns || []).length} cột)`;
+      tableGroup.appendChild(option);
+    }
+    templateSelect.appendChild(tableGroup);
   }
 }
 
@@ -75,8 +92,6 @@ const NODE_W = 180, HEAD_H = 26, ROW_H = 15, PAD_B = 8, COL_GAP = 96, ROW_GAP = 
 
 function renderErd() {
   if (!erdRoot) return;
-  let schema = [];
-  try { schema = JSON.parse(schemaEl?.textContent || '[]'); } catch { schema = []; }
   if (!Array.isArray(schema) || schema.length === 0) {
     erdRoot.innerHTML = '<p class="hint">Không đọc được lược đồ dữ liệu.</p>';
     return;
@@ -181,9 +196,15 @@ clearBtn?.addEventListener('click', () => {
 });
 
 templateSelect?.addEventListener('change', () => {
-  const tpl = templates.find((t) => t.id === templateSelect.value);
-  if (!tpl) return;
-  if (sqlInput) sqlInput.value = tpl.sql;
+  const value = templateSelect.value;
+  if (value.startsWith('tbl:')) {
+    const name = value.slice(4);
+    if (sqlInput) sqlInput.value = `SELECT *\nFROM "${name.replace(/"/g, '""')}"\nLIMIT 100`;
+  } else {
+    const tpl = templates.find((t) => t.id === value);
+    if (!tpl) return;
+    if (sqlInput) sqlInput.value = tpl.sql;
+  }
   runQuery();
 });
 
@@ -199,12 +220,23 @@ document.addEventListener('click', (event) => {
   if (!el) return;
   const name = el.getAttribute('data-query-table');
   if (!name) return;
-  if (sqlInput) sqlInput.value = `SELECT *\nFROM "${name.replace(/"/g, '""')}"\nLIMIT 100`;
+  const sql = `SELECT *\nFROM "${name.replace(/"/g, '""')}"\nLIMIT 100`;
+  if (queryPanel && queryPanel.hidden) {
+    try { sessionStorage.setItem('hx-admin-sql', sql); } catch { /* ignore */ }
+    location.href = '/admin?tab=query';
+    return;
+  }
+  if (sqlInput) sqlInput.value = sql;
   if (templateSelect) templateSelect.value = '';
   runQuery();
 });
 
 populateTemplates();
 renderErd();
-if (sqlInput && !sqlInput.value.trim()) sqlInput.value = templates[0].sql;
-runQuery();
+let pendingSql = '';
+try { pendingSql = sessionStorage.getItem('hx-admin-sql') || ''; sessionStorage.removeItem('hx-admin-sql'); } catch { /* ignore */ }
+if (sqlInput) {
+  if (pendingSql) sqlInput.value = pendingSql;
+  else if (!sqlInput.value.trim()) sqlInput.value = templates[0].sql;
+}
+if (!queryPanel || !queryPanel.hidden) runQuery();
