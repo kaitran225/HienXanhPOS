@@ -41,7 +41,7 @@ public sealed class MusicOptions
 {
     public string ToolsPath { get; set; } = "Tools";
     public string OutputPath { get; set; } = "wwwroot/music";
-    public int MaxFileSizeMb { get; set; } = 25;
-    public int TimeoutSeconds { get; set; } = 90;
+    public int MaxFileSizeMb { get; set; } = 0;
+    public int TimeoutSeconds { get; set; } = 0;
     public int MaxOutputBytes { get; set; } = 65536;
 }
