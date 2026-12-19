@@ -195,7 +195,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
 .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow-sm); }
 .kpi .kpi-label { color: var(--muted); font-size: calc(12.5px * var(--type-scale)); font-weight: 600; }
-.kpi .kpi-value { font-size: calc(25px * var(--type-scale)); font-weight: 750; margin-top: 5px; letter-spacing: -.02em; }
+.kpi .kpi-value { font-size: calc(25px * var(--type-scale)); font-weight: 750; margin-top: 5px; letter-spacing: -.02em; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .kpi .kpi-sub { color: var(--muted); font-size: calc(12px * var(--type-scale)); margin-top: 3px; }
 .chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -227,3 +227,19 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .search-box .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 19px; height: 19px; }
 .search-box .input {
   padding-left: 44px; min-height: 48px; border-radius: 999px;
+
+/* Motion & micro-interactions (ported from reference) */
+@keyframes viewEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes modalEnter { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes backdropEnter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes toastEnter { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.page-panel:not([hidden]), .bento-hero, .bento-grid, .module-head { animation: viewEnter 240ms cubic-bezier(.22, 1, .36, 1) both; }
+.modal-root.open .modal-card { animation: modalEnter 220ms cubic-bezier(.22, 1, .36, 1) both; }
+.modal-root.open .backdrop { animation: backdropEnter 160ms ease-out both; }
+.toast { animation: toastEnter 200ms cubic-bezier(.22, 1, .36, 1) both; }
+.btn, .icon-btn, .pill-btn { transition: background .15s, border-color .15s, color .15s, transform .1s, box-shadow .15s; }
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .page-panel, .bento-hero, .bento-grid, .module-head, .modal-card, .backdrop, .toast, .bento-tile, .btn, .icon-btn { animation: none !important; transition: none !important; }
+  .bento-tile:hover, .bento-tile:active { transform: none; }
+}

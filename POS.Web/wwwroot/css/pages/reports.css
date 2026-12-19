@@ -23,3 +23,21 @@
 .recipe-ing-qty { display: grid; gap: 2px; color: var(--muted); font-size: calc(11.5px * var(--type-scale)); text-align: right; font-variant-numeric: tabular-nums; }
 .recipe-ing-cost { font-size: calc(11px * var(--type-scale)); }
 .recipe-ing-cost.is-priced { color: var(--text); font-weight: 650; }
+
+/* Hairline KPI strip & clean report charts */
+.kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 4px 0; }
+.kpi-strip .kpi { background: transparent; border: 0; border-right: 1px solid var(--border); border-radius: 0; box-shadow: none; padding: 12px 16px; }
+.kpi-strip .kpi:last-child { border-right: 0; }
+.kpi-strip .kpi-value { font-family: var(--font-mono); font-size: calc(21px * var(--type-scale)); }
+.chart-bars { background-image: linear-gradient(to top, var(--border) 1px, transparent 1px); background-size: 100% 25%; border-radius: 10px; }
+.toolbar-row .segmented { border-radius: 12px; padding: 4px; background: var(--surface-3); border: 0; box-shadow: none; }
+.segmented .segmented-item { flex: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 999px; color: var(--muted); font-weight: 650; font-size: calc(13px * var(--type-scale)); text-decoration: none; transition: background .15s, color .15s, box-shadow .15s; }
+.segmented .segmented-item:hover { color: var(--text); }
+.segmented .segmented-item.active { background: var(--primary); color: var(--on-primary); }
+.toolbar-row .segmented .segmented-item { border-radius: 9px; min-height: 34px; padding: 0 10px; }
+.toolbar-row .segmented .segmented-item.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20, 23, 21, .09); border: 0; font-weight: 700; }
+@media (max-width: 760px) {
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-strip .kpi:nth-child(2) { border-right: 0; }
+  .kpi-strip .kpi:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+}

@@ -2,12 +2,14 @@
 @model POS.Web.Pages.IndexModel
 @{
     ViewData["Title"] = "Bảng điều khiển";
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
     string Icon(string name, string cls = "icon") => $"<svg class=\"{cls}\" aria-hidden=\"true\"><use href=\"#i-{name}\"></use></svg>";
+    var maxHour = Math.Max(1m, Model.Hourly.DefaultIfEmpty(0m).Max());
     var modules = new[]
     {
         (Href: "/menu", Title: "Thực đơn", Icon: "menu", Tint: "tint-amber", Meta: $"{Model.MenuCount} món"),
-        (Href: "/orders", Title: "Đơn hàng", Icon: "orders", Tint: "tint-blue", Meta: $"{Model.TodayOrders} đơn hôm nay"),
-        (Href: "/barista", Title: "Pha chế", Icon: "cup", Tint: "tint-rose", Meta: "Hàng chờ bếp"),
+        (Href: "/orders", Title: "Đơn hàng", Icon: "orders", Tint: "tint-blue", Meta: $"{Model.TodayOrders} đơn {(Model.Range == "week" ? "7 ngày" : "hôm nay")}"),
+        (Href: "/barista", Title: "Pha chế", Icon: "cup", Tint: "tint-rose", Meta: Model.PreparingCount > 0 ? $"{Model.PreparingCount} phiếu chờ pha" : "Hàng chờ trống"),
         (Href: "/inventory", Title: "Nguyên liệu", Icon: "leaf", Tint: "tint-green", Meta: $"{Model.IngredientCount} nguyên liệu"),
         (Href: "/recipes", Title: "Công thức", Icon: "book", Tint: "tint-amber", Meta: "Định lượng & giá vốn"),
         (Href: "/finance", Title: "Thu chi", Icon: "wallet", Tint: "tint-blue", Meta: "Sổ thu/chi"),
@@ -22,9 +24,12 @@
 }
 <section class="bento-hero">
   <div>
-    <div class="music-kicker">Bảng điều khiển</div>
-    <h1>Hiên Xanh hôm nay</h1>
-    <p class="hint">@Model.TodayLabel</p>
+    <div class="music-kicker">Bảng điều khiển • @Model.TodayLabel</div>
+    <h1>Hiên Xanh @(Model.Range == "week" ? "tuần này" : "hôm nay")</h1>
+  </div>
+  <div class="range-switch" role="group" aria-label="Khoảng thời gian">
+    <a class="@(Model.Range == "today" ? "active" : "")" href="/">Hôm nay</a>
+    <a class="@(Model.Range == "week" ? "active" : "")" href="/?range=week">7 ngày</a>
   </div>
 </section>
 
@@ -39,10 +44,40 @@
   </a>
 
   <a class="bento-tile bento-money bento-span-2" href="/reports">
-    <span class="bento-kicker">Doanh thu hôm nay</span>
-    <strong class="bento-big">@String.Format("{0:N0} ₫", Model.TodayRevenue)</strong>
-    <span class="bento-meta">@Model.TodayOrders đơn@(Model.TopItem is null ? "" : $" • {Model.TopItem.Name}")</span>
+    <span class="bento-kicker">Doanh thu @Model.RangeLabel.ToLowerInvariant()</span>
+    <strong class="bento-big">@String.Format(vn, "{0:N0} ₫", Model.TodayRevenue)</strong>
+    <div class="bento-spark" aria-hidden="true">
+      @foreach (var value in Model.Hourly)
+      {
+        <span style="height:@(Math.Max(6, (int)Math.Round(value / maxHour * 100)))%"></span>
+      }
+    </div>
+    <span class="bento-meta">@Model.TodayOrders đơn@(Model.TopItem is null ? "" : $" • Bán chạy: {Model.TopItem.Name}")</span>
   </a>
+
+  <section class="bento-recent bento-span-2" aria-label="Đơn gần đây">
+    <div class="bento-recent-head"><h3>Đơn gần đây</h3><a href="/orders">Xem tất cả</a></div>
+    @if (Model.RecentOrders.Count == 0)
+    {
+      <p class="hint">Chưa có đơn hàng nào.</p>
+    }
+    else
+    {
+      <div class="bento-order-list">
+        @foreach (var o in Model.RecentOrders)
+        {
+          var statusLabel = o.KitchenStatus == "done" ? "Hoàn tất" : o.KitchenStatus == "sent" ? "Đang pha" : "Chờ pha";
+          var statusClass = o.KitchenStatus == "done" ? "badge-success" : o.KitchenStatus == "sent" ? "badge-info" : "badge-warning";
+          <a class="bento-order-row" href="/orders/@o.Id">
+            <span class="bento-order-id">#@o.Id</span>
+            <span class="bento-order-meta">@o.CreatedAt.ToString("HH:mm") • @o.ServiceType</span>
+            <span class="badge @statusClass">@statusLabel</span>
+            <strong>@String.Format(vn, "{0:N0} ₫", o.TotalPrice)</strong>
+          </a>
+        }
+      </div>
+    }
+  </section>
 
   @foreach (var item in modules)
   {
