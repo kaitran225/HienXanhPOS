@@ -75,8 +75,8 @@ public sealed class CheckoutPlanner() : ICheckoutPlanner
 
         foreach (var (itemId, needed) in stockNeeded)
         {
-            if (!context.StockByItem.TryGetValue(itemId, out var available) || available < needed)
-                return Result<OrderTotals>.Failure(new Error("out_of_stock", $"Sản phẩm {items[itemId].Name} không đủ tồn kho."));
+            if (context.StockByItem.TryGetValue(itemId, out var available) && available < needed)
+                return Result<OrderTotals>.Failure(new Error("out_of_stock", $"Sản phẩm {items[itemId].Name} không đủ nguyên liệu."));
         }
         if (subtotal <= 0) return Result<OrderTotals>.Failure(new Error("validation", "Tổng tiền đơn hàng không hợp lệ."));
 

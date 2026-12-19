@@ -7,7 +7,6 @@ public class MenuItem : Item
     public string? ImagePath { get; set; }
     public bool IsPlaceholder { get; set; }
     public int CategoryId { get; set; }
-    public int ReorderLevel { get; set; }
     public Category? Category { get; set; }
     public Discount? Discount { get; set; }
 }

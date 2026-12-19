@@ -6,14 +6,12 @@ namespace POS.Web.Pages.Menu;
 
 public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductHandler saveHandler, DeleteProductHandler deleteHandler) : PageModel
 {
-    public MenuCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.MenuItem>(), Array.Empty<POS.Core.Models.Category>(), Array.Empty<POS.Core.Models.Discount>());
+    public MenuCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.MenuItem>(), Array.Empty<POS.Core.Models.Category>(), Array.Empty<POS.Core.Models.Discount>(), new Dictionary<int, int>());
     public string ActiveTab { get; private set; } = "list";
     public int? Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public decimal SellPrice { get; private set; }
     public int CategoryId { get; private set; }
-    public int Quantity { get; private set; }
-    public int ReorderLevel { get; private set; }
     public decimal? CostOverride { get; private set; }
     public string? ImagePath { get; private set; }
     [TempData] public string? Toast { get; set; }
@@ -29,15 +27,15 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
             if (p is not null)
             {
                 Id = p.Id; Name = p.Name; SellPrice = p.SellPrice; CategoryId = p.CategoryId;
-                Quantity = p.Quantity; ReorderLevel = p.ReorderLevel; CostOverride = p.CostOverride; ImagePath = p.ImagePath;
+                CostOverride = p.CostOverride; ImagePath = p.ImagePath;
             }
         }
         if (CategoryId == 0 && View.Categories.Count > 0) CategoryId = View.Categories[0].Id;
     }
 
-    public async Task<IActionResult> OnPostSaveAsync(int? Id, string? Name, decimal SellPrice, int CategoryId, int Quantity, int ReorderLevel, decimal? CostOverride, string? ImagePath, CancellationToken ct)
+    public async Task<IActionResult> OnPostSaveAsync(int? Id, string? Name, decimal SellPrice, int CategoryId, decimal? CostOverride, string? ImagePath, CancellationToken ct)
     {
-        var result = await saveHandler.HandleAsync(new SaveProductRequest(Id, Name, SellPrice, CategoryId, Quantity, ReorderLevel, CostOverride, ImagePath), ct);
+        var result = await saveHandler.HandleAsync(new SaveProductRequest(Id, Name, SellPrice, CategoryId, CostOverride, ImagePath), ct);
         if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = Id }); }
         Toast = "Đã lưu sản phẩm";
         return RedirectToPage(new { tab = "list" });

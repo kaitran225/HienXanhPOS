@@ -60,6 +60,7 @@ builder.Services.AddSingleton<IIngredientRepository, IngredientRepository>();
 builder.Services.AddSingleton<IRecipeRepository, RecipeRepository>();
 builder.Services.AddSingleton<ReceiptBuilder>();
 builder.Services.AddSingleton<IRecipeCostService, RecipeCostService>();
+builder.Services.AddSingleton<IMenuStockEstimator, MenuStockEstimator>();
 builder.Services.AddSingleton<ISalesReportService, SalesReportService>();
 builder.Services.AddSingleton<GetInventoryHandler>();
 builder.Services.AddSingleton<SaveIngredientHandler>();

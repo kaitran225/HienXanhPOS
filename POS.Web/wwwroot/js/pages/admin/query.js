@@ -18,7 +18,7 @@ const templates = [
   { id: 'top-items', label: 'Món bán chạy', sql: 'SELECT od.item_name AS mon, SUM(od.quantity) AS so_luong, SUM(od.price * od.quantity) AS doanh_thu\nFROM order_details od\nJOIN orders o ON o.id = od.order_id\nGROUP BY od.item_name\nORDER BY so_luong DESC\nLIMIT 20' },
   { id: 'revenue', label: 'Doanh thu 7 ngày', sql: "SELECT date(created_at) AS ngay, COUNT(*) AS so_don, SUM(total_price) AS doanh_thu\nFROM orders\nWHERE created_at >= date('now', '-7 day')\nGROUP BY date(created_at)\nORDER BY ngay DESC" },
   { id: 'orders', label: 'Đơn gần đây', sql: 'SELECT id, created_at, total_price, payment_method, kitchen_status\nFROM orders\nORDER BY id DESC\nLIMIT 30' },
-  { id: 'low-stock', label: 'Món tồn kho thấp', sql: 'SELECT id, name, quantity, reorder_level, sell_price\nFROM menu_items\nWHERE quantity <= COALESCE(reorder_level, 0)\nORDER BY quantity ASC\nLIMIT 50' },
+  { id: 'low-stock', label: 'Nguyên liệu sắp hết hạn', sql: "SELECT item_name, quantity, unit, expiry_date\nFROM ingredient_tracking\nWHERE (finished_date IS NULL OR TRIM(finished_date) = '') AND expiry_date IS NOT NULL AND expiry_date <= date('now', '+7 day')\nORDER BY expiry_date\nLIMIT 50" },
   { id: 'finance', label: 'Sổ thu chi', sql: 'SELECT entry_date, description, income, expense\nFROM finance_entries\nORDER BY entry_date DESC, id DESC\nLIMIT 50' },
   { id: 'ingredients', label: 'Nguyên liệu & tồn', sql: 'SELECT i.id, i.name, i.unit, it.quantity, it.expiry_date\nFROM ingredients i\nLEFT JOIN ingredient_tracking it ON it.ingredient_id = i.id\nORDER BY i.name\nLIMIT 100' },
   { id: 'customers', label: 'Khách hàng thân thiết', sql: 'SELECT id, name, phone_number, point\nFROM customer\nORDER BY point DESC\nLIMIT 50' },

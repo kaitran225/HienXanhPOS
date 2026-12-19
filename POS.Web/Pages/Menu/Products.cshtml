@@ -18,10 +18,12 @@
       @foreach (var p in Model.View.Products)
       {
         var cat = Model.View.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Name ?? "?";
+        var estimate = 0;
+        var hasEstimate = Model.View.StockEstimates is not null && Model.View.StockEstimates.TryGetValue(p.Id, out estimate);
         <div class="data-row">
           <div>
             <strong>@p.Name</strong>
-            <div class="muted">@cat • bán @String.Format("{0:N0} ₫", p.SellPrice) • vốn @(p.CostPrice.HasValue ? String.Format("{0:N0} ₫", p.CostPrice.Value) : "—") • tồn @p.Quantity</div>
+            <div class="muted">@cat • bán @String.Format("{0:N0} ₫", p.SellPrice) • vốn @(p.CostPrice.HasValue ? String.Format("{0:N0} ₫", p.CostPrice.Value) : "—")@(hasEstimate ? (estimate <= 0 ? " • hết nguyên liệu" : $" • ước tính ~{estimate} phần") : "")</div>
           </div>
           <div class="row-actions">
             <a class="btn btn-secondary btn-sm" href="/menu/products?tab=entry&editId=@p.Id">Sửa</a>
@@ -49,8 +51,6 @@
           </select>
         </div>
         <div class="field"><label for="sell">Giá bán</label><input id="sell" name="SellPrice" type="number" min="0" step="1000" class="input" value="@Model.SellPrice"></div>
-        <div class="field"><label for="qty">Tồn kho</label><input id="qty" name="Quantity" type="number" min="0" class="input" value="@Model.Quantity"></div>
-        <div class="field"><label for="reorder">Mức cảnh báo</label><input id="reorder" name="ReorderLevel" type="number" min="0" class="input" value="@Model.ReorderLevel"></div>
         <div class="field"><label for="cost-override">Giá vốn tuỳ chỉnh</label><input id="cost-override" name="CostOverride" type="number" min="0" step="1000" class="input" value="@Model.CostOverride"></div>
         <div class="field"><label for="image-path">Đường dẫn ảnh</label><input id="image-path" name="ImagePath" class="input" value="@Model.ImagePath" placeholder="/images/menu/..."></div>
       </div>

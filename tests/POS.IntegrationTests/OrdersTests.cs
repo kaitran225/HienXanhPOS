@@ -21,8 +21,7 @@ public sealed class OrdersTests : IClassFixture<TestWebAppFactory>
         {
             await conn.OpenAsync();
             await using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE menu_items SET quantity = 50 WHERE id = @Id";
-            var p = cmd.CreateParameter(); p.ParameterName = "@Id"; p.Value = item.Id; cmd.Parameters.Add(p);
+            cmd.CommandText = "UPDATE ingredient_tracking SET expiry_date = '2099-12-31', finished_date = NULL WHERE ingredient_id IN (13, 16)";
             await cmd.ExecuteNonQueryAsync();
         }
         var handler = _factory.Services.GetRequiredService<CheckoutHandler>();

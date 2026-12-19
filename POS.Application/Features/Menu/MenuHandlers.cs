@@ -9,13 +9,15 @@ namespace POS.Application.Features.Menu;
 public sealed record MenuCatalogDto(
     IReadOnlyList<MenuItem> Products,
     IReadOnlyList<Category> Categories,
-    IReadOnlyList<Discount> Discounts);
+    IReadOnlyList<Discount> Discounts,
+    IReadOnlyDictionary<int, int>? StockEstimates = null);
 
 public sealed class GetMenuCatalogHandler(
     IMenuItemRepository items,
     ICategoryRepository categories,
     IDiscountRepository discounts,
-    IRecipeCostService costService)
+    IRecipeCostService costService,
+    IMenuStockEstimator stockEstimator)
 {
     public async Task<Result<MenuCatalogDto>> HandleAsync(CancellationToken ct = default)
     {
@@ -30,12 +32,13 @@ public sealed class GetMenuCatalogHandler(
             if (product.CostOverride.HasValue) product.CostPrice = product.CostOverride;
             else if (costByMenu.TryGetValue(product.Id, out var derived)) product.CostPrice = derived;
         }
-        return Result<MenuCatalogDto>.Success(new MenuCatalogDto(products, cats, disc));
+        var estimates = await stockEstimator.EstimateAsync(ct).ConfigureAwait(false);
+        return Result<MenuCatalogDto>.Success(new MenuCatalogDto(products, cats, disc, estimates));
     }
 }
 
 public sealed record SaveProductRequest(
-    int? Id, string? Name, decimal SellPrice, int CategoryId, int Quantity, int ReorderLevel,
+    int? Id, string? Name, decimal SellPrice, int CategoryId,
     decimal? CostOverride, string? ImagePath);
 
 public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryRepository categories, IRecipeCostService costService)
@@ -45,7 +48,6 @@ public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryReposi
         if (string.IsNullOrWhiteSpace(request.Name)) return Result<int>.Failure(new Error("validation", "Tên sản phẩm không được trống."));
         if (request.SellPrice < 0) return Result<int>.Failure(new Error("validation", "Giá bán không hợp lệ."));
         if (request.CostOverride is < 0) return Result<int>.Failure(new Error("validation", "Giá vốn tuỳ chỉnh không hợp lệ."));
-        if (request.Quantity < 0) return Result<int>.Failure(new Error("validation", "Tồn kho không hợp lệ."));
         if (request.CategoryId <= 0) return Result<int>.Failure(new Error("validation", "Vui lòng chọn danh mục."));
         if (await categories.GetByIdAsync(request.CategoryId, ct).ConfigureAwait(false) is null)
             return Result<int>.Failure(new Error("not_found", "Không tìm thấy danh mục."));
@@ -59,8 +61,6 @@ public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryReposi
             Name = request.Name.Trim(),
             SellPrice = request.SellPrice,
             CategoryId = request.CategoryId,
-            Quantity = request.Quantity,
-            ReorderLevel = Math.Max(0, request.ReorderLevel),
             CostOverride = request.CostOverride,
             CostPrice = existing?.CostPrice,
             Image = existing?.Image,

@@ -4,6 +4,7 @@ using System.Text.Json;
 using POS.Application.Abstractions;
 using POS.Application.Common;
 using POS.Application.Features.Checkout;
+using POS.Application.Features.Menu;
 using POS.Core.Contracts;
 using POS.Core.Models;
 using POS.Data.Persistence;
@@ -15,7 +16,8 @@ public sealed class SqliteCheckoutStore(
     ICheckoutPlanner planner,
     IBusinessClock clock,
     CheckoutPricingSettings pricingSettings,
-    CheckoutReceiptSettings receiptSettings) : ICheckoutStore
+    CheckoutReceiptSettings receiptSettings,
+    IMenuStockEstimator stockEstimator) : ICheckoutStore
 {
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
@@ -47,7 +49,8 @@ public sealed class SqliteCheckoutStore(
             var optionGroups = await LoadOptionGroupsAsync(ctx, token).ConfigureAwait(false);
             var linkMap = await LoadOptionLinksAsync(ctx, token).ConfigureAwait(false);
             var discounts = await LoadDiscountsAsync(ctx, token).ConfigureAwait(false);
-            var stock = items.ToDictionary(i => i.Id, i => i.Quantity);
+            var estimates = await stockEstimator.EstimateAsync(token).ConfigureAwait(false);
+            var stock = estimates.ToDictionary(e => e.Key, e => e.Value);
             var tableNames = new Dictionary<int, string>();
             if (request.TableId is <= 0) return Result<CheckoutExecutionResult>.Failure(new Error("validation", "Bàn không hợp lệ."));
             if (request.TableId.HasValue)
@@ -135,16 +138,6 @@ public sealed class SqliteCheckoutStore(
                 }
             }
 
-            foreach (var group in request.Lines.GroupBy(l => l.MenuItemId))
-            {
-                var qty = group.Sum(l => l.Quantity);
-                await using var stockCmd = ctx.CreateCommand(
-                    "UPDATE menu_items SET quantity = quantity - @Qty WHERE id = @Id AND quantity >= @Qty");
-                stockCmd.Parameters.AddWithValue("@Qty", qty);
-                stockCmd.Parameters.AddWithValue("@Id", group.Key);
-                if (await stockCmd.ExecuteNonQueryAsync(token).ConfigureAwait(false) != 1)
-                    return Result<CheckoutExecutionResult>.Failure(new Error("out_of_stock", "Sản phẩm không đủ tồn kho."));
-            }
             if (request.TableId.HasValue)
             {
                 await using var tableCmd = ctx.CreateCommand("UPDATE tables SET status = 'occupied' WHERE id = @Id");
@@ -201,10 +194,10 @@ public sealed class SqliteCheckoutStore(
     private static async Task<List<MenuItem>> LoadItemsAsync(SqliteTransactionContext ctx, CancellationToken ct)
     {
         var list = new List<MenuItem>();
-        await using var cmd = ctx.CreateCommand("SELECT id, name, sell_price, quantity FROM menu_items ORDER BY id");
+        await using var cmd = ctx.CreateCommand("SELECT id, name, sell_price FROM menu_items ORDER BY id");
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
-            list.Add(new MenuItem { Id = reader.GetInt32(0), Name = reader.GetString(1), SellPrice = reader.GetDecimal(2), Quantity = reader.GetInt32(3) });
+            list.Add(new MenuItem { Id = reader.GetInt32(0), Name = reader.GetString(1), SellPrice = reader.GetDecimal(2) });
         return list;
     }
 
