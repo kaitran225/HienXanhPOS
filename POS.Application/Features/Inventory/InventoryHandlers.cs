@@ -19,7 +19,13 @@ public sealed record SaveIngredientRequest(
     decimal TotalPrice,
     string? PurchaseDate,
     string? ExpiryDate,
-    string? Note);
+    string? Note,
+    string? ProductionDate = null,
+    string? OpenedDate = null,
+    string? UsedDate = null,
+    string? FinishedDate = null,
+    string? UseReason = null,
+    string? Supplier = null);
 
 public sealed record ConversionInput(string? FromUnit, string? ToUnit, decimal Factor);
 
@@ -54,6 +60,12 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
             TotalPrice = total,
             PurchaseDate = string.IsNullOrWhiteSpace(request.PurchaseDate) ? null : request.PurchaseDate.Trim(),
             ExpiryDate = string.IsNullOrWhiteSpace(request.ExpiryDate) ? null : request.ExpiryDate.Trim(),
+            ProductionDate = string.IsNullOrWhiteSpace(request.ProductionDate) ? null : request.ProductionDate.Trim(),
+            OpenedDate = string.IsNullOrWhiteSpace(request.OpenedDate) ? null : request.OpenedDate.Trim(),
+            UsedDate = string.IsNullOrWhiteSpace(request.UsedDate) ? null : request.UsedDate.Trim(),
+            FinishedDate = string.IsNullOrWhiteSpace(request.FinishedDate) ? null : request.FinishedDate.Trim(),
+            UseReason = string.IsNullOrWhiteSpace(request.UseReason) ? null : request.UseReason.Trim(),
+            Supplier = string.IsNullOrWhiteSpace(request.Supplier) ? null : request.Supplier.Trim(),
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim()
         };
         if (entry.Id == 0)

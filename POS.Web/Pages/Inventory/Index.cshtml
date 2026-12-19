@@ -1,8 +1,29 @@
 @page "/inventory"
+@using POS.Core.Models
 @model POS.Web.Pages.Inventory.IndexModel
 @{
     ViewData["Title"] = "Nguyên liệu";
     var monitor = Model.ActiveTab == "monitor";
+    (string Label, string Cls) ExpiryState(string? expiry, string? finished)
+    {
+        if (!string.IsNullOrWhiteSpace(finished)) return ("Đã kết thúc", "badge-muted");
+        if (string.IsNullOrWhiteSpace(expiry)) return ("Không HSD", "badge-muted");
+        if (string.CompareOrdinal(expiry, Model.Today) < 0) return ("Đã hết hạn", "badge-error");
+        if (string.CompareOrdinal(expiry, Model.Soon) <= 0) return ("Sắp hết hạn", "badge-warning");
+        return ("Còn hạn", "badge-success");
+    }
+    (string Label, string Cls) CatalogState(IngredientCatalogItem c)
+    {
+        if (c.TrackingCount == 0) return ("Chưa nhập", "badge-muted");
+        if (string.IsNullOrWhiteSpace(c.ExpiryDate)) return ("Đã nhập", "badge-info");
+        return ExpiryState(c.ExpiryDate, null);
+    }
+    var expiringCount = Model.View.Catalog.Count(c => CatalogState(c).Cls == "badge-warning");
+    var expiredCount = Model.View.Catalog.Count(c => CatalogState(c).Cls == "badge-error");
+    var untrackedCount = Model.View.Catalog.Count(c => c.TrackingCount == 0);
+    var totalSpent = Model.View.Ingredients.Sum(i => i.TotalPrice);
+    var importsSoon = Model.View.Ingredients.Count(i => string.IsNullOrWhiteSpace(i.FinishedDate) && !string.IsNullOrWhiteSpace(i.ExpiryDate) && string.CompareOrdinal(i.ExpiryDate, Model.Today) >= 0 && string.CompareOrdinal(i.ExpiryDate, Model.Soon) <= 0);
+    var importsFinished = Model.View.Ingredients.Count(i => !string.IsNullOrWhiteSpace(i.FinishedDate));
 }
 @if (!string.IsNullOrEmpty(Model.Toast))
 {
@@ -17,81 +38,203 @@
 <section class="page-panel" hidden="@(monitor ? null : "hidden")">
   <div class="module-head card">
     <div><div class="music-kicker">Nguyên liệu</div><h2>Theo dõi nguyên liệu</h2><p class="hint">Phân loại trạng thái, hạn dùng và quy đổi đơn vị để tính giá vốn.</p></div>
-    <a class="btn btn-primary" href="/inventory?tab=imports">Nhập nguyên liệu</a>
+    <a class="btn btn-primary" href="/inventory?tab=imports">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Nhập nguyên liệu
+    </a>
   </div>
-  <div class="kpi-grid">
+  <div class="kpi-grid ingredient-kpis">
     <div class="kpi"><div class="kpi-label">Nguyên liệu</div><div class="kpi-value">@Model.View.Catalog.Count</div><div class="kpi-sub">Trong danh mục</div></div>
-    <div class="kpi"><div class="kpi-label">Chưa nhập</div><div class="kpi-value">@Model.View.Catalog.Count(c => c.TrackingCount == 0)</div><div class="kpi-sub">Chưa có lần nhập</div></div>
+    <div class="kpi"><div class="kpi-label">Sắp hết hạn (7 ngày)</div><div class="kpi-value" style="color:var(--warning)">@expiringCount</div><div class="kpi-sub">Cần dùng sớm</div></div>
+    <div class="kpi"><div class="kpi-label">Đã hết hạn</div><div class="kpi-value" style="color:var(--error)">@expiredCount</div><div class="kpi-sub">Cần kiểm tra lại</div></div>
+    <div class="kpi"><div class="kpi-label">Chưa nhập</div><div class="kpi-value">@untrackedCount</div><div class="kpi-sub">Chưa có lần nhập</div></div>
   </div>
-  <section class="card">
-    <div class="section-title"><h2>Quy đổi đơn vị (@Model.View.Catalog.Count nguyên liệu)</h2></div>
-    @foreach (var cat in Model.View.Catalog)
-    {
-      <details class="conversion-card">
-        <summary><strong>@cat.Name</strong> <span class="muted">(@cat.Unit)</span>@(cat.TrackingCount > 0 ? $" • {cat.TrackingCount} lần nhập" : " • chưa nhập")</summary>
-        <form method="post" asp-page-handler="Conversions" asp-route-id="@cat.Id">
-          <div id="conv-rows-@cat.Id" class="conversion-rows">
-            @for (var i = 0; i < Math.Max(1, cat.Conversions.Count); i++)
+  <div class="filter-bar card ingredient-filter">
+    <label class="field-inline grow"><span>Tìm nguyên liệu</span><input id="ing-cat-search" class="input" type="search" placeholder="Tên, đơn vị hoặc công thức"></label>
+  </div>
+  <section class="ingredient-history">
+    <div class="section-title"><h2>Danh mục nguyên liệu (@Model.View.Catalog.Count)</h2></div>
+    <div id="ingredient-catalog-list" class="ingredient-cards">
+      @foreach (var cat in Model.View.Catalog)
+      {
+        var status = CatalogState(cat);
+        var searchText = $"{cat.Name} {cat.Unit} {string.Join(' ', cat.RecipeTitles)}";
+        <article class="ingredient-row ingredient-monitor-row" data-search="@searchText">
+          <div class="ingredient-main">
+            <div class="ingredient-title">
+              <strong>@cat.Name</strong>
+              <span class="badge @status.Cls">@status.Label</span>
+              <button type="button" class="btn btn-secondary btn-sm ingredient-conv-btn" data-action="open-conv" data-target="conv-modal-@cat.Id">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Quy đổi
+              </button>
+            </div>
+            <div class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong> • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</div>
+            @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) || !string.IsNullOrWhiteSpace(cat.ExpiryDate))
             {
-              var conv = i < cat.Conversions.Count ? cat.Conversions[i] : null;
-              <div class="conversion-row">
-                <input name="Conversions[@i].FromUnit" class="input" value="@(conv?.FromUnit ?? "gói")" aria-label="Đơn vị nguồn">
-                <span>=</span>
-                <input name="Conversions[@i].Factor" type="number" step="0.01" min="0.01" class="input" value="@(conv?.Factor ?? 1)" aria-label="Hệ số">
-                <input name="Conversions[@i].ToUnit" class="input" value="@(conv?.ToUnit ?? cat.Unit)" aria-label="Đơn vị đích">
+              <div class="ingredient-dates">
+                @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate)) { <span>Nhập gần nhất @cat.LastPurchaseDate</span> }
+                @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) && !string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span> • </span> }
+                @if (!string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span>HSD gần nhất @cat.ExpiryDate</span> }
               </div>
             }
+            @if (cat.Conversions.Count > 0)
+            {
+              <div class="ingredient-dates">Quy đổi: @string.Join(" • ", cat.Conversions.Select(c => $"1 {c.FromUnit} = {c.Factor:0.##} {c.ToUnit}"))</div>
+            }
+            @if (cat.RecipeTitles.Count > 0)
+            {
+              <details class="ingredient-recipes">
+                <summary>Dùng trong @cat.RecipeTitles.Count công thức</summary>
+                <div class="ingredient-recipe-list">
+                  @foreach (var title in cat.RecipeTitles) { <span class="recipe-pill">@title</span> }
+                </div>
+              </details>
+            }
           </div>
-          <div class="modal-actions"><button type="submit" class="btn btn-primary btn-sm">Lưu quy đổi</button></div>
-        </form>
-      </details>
-    }
+        </article>
+        <div id="conv-modal-@cat.Id" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="conv-title-@cat.Id">
+          <div class="backdrop" data-action="close-conv"></div>
+          <form class="modal-card" method="post" asp-page-handler="Conversions" asp-route-id="@cat.Id" data-unit="@cat.Unit">
+            <div class="modal-head">
+              <div>
+                <h2 id="conv-title-@cat.Id">Quy đổi đơn vị</h2>
+                <p>@cat.Name • đơn vị chuẩn: @(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</p>
+              </div>
+              <button type="button" class="icon-btn" data-action="close-conv" aria-label="Đóng">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+              </button>
+            </div>
+            <div class="conversion-rows">
+              @for (var i = 0; i < Math.Max(1, cat.Conversions.Count); i++)
+              {
+                var conv = i < cat.Conversions.Count ? cat.Conversions[i] : null;
+                <div class="conversion-row">
+                  <input name="Conversions[@i].FromUnit" class="input" value="@(conv?.FromUnit ?? string.Empty)" placeholder="gói" aria-label="Đơn vị nguồn">
+                  <span>=</span>
+                  <input name="Conversions[@i].Factor" type="number" step="0.01" min="0.01" class="input" value="@(conv?.Factor ?? 1)" aria-label="Hệ số">
+                  <input name="Conversions[@i].ToUnit" class="input" value="@(conv?.ToUnit ?? cat.Unit)" placeholder="g" aria-label="Đơn vị đích">
+                  <button type="button" class="icon-btn" data-action="conv-remove" aria-label="Xoá dòng">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+                  </button>
+                </div>
+              }
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="conv-add">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm quy đổi
+            </button>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-ghost" data-action="close-conv">Huỷ</button>
+              <button type="submit" class="btn btn-primary">Lưu quy đổi</button>
+            </div>
+          </form>
+        </div>
+      }
+    </div>
   </section>
   @if (Model.View.UnitConversions.Count > 0)
   {
-    <section class="card">
-      <div class="section-title"><h2>Quy đổi chuẩn</h2></div>
-      <p class="hint">@string.Join(" • ", Model.View.UnitConversions.Select(u => $"1 {u.FromUnit} = {u.Factor:0.##} {u.ToUnit}"))</p>
+    <section class="card ingredient-standard-card">
+      <div class="section-title"><h2>Quy đổi chuẩn</h2><span class="hint">@Model.View.UnitConversions.Count quy tắc</span></div>
+      <div class="conv-standard-grid">
+        @foreach (var u in Model.View.UnitConversions)
+        {
+          <span class="conv-standard-chip">1 <strong>@u.FromUnit</strong> = @u.Factor.ToString("0.##") @u.ToUnit</span>
+        }
+      </div>
     </section>
   }
 </section>
 
 <section class="page-panel" hidden="@(monitor ? "hidden" : null)">
+  <div class="module-head card">
+    <div><div class="music-kicker">Kho</div><h2>Lịch sử nhập kho</h2><p class="hint">Thêm lần nhập mới, theo dõi hạn dùng và xoá dòng nhập.</p></div>
+    <a class="btn btn-secondary" href="/inventory?tab=monitor">Theo dõi nguyên liệu</a>
+  </div>
+  <div class="kpi-grid ingredient-kpis">
+    <div class="kpi"><div class="kpi-label">Tổng chi nhập</div><div class="kpi-value">@String.Format("{0:N0} ₫", totalSpent)</div><div class="kpi-sub">@Model.View.Ingredients.Count lần nhập</div></div>
+    <div class="kpi"><div class="kpi-label">Sắp hết hạn</div><div class="kpi-value" style="color:var(--warning)">@importsSoon</div><div class="kpi-sub">Trong 7 ngày tới</div></div>
+    <div class="kpi"><div class="kpi-label">Đã kết thúc</div><div class="kpi-value">@importsFinished</div><div class="kpi-sub">Lượt nhập đã dùng hết</div></div>
+  </div>
   <section class="card">
-    <div class="module-head">
-      <div><div class="music-kicker">Kho</div><h2>Lịch sử nhập kho</h2><p class="hint">Thêm lần nhập mới hoặc xoá dòng nhập.</p></div>
-    </div>
+    <div class="section-title"><h2>Thêm lần nhập</h2></div>
     <form method="post" asp-page-handler="Save">
+      <datalist id="ingredient-name-list">
+        @foreach (var c in Model.View.Catalog) { <option value="@c.Name">@c.Unit</option> }
+      </datalist>
       <div class="form-grid">
-        <div class="field"><label for="item-name">Tên nguyên liệu</label><input id="item-name" name="ItemName" class="input" value="@Model.ItemName" required></div>
-        <div class="field"><label for="unit">Đơn vị</label><input id="unit" name="Unit" class="input" value="@Model.Unit" placeholder="g"></div>
+        <div class="field"><label for="item-name">Tên nguyên liệu</label><input id="item-name" name="ItemName" class="input" list="ingredient-name-list" value="@Model.ItemName" placeholder="Chọn hoặc nhập tên mới" required></div>
+        <div class="field"><label for="purchase-date">Ngày nhập</label><input id="purchase-date" name="PurchaseDate" type="date" class="input" value="@Model.PurchaseDate"></div>
+        <div class="field"><label for="unit">Đơn vị</label><input id="unit" name="Unit" class="input" value="@Model.Unit" placeholder="gói, kg, lít..."></div>
         <div class="field"><label for="qty">Số lượng</label><input id="qty" name="Quantity" type="number" step="0.01" min="0" class="input" value="@Model.Quantity"></div>
         <div class="field"><label for="unit-price">Đơn giá</label><input id="unit-price" name="UnitPrice" type="number" step="1000" min="0" class="input" value="@Model.UnitPrice"></div>
         <div class="field"><label for="total-price">Thành tiền</label><input id="total-price" name="TotalPrice" type="number" step="1000" min="0" class="input" value="@Model.TotalPrice"></div>
-        <div class="field"><label for="purchase-date">Ngày nhập</label><input id="purchase-date" name="PurchaseDate" type="date" class="input" value="@Model.PurchaseDate"></div>
-        <div class="field"><label for="expiry-date">Hạn dùng</label><input id="expiry-date" name="ExpiryDate" type="date" class="input" value="@Model.ExpiryDate"></div>
+        <div class="field"><label for="supplier">Nhà cung cấp</label><input id="supplier" name="Supplier" class="input" value="@Model.Supplier"></div>
+        <div class="field"><label for="expiry-date">Hạn sử dụng</label><input id="expiry-date" name="ExpiryDate" type="date" class="input" value="@Model.ExpiryDate"></div>
+        <div class="field"><label for="prod-date">Ngày sản xuất</label><input id="prod-date" name="ProductionDate" type="date" class="input" value="@Model.ProductionDate"></div>
+        <div class="field"><label for="opened-date">Ngày mở bao bì</label><input id="opened-date" name="OpenedDate" type="date" class="input" value="@Model.OpenedDate"></div>
+        <div class="field"><label for="used-date">Ngày dùng</label><input id="used-date" name="UsedDate" type="date" class="input" value="@Model.UsedDate"></div>
+        <div class="field"><label for="finished-date">Dùng hết</label><input id="finished-date" name="FinishedDate" type="date" class="input" value="@Model.FinishedDate"></div>
+        <div class="field"><label for="use-reason">Lý do dùng</label><input id="use-reason" name="UseReason" class="input" value="@Model.UseReason" placeholder="Pha chế / Hết hạn..."></div>
         <div class="field"><label for="note">Ghi chú</label><input id="note" name="Note" class="input" value="@Model.Note"></div>
       </div>
-      <div class="modal-actions"><button type="submit" class="btn btn-primary">Lưu nguyên liệu</button></div>
+      <div class="modal-actions"><button type="submit" class="btn btn-primary">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Lưu nguyên liệu
+      </button></div>
     </form>
   </section>
-  <section class="card">
+  <section class="ingredient-history">
     <div class="section-title"><h2>Lịch sử nhập (@Model.View.Ingredients.Count)</h2></div>
+    <div class="filter-bar card ingredient-filter">
+      <label class="field-inline grow"><span>Tìm trong lịch sử</span><input id="ing-import-search" class="input" type="search" placeholder="Tên, nhà cung cấp hoặc ghi chú"></label>
+    </div>
     @if (Model.View.Ingredients.Count == 0)
     {
       <p class="hint">Chưa có lần nhập nào.</p>
     }
     else
     {
-      <div class="data-list">
+      <div id="ingredients-list" class="ingredient-cards">
         @foreach (var item in Model.View.Ingredients)
         {
-          <div class="data-row">
-            <div><strong>@item.ItemName</strong><div class="muted">@item.Quantity @item.Unit × @String.Format("{0:N0} ₫", item.UnitPrice)@(item.PurchaseDate is null ? "" : $" • {item.PurchaseDate}")</div></div>
+          var status = ExpiryState(item.ExpiryDate, item.FinishedDate);
+          var searchText = $"{item.ItemName} {item.Unit} {item.Supplier} {item.Note} {item.UseReason}";
+          <article class="ingredient-row" data-search="@searchText">
+            <div class="ingredient-main">
+              <div class="ingredient-title">
+                <strong>@item.ItemName</strong>
+                <span class="badge @status.Cls">@status.Label</span>
+              </div>
+              <div class="ingredient-facts">
+                <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
+                <div class="ingredient-fact"><span>Số lượng</span><strong>@item.Quantity.ToString("0.##") @item.Unit</strong></div>
+                <div class="ingredient-fact"><span>Đơn giá</span><strong>@String.Format("{0:N0} ₫", item.UnitPrice)</strong></div>
+                <div class="ingredient-fact ingredient-fact-total"><span>Thành tiền</span><strong>@String.Format("{0:N0} ₫", item.TotalPrice)</strong></div>
+                @if (!string.IsNullOrWhiteSpace(item.Supplier))
+                {
+                  <div class="ingredient-fact ingredient-fact-wide"><span>Nhà cung cấp</span><strong>@item.Supplier</strong></div>
+                }
+              </div>
+              <div class="ingredient-facts ingredient-facts-dates">
+                <div class="ingredient-fact"><span>Hạn sử dụng</span><strong>@(item.ExpiryDate ?? "—")</strong></div>
+                <div class="ingredient-fact"><span>Ngày sản xuất</span><strong>@(item.ProductionDate ?? "—")</strong></div>
+                <div class="ingredient-fact"><span>Mở bao bì</span><strong>@(item.OpenedDate ?? "—")</strong></div>
+                <div class="ingredient-fact"><span>Ngày dùng</span><strong>@(item.UsedDate ?? "—")</strong></div>
+                <div class="ingredient-fact"><span>Dùng hết</span><strong>@(item.FinishedDate ?? "—")</strong></div>
+                @if (!string.IsNullOrWhiteSpace(item.UseReason))
+                {
+                  <div class="ingredient-fact"><span>Lý do dùng</span><strong>@item.UseReason</strong></div>
+                }
+              </div>
+              @if (!string.IsNullOrWhiteSpace(item.Note) && !string.Equals(item.Note, status.Label, StringComparison.OrdinalIgnoreCase))
+              {
+                <div class="ingredient-note">@item.Note</div>
+              }
+            </div>
             <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id">
-              <button type="submit" class="btn btn-secondary btn-sm">Xoá</button>
+              <button type="submit" class="icon-btn ingredient-delete" aria-label="Xoá lần nhập">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+              </button>
             </form>
-          </div>
+          </article>
         }
       </div>
     }
