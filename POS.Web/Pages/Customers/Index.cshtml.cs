@@ -1,0 +1,56 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Features.Customers;
+
+namespace POS.Web.Pages.Customers;
+
+public sealed class IndexModel(SearchCustomersHandler searchHandler, SaveCustomerHandler saveHandler, DeleteCustomerHandler deleteHandler) : PageModel
+{
+    public IReadOnlyList<POS.Core.Models.Customer> Customers { get; private set; } = Array.Empty<POS.Core.Models.Customer>();
+    public string? Q { get; private set; }
+    [BindProperty] public string? EditPhone { get; set; }
+    [BindProperty] public string? Name { get; set; }
+    [BindProperty] public string? PhoneNumber { get; set; }
+    [BindProperty] public string? Email { get; set; }
+    [BindProperty] public string? Address { get; set; }
+    [BindProperty] public int? Point { get; set; }
+    [TempData] public string? Toast { get; set; }
+    [TempData] public string? Error { get; set; }
+
+    public async Task OnGetAsync(string? q, string? editPhone, CancellationToken ct)
+    {
+        Q = q;
+        await LoadAsync(ct);
+        if (!string.IsNullOrWhiteSpace(editPhone))
+        {
+            var c = Customers.FirstOrDefault(x => string.Equals(x.PhoneNumber, editPhone, StringComparison.OrdinalIgnoreCase));
+            if (c is not null)
+            {
+                EditPhone = c.PhoneNumber; Name = c.Name; PhoneNumber = c.PhoneNumber; Email = c.Email; Address = c.Address; Point = c.Point;
+            }
+        }
+    }
+
+    public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
+    {
+        var result = await saveHandler.HandleAsync(new SaveCustomerRequest(
+            string.IsNullOrWhiteSpace(EditPhone) ? null : 0, Name, PhoneNumber, Email, Address, Point), ct);
+        if (!result.IsSuccess) Error = result.Error!.Message;
+        else Toast = "Đã lưu khách hàng";
+        return RedirectToPage(new { q = Q });
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(string phoneNumber, CancellationToken ct)
+    {
+        var result = await deleteHandler.HandleAsync(phoneNumber, ct);
+        if (!result.IsSuccess) Error = result.Error!.Message;
+        else Toast = "Đã xoá khách hàng";
+        return RedirectToPage();
+    }
+
+    private async Task LoadAsync(CancellationToken ct)
+    {
+        var result = await searchHandler.HandleAsync(Q, ct);
+        if (result.Value is not null) Customers = result.Value;
+    }
+}

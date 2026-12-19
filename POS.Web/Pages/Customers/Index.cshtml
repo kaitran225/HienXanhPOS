@@ -1,0 +1,45 @@
+@page "/customers"
+@model POS.Web.Pages.Customers.IndexModel
+@{
+    ViewData["Title"] = "Khách hàng";
+}
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+@if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+<div class="toolbar-row">
+  <form method="get" style="display:flex;gap:6px;flex:1;min-width:220px">
+    <input name="q" class="input" value="@Model.Q" placeholder="Tìm theo tên hoặc số điện thoại...">
+    <button type="submit" class="btn btn-secondary">Tìm</button>
+  </form>
+</div>
+<section class="card">
+  <div class="section-title"><h2>@(string.IsNullOrWhiteSpace(Model.EditPhone) ? "Thêm khách hàng" : "Sửa khách hàng")</h2></div>
+  <form method="post" asp-page-handler="Save">
+    <input type="hidden" name="EditPhone" value="@Model.EditPhone">
+    <div class="form-grid">
+      <div class="field"><label for="c-name">Tên khách</label><input id="c-name" name="Name" class="input" value="@Model.Name"></div>
+      <div class="field"><label for="c-phone">Số điện thoại</label><input id="c-phone" name="PhoneNumber" class="input" value="@Model.PhoneNumber" required></div>
+      <div class="field"><label for="c-email">Email</label><input id="c-email" name="Email" class="input" value="@Model.Email"></div>
+      <div class="field"><label for="c-address">Địa chỉ</label><input id="c-address" name="Address" class="input" value="@Model.Address"></div>
+      <div class="field"><label for="c-point">Điểm</label><input id="c-point" name="Point" type="number" min="0" class="input" value="@Model.Point"></div>
+    </div>
+    <div class="modal-actions">
+      @if (!string.IsNullOrWhiteSpace(Model.EditPhone)) { <a class="btn btn-secondary" href="/customers">Huỷ sửa</a> }
+      <button type="submit" class="btn btn-primary">Lưu khách hàng</button>
+    </div>
+  </form>
+</section>
+<section class="card">
+  <div class="section-title"><h2>Khách hàng (@Model.Customers.Count)</h2></div>
+  <div class="data-list">
+    @foreach (var c in Model.Customers)
+    {
+      <div class="data-row">
+        <div><strong>@(string.IsNullOrWhiteSpace(c.Name) ? "(chưa có tên)" : c.Name)</strong> <span class="muted">@c.PhoneNumber • @c.Point điểm</span></div>
+        <div class="row-actions">
+          <a class="btn btn-secondary btn-sm" href="/customers?editPhone=@Uri.EscapeDataString(c.PhoneNumber)">Sửa</a>
+          <form method="post" asp-page-handler="Delete" asp-route-phoneNumber="@c.PhoneNumber"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+        </div>
+      </div>
+    }
+  </div>
+</section>

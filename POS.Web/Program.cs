@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.Sqlite;
 using POS.Application.Abstractions.Persistence;
+using POS.Application.Features.Customers;
 using POS.Application.Features.Finance;
 using POS.Application.Features.Inventory;
 using POS.Application.Features.Menu;
 using POS.Application.Features.Recipes;
 using POS.Application.Features.Reports;
 using POS.Application.Features.SalesLog;
+using POS.Application.Features.Shifts;
 using POS.Core.Contracts;
 using POS.Data;
 using POS.Data.Repositories;
@@ -77,6 +79,12 @@ builder.Services.AddSingleton<DeleteFinanceHandler>();
 builder.Services.AddSingleton<GetSalesLogHandler>();
 builder.Services.AddSingleton<SaveSalesLogHandler>();
 builder.Services.AddSingleton<DeleteSalesLogHandler>();
+builder.Services.AddSingleton<SearchCustomersHandler>();
+builder.Services.AddSingleton<SaveCustomerHandler>();
+builder.Services.AddSingleton<DeleteCustomerHandler>();
+builder.Services.AddSingleton<GetCurrentShiftHandler>();
+builder.Services.AddSingleton<StartShiftHandler>();
+builder.Services.AddSingleton<EndShiftHandler>();
 
 var app = builder.Build();
 

@@ -53,12 +53,20 @@ public sealed class CustomerRepository : ICustomerRepository
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         var sql = "SELECT id, name, phone_number, email, address, point FROM customer WHERE 1=1";
-        if (!string.IsNullOrWhiteSpace(name)) sql += " AND name LIKE @Name COLLATE NOCASE";
-        if (!string.IsNullOrWhiteSpace(phone)) sql += " AND phone_number LIKE @Phone COLLATE NOCASE";
+        var hasName = !string.IsNullOrWhiteSpace(name);
+        var hasPhone = !string.IsNullOrWhiteSpace(phone);
+        if (hasName || hasPhone)
+        {
+            sql += " AND (name LIKE @Name ESCAPE '\\' COLLATE NOCASE OR phone_number LIKE @Phone ESCAPE '\\' COLLATE NOCASE)";
+        }
         sql += " ORDER BY id";
         await using var cmd = conn.CreateTextCommand(sql);
-        if (!string.IsNullOrWhiteSpace(name)) cmd.Parameters.AddWithValue("@Name", "%" + name.Trim() + "%");
-        if (!string.IsNullOrWhiteSpace(phone)) cmd.Parameters.AddWithValue("@Phone", "%" + phone.Trim() + "%");
+        if (hasName || hasPhone)
+        {
+            var term = EscapeLike((hasName ? name! : phone!).Trim());
+            cmd.Parameters.AddWithValue("@Name", "%" + term + "%");
+            cmd.Parameters.AddWithValue("@Phone", "%" + term + "%");
+        }
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             list.Add(MapCustomerFull(reader));
@@ -100,6 +108,9 @@ public sealed class CustomerRepository : ICustomerRepository
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
+
+    private static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     private static Customer MapCustomerFull(DbDataReader reader)
     {
