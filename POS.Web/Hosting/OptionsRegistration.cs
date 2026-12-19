@@ -18,7 +18,7 @@ public static class OptionsRegistration
         services.AddOptions<BusinessOptions>().Bind(configuration.GetSection("Business"))
             .Validate(o => IsValidTimeZone(o.TimeZone), "Business:TimeZone is invalid").ValidateOnStart();
         services.AddOptions<MusicOptions>().Bind(configuration.GetSection("Music"))
-            .Validate(o => o.TimeoutSeconds > 0 && o.MaxFileSizeMb > 0 && o.MaxOutputBytes > 0, "Music options are invalid").ValidateOnStart();
+            .Validate(o => o.TimeoutSeconds >= 0 && o.MaxFileSizeMb >= 0 && o.MaxOutputBytes > 0, "Music options are invalid").ValidateOnStart();
         return services;
     }
 

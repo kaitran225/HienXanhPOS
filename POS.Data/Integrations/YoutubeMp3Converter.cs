@@ -22,12 +22,11 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
         {
             Directory.CreateDirectory(workDir);
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeoutCts.CancelAfter(TimeSpan.FromSeconds(Math.Max(5, settings.TimeoutSeconds)));
+            if (settings.TimeoutSeconds > 0) timeoutCts.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
             var outputTemplate = Path.Combine(workDir, "%(id)s.%(ext)s");
             var args = new List<string>
             {
                 "--no-config", "--no-playlist", "--no-warnings",
-                "--max-filesize", settings.MaxFileSizeMb + "M",
                 "--socket-timeout", "15", "--retries", "1",
                 "--no-exec", "--no-external-downloader",
                 "-x", "--audio-format", "mp3",
@@ -35,6 +34,11 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
                 "-o", outputTemplate,
                 canonicalYoutubeUrl
             };
+            if (settings.MaxFileSizeMb > 0)
+            {
+                args.Insert(3, settings.MaxFileSizeMb + "M");
+                args.Insert(3, "--max-filesize");
+            }
             var (exitCode, output) = await RunAsync(ytDlp, args, timeoutCts.Token).ConfigureAwait(false);
             if (exitCode != 0)
                 return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Không thể chuyển video này."));
@@ -45,8 +49,8 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
             if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !full.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
                 return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Không thể chuyển video này."));
             var info = new FileInfo(full);
-            if (info.Length <= 0 || info.Length > (long)settings.MaxFileSizeMb * 1024 * 1024)
-                return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Tệp MP3 vượt quá giới hạn cho phép."));
+            if (info.Length <= 0 || (settings.MaxFileSizeMb > 0 && info.Length > (long)settings.MaxFileSizeMb * 1024 * 1024))
+                return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Tệp MP3 không hợp lệ."));
             var bytes = await File.ReadAllBytesAsync(full, timeoutCts.Token).ConfigureAwait(false);
             var baseName = Path.GetFileNameWithoutExtension(outputFileName);
             if (string.IsNullOrWhiteSpace(baseName) || baseName.Any(c => !char.IsLetterOrDigit(c) && c is not ('-' or '_')))
