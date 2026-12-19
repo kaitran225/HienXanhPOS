@@ -23,6 +23,13 @@ public sealed class MenuItemRepository : IMenuItemRepository
         return list;
     }
 
+    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        await using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var cmd = conn.CreateTextCommand("SELECT COUNT(*) FROM menu_items");
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0);
+    }
     public async Task<MenuItem?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         await using var conn = _factory.CreateConnection();

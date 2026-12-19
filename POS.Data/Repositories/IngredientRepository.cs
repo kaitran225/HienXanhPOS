@@ -95,6 +95,13 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
     return list;
 }
 
+public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var cmd = conn.CreateTextCommand("SELECT COUNT(*) FROM ingredients");
+    return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0);
+}
 public async Task<bool> ReplaceIngredientConversionsAsync(int ingredientId, IReadOnlyList<IngredientConversion> conversions, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();
