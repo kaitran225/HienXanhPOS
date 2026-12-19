@@ -1,0 +1,36 @@
+@page "/menu/discounts"
+@model POS.Web.Pages.Menu.DiscountsModel
+@{
+    ViewData["Title"] = "Giảm giá";
+}
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sản phẩm", "/menu/products"), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts", true) }' />
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+@if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+<section class="card">
+  <form method="post" asp-page-handler="Save">
+    <input type="hidden" name="Id" value="@Model.EditId" />
+    <div class="form-grid">
+      <div class="field"><label for="d-name">Tên giảm giá</label><input id="d-name" name="Name" class="input" value="@Model.Name" required></div>
+      <div class="field"><label for="d-pct">Phần trăm (%)</label><input id="d-pct" name="Percentage" type="number" min="1" max="100" class="input" value="@Model.Percentage"></div>
+      <div class="field"><label for="d-start">Bắt đầu</label><input id="d-start" name="StartDate" type="date" class="input" value="@Model.StartDate?.ToString("yyyy-MM-dd")"></div>
+      <div class="field"><label for="d-end">Kết thúc</label><input id="d-end" name="EndDate" type="date" class="input" value="@Model.EndDate?.ToString("yyyy-MM-dd")"></div>
+      <div class="field"><label for="d-desc">Mô tả</label><input id="d-desc" name="Description" class="input" value="@Model.Description"></div>
+      <div class="field"><label><input type="checkbox" name="IsDisabled" value="true" checked="@Model.IsDisabled"> Tạm tắt</label></div>
+    </div>
+    <div class="modal-actions"><button type="submit" class="btn btn-primary">Lưu giảm giá</button></div>
+  </form>
+</section>
+<section class="card">
+  <div class="data-list">
+    @foreach (var d in Model.Discounts)
+    {
+      <div class="data-row">
+        <div><strong>@d.Name</strong> <span class="muted">@d.Percentage% • @d.StartDate.ToString("dd/MM/yyyy") → @d.EndDate.ToString("dd/MM/yyyy") @(d.IsDisabled ? "• tắt" : "")</span></div>
+        <div class="row-actions">
+          <a class="btn btn-secondary btn-sm" href="/menu/discounts?editId=@d.Id">Sửa</a>
+          <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+        </div>
+      </div>
+    }
+  </div>
+</section>

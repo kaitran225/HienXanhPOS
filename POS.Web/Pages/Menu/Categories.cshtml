@@ -1,0 +1,27 @@
+@page "/menu/categories"
+@model POS.Web.Pages.Menu.CategoriesModel
+@{
+    ViewData["Title"] = "Danh mục";
+}
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sản phẩm", "/menu/products"), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories", true), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts") }' />
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+@if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+<section class="card">
+  <form method="post" asp-page-handler="Save" class="toolbar-row">
+    <input type="hidden" name="Id" value="@Model.EditId" />
+    <input name="Name" class="input" value="@Model.Name" placeholder="Tên danh mục" required>
+    <button type="submit" class="btn btn-primary">Lưu danh mục</button>
+  </form>
+  <div class="data-list">
+    @foreach (var c in Model.Categories)
+    {
+      <div class="data-row">
+        <strong>@c.Name</strong>
+        <div class="row-actions">
+          <a class="btn btn-secondary btn-sm" href="/menu/categories?editId=@c.Id">Sửa</a>
+          <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+        </div>
+      </div>
+    }
+  </div>
+</section>

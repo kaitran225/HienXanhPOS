@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.Sqlite;
 using POS.Application.Abstractions.Persistence;
 using POS.Application.Features.Inventory;
+using POS.Application.Features.Menu;
 using POS.Core.Contracts;
 using POS.Data;
 using POS.Data.Repositories;
@@ -56,6 +57,13 @@ builder.Services.AddSingleton<GetInventoryHandler>();
 builder.Services.AddSingleton<SaveIngredientHandler>();
 builder.Services.AddSingleton<DeleteIngredientHandler>();
 builder.Services.AddSingleton<SaveConversionsHandler>();
+builder.Services.AddSingleton<GetMenuCatalogHandler>();
+builder.Services.AddSingleton<SaveProductHandler>();
+builder.Services.AddSingleton<DeleteProductHandler>();
+builder.Services.AddSingleton<SaveCategoryHandler>();
+builder.Services.AddSingleton<DeleteCategoryHandler>();
+builder.Services.AddSingleton<SaveDiscountHandler>();
+builder.Services.AddSingleton<DeleteDiscountHandler>();
 
 var app = builder.Build();
 

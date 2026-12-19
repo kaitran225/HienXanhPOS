@@ -63,10 +63,9 @@ public sealed class MenuItemRepository : IMenuItemRepository
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "UPDATE menu_items SET name = @Name, sell_price = @SellPrice, quantity = @Quantity, image = @Image, category_id = @CategoryId, reorder_level = @ReorderLevel, cost_price = @CostPrice, cost_override = @CostOverride, image_path = @ImagePath WHERE id = @Id");
+            "UPDATE menu_items SET name = @Name, sell_price = @SellPrice, quantity = @Quantity, image = @Image, category_id = @CategoryId, reorder_level = @ReorderLevel, cost_override = @CostOverride, image_path = @ImagePath WHERE id = @Id");
         cmd.Parameters.AddWithValue("@Name", menuItem.Name ?? "");
         cmd.Parameters.AddWithValue("@SellPrice", menuItem.SellPrice);
-        cmd.Parameters.AddWithValue("@CostPrice", (object?)menuItem.CostPrice ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@CostOverride", (object?)menuItem.CostOverride ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Quantity", menuItem.Quantity);
         cmd.Parameters.AddWithValue("@Image", (object?)menuItem.Image ?? DBNull.Value);
