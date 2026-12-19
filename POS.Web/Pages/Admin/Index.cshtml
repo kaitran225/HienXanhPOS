@@ -4,25 +4,56 @@
     ViewData["Title"] = "Admin";
 }
 <section class="card">
-  <div class="section-title"><h2>Truy vấn SQL (chỉ đọc)</h2></div>
-  <p class="hint">Chỉ cho phép một câu lệnh SELECT trên các bảng nghiệp vụ; bảng người dùng và chứng thực bị chặn.</p>
+  <div class="section-title">
+    <h2>Truy vấn SQL (chỉ đọc)</h2>
+  </div>
+  <p class="hint">Chỉ cho phép một câu lệnh SELECT trên các bảng nghiệp vụ; bảng người dùng và chứng thực bị chặn. Tối đa 500 dòng mỗi lần chạy.</p>
+  <div class="field admin-template-field">
+    <span>Mẫu truy vấn</span>
+    <select id="admin-template" class="input" aria-label="Mẫu truy vấn">
+      <option value="">— Chọn mẫu truy vấn —</option>
+    </select>
+  </div>
   <form id="admin-query-form">
-    <textarea id="admin-sql" class="input" rows="4" placeholder="SELECT name, sell_price FROM menu_items LIMIT 10"></textarea>
-    <div class="modal-actions"><button type="submit" class="btn btn-primary">Chạy</button></div>
+    <textarea id="admin-sql" class="input sql-editor" rows="5" spellcheck="false" placeholder="SELECT name, sell_price FROM menu_items LIMIT 10"></textarea>
+    <div class="admin-sql-actions">
+      <button type="submit" class="btn btn-primary">Chạy</button>
+      <button type="button" class="btn btn-ghost" id="admin-clear">Xoá</button>
+      <span class="hint">Ctrl + Enter để chạy</span>
+    </div>
   </form>
   <div class="form-error" id="admin-error" role="alert"></div>
-  <div id="admin-result"></div>
+  <div class="admin-result-head">
+    <h2>Kết quả</h2>
+    <span class="hint" id="admin-result-meta"></span>
+  </div>
+  <div id="admin-result" class="sql-result-wrap"><p class="hint">Chưa chạy truy vấn.</p></div>
 </section>
+
 <section class="card">
-  <div class="section-title"><h2>Lược đồ dữ liệu (@Model.Tables.Count bảng)</h2></div>
-  @foreach (var table in Model.Tables)
-  {
-    <details class="conversion-card">
-      <summary><strong>@table.Name</strong> <span class="muted">(@table.Columns.Count cột)</span></summary>
-      <p class="hint">@string.Join(", ", table.Columns)</p>
-    </details>
-  }
+  <div class="section-title">
+    <h2>Sơ đồ quan hệ dữ liệu (ERD)</h2>
+    <span class="hint">@Model.Tables.Count bảng • nhấn vào bảng để chạy SELECT</span>
+  </div>
+  <div id="admin-erd" class="erd-wrap"><p class="hint">Đang vẽ sơ đồ...</p></div>
 </section>
+
+<section class="card">
+  <div class="section-title">
+    <h2>Lược đồ dữ liệu (@Model.Tables.Count bảng)</h2>
+  </div>
+  <div class="admin-table-list">
+    @foreach (var table in Model.Tables)
+    {
+      <details class="conversion-card">
+        <summary><strong>@table.Name</strong> <span class="muted">(@table.Columns.Count cột)</span></summary>
+        <p class="hint">@string.Join(", ", table.Columns)</p>
+        <button type="button" class="btn btn-secondary btn-sm" data-query-table="@table.Name">Truy vấn bảng này</button>
+      </details>
+    }
+  </div>
+</section>
+<script type="application/json" id="admin-schema-data">@Html.Raw(Model.SchemaJson)</script>
 @section Scripts {
   <script type="module" src="/js/pages/admin/query.js"></script>
 }

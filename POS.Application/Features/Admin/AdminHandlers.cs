@@ -2,7 +2,11 @@ using POS.Application.Common;
 
 namespace POS.Application.Features.Admin;
 
-public sealed record AdminSchemaTable(string Name, IReadOnlyList<string> Columns);
+public sealed record AdminForeignKey(string FromColumn, string ToTable, string ToColumn);
+public sealed record AdminSchemaTable(
+    string Name,
+    IReadOnlyList<string> Columns,
+    IReadOnlyList<AdminForeignKey>? ForeignKeys = null);
 public sealed record AdminQueryResult(
     IReadOnlyList<string> Columns,
     IReadOnlyList<object?[]> Rows,

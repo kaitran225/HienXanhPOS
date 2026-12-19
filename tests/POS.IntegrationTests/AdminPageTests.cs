@@ -18,6 +18,10 @@ public sealed class AdminPageTests : IClassFixture<TestWebAppFactory>
         var schema = await admin.GetStringAsync("/api/admin/schema");
         Assert.DoesNotContain("\"users\"", schema, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("menu_items", schema);
+        Assert.Contains("foreignKeys", schema);
+        var adminHtml = await admin.GetStringAsync("/admin");
+        Assert.Contains("admin-template", adminHtml);
+        Assert.Contains("admin-erd", adminHtml);
     }
 
     [Fact]
