@@ -23,3 +23,28 @@
 .ingredient-note { color: var(--text); font-size: calc(13.5px * var(--type-scale)); line-height: 1.5; }
 .ingredient-row .row-actions .icon-btn { width: 36px; height: 36px; border-radius: 10px; background: transparent; }
 .recipe-estimate { margin-bottom: 14px; }
+
+/* Ingredient monitor & history */
+.ingredient-cards { display: grid; gap: 10px; }
+.ingredient-monitor-row:hover { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); box-shadow: var(--shadow); }
+.ingredient-conv-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+.ingredient-recipes { font-size: calc(12.5px * var(--type-scale)); }
+.ingredient-recipes summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+.ingredient-recipe-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.recipe-pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: calc(11.5px * var(--type-scale)); color: var(--text); }
+.ingredient-facts-dates { margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.ingredient-delete { color: var(--error); }
+.ingredient-delete:hover { background: var(--error-bg); border-color: color-mix(in srgb, var(--error) 35%, transparent); }
+.ingredient-standard-card { margin-top: 14px; }
+.conv-standard-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.conv-standard-chip { font-size: calc(12px * var(--type-scale)); padding: 4px 9px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+.conv-standard-chip strong { color: var(--text); }
+.modal-card .conversion-rows { display: grid; gap: 8px; margin: 12px 0; }
+.modal-card .conversion-row { display: grid; grid-template-columns: minmax(0, 1fr) 16px 90px minmax(0, 1fr) 36px; gap: 6px; align-items: center; margin: 0; padding: 0; border: 0; }
+.modal-card .conversion-row .icon-btn { width: 34px; height: 34px; color: var(--error); }
+.modal-card .modal-actions { margin-top: 14px; }
+@media (max-width: 620px) {
+  .ingredient-title .ingredient-conv-btn { margin-left: 0; }
+  .ingredient-row { flex-wrap: wrap; }
+  .modal-card .conversion-row { grid-template-columns: minmax(0, 1fr) 12px 74px minmax(0, 1fr) 34px; }
+}

@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Abstractions;
 using POS.Application.Features.Inventory;
 using POS.Web.ViewModels.Inventory;
 
 namespace POS.Web.Pages.Inventory;
 
-public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveConversionsHandler conversionsHandler) : PageModel
+public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveConversionsHandler conversionsHandler, IBusinessClock clock) : PageModel
 {
     public InventoryPageViewModel View { get; private set; } = new();
     public string ActiveTab { get; private set; } = "monitor";
+    public string Today { get; private set; } = string.Empty;
+    public string Soon { get; private set; } = string.Empty;
 
     [BindProperty] public string ItemName { get; set; } = string.Empty;
     [BindProperty] public string Unit { get; set; } = string.Empty;
@@ -18,6 +21,12 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? PurchaseDate { get; set; }
     [BindProperty] public string? ExpiryDate { get; set; }
     [BindProperty] public string? Note { get; set; }
+    [BindProperty] public string? ProductionDate { get; set; }
+    [BindProperty] public string? OpenedDate { get; set; }
+    [BindProperty] public string? UsedDate { get; set; }
+    [BindProperty] public string? FinishedDate { get; set; }
+    [BindProperty] public string? UseReason { get; set; }
+    [BindProperty] public string? Supplier { get; set; }
     [BindProperty] public List<ConversionRowInput> Conversions { get; set; } = new();
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
@@ -31,7 +40,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
-            null, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note), ct);
+            null, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note,
+            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier), ct);
         if (!result.IsSuccess)
         {
             Error = result.Error!.Message;
@@ -62,6 +72,9 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
 
     private async Task LoadAsync(CancellationToken ct)
     {
+        var businessToday = clock.BusinessToday();
+        Today = businessToday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        Soon = businessToday.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var result = await getHandler.HandleAsync(null, null, ct);
         View = new InventoryPageViewModel
         {
