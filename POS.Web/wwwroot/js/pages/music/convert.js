@@ -10,6 +10,12 @@ const ytInput = document.querySelector('#music-yt-urls');
 const ytBtn = document.querySelector('#music-yt-convert');
 const ytStatus = document.querySelector('#music-yt-status');
 const ytError = document.querySelector('#music-yt-error');
+const progressWrap = document.querySelector('#music-yt-progress-wrap');
+const progressEl = document.querySelector('#music-yt-progress');
+const progressBar = document.querySelector('#music-yt-progress-bar');
+const progressText = document.querySelector('#music-yt-progress-text');
+const progressPct = document.querySelector('#music-yt-progress-pct');
+let progressTimer = null;
 const fileInput = document.querySelector('#music-file-input');
 const audio = new Audio();
 audio.preload = 'metadata';
@@ -148,6 +154,34 @@ audio.addEventListener('ended', () => {
   nextTrack(1);
 });
 
+
+function setProgress(pct, text) {
+  const value = Math.max(0, Math.min(100, Math.round(pct)));
+  if (progressBar) progressBar.style.width = value + '%';
+  if (progressEl) progressEl.setAttribute('aria-valuenow', String(value));
+  if (progressPct) progressPct.textContent = value + '%';
+  if (progressText && text) progressText.textContent = text;
+}
+
+function startProgress(total, index) {
+  progressWrap?.classList.remove('hidden');
+  let local = 0;
+  setProgress((index / total) * 100, `Đang chuyển ${index + 1}/${total}...`);
+  clearInterval(progressTimer);
+  progressTimer = setInterval(() => {
+    local = Math.min(90, local + Math.max(0.6, (90 - local) * 0.035));
+    const overall = ((index + local / 100) / total) * 100;
+    setProgress(overall, `Đang tải và chuyển MP3 (${index + 1}/${total})...`);
+  }, 250);
+}
+
+function finishProgress(total, index, failed = false) {
+  clearInterval(progressTimer);
+  progressTimer = null;
+  const overall = ((index + 1) / total) * 100;
+  setProgress(failed ? overall - 100 / total : overall, failed ? 'Lỗi chuyển đổi' : `Hoàn tất ${index + 1}/${total}`);
+}
+
 function addTrack(track, autoplay = true) {
   state.tracks.unshift(track);
   renderAll();
@@ -164,6 +198,7 @@ async function convertLinks() {
   try {
     for (let i = 0; i < urls.length; i++) {
       if (ytStatus) ytStatus.textContent = `Đang chuyển ${i + 1}/${urls.length}...`;
+      startProgress(urls.length, i);
       const token = await getCsrfToken();
       const res = await fetch('/api/music/youtube', {
         method: 'POST',
@@ -179,13 +214,20 @@ async function convertLinks() {
       const name = decodeURIComponent(res.headers.get('X-Track-Name') || `youtube-${Date.now()}.mp3`).replace(/\.mp3$/i, '');
       const id = name + '-' + Date.now();
       addTrack({ id, name, url: URL.createObjectURL(blob), isLocal: true, duration: 0 }, i === urls.length - 1);
+      finishProgress(urls.length, i);
     }
     if (ytStatus) ytStatus.textContent = `Đã thêm ${urls.length} bài.`;
     if (ytInput) ytInput.value = '';
   } catch (err) {
+    clearInterval(progressTimer);
+    progressTimer = null;
+    setProgress(0, 'Lỗi chuyển đổi');
+    progressWrap?.classList.add('hidden');
     ytError.textContent = err.message;
     if (ytStatus) ytStatus.textContent = '';
   } finally {
+    clearInterval(progressTimer);
+    progressTimer = null;
     state.busy = false;
     ytBtn.disabled = false;
   }

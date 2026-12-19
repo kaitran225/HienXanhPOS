@@ -53,3 +53,8 @@
 }
 .segmented .page-tab.active { background: var(--primary); color: var(--on-primary); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
 .segmented .page-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.music-progress { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 12px; border: 1px solid var(--border); }
+.music-progress-bar { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--brand-amber), var(--accent)); transition: width .25s ease; }
+.music-progress-label { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; color: var(--muted); font-size: calc(12px * var(--type-scale)); font-variant-numeric: tabular-nums; }
+.music-progress.hidden, #music-yt-progress-wrap.hidden { display: none; }
