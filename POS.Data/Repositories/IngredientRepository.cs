@@ -91,23 +91,6 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
     return list;
 }
 
-public async Task<IReadOnlyList<UnitConversion>> GetUnitConversionsAsync(CancellationToken cancellationToken = default)
-{
-    var list = new List<UnitConversion>();
-    await using var conn = factory.CreateConnection();
-    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-    await using var cmd = conn.CreateTextCommand("SELECT from_unit, to_unit, factor FROM unit_conversions ORDER BY id");
-    await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-        list.Add(new UnitConversion
-        {
-            FromUnit = reader.GetString(0),
-            ToUnit = reader.GetString(1),
-            Factor = reader.GetDecimal(2)
-        });
-    return list;
-}
-
 public async Task<bool> ReplaceIngredientConversionsAsync(int ingredientId, IReadOnlyList<IngredientConversion> conversions, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();

@@ -92,7 +92,6 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         {
             Ingredients = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>(),
             Catalog = result.Value?.Catalog ?? Array.Empty<POS.Core.Models.IngredientCatalogItem>(),
-            UnitConversions = result.Value?.UnitConversions ?? Array.Empty<POS.Core.Models.UnitConversion>(),
             ErrorMessage = Error
         };
     }

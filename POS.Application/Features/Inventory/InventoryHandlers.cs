@@ -7,8 +7,7 @@ namespace POS.Application.Features.Inventory;
 
 public sealed record InventoryDto(
     IReadOnlyList<IngredientEntry> Ingredients,
-    IReadOnlyList<IngredientCatalogItem> Catalog,
-    IReadOnlyList<UnitConversion> UnitConversions);
+    IReadOnlyList<IngredientCatalogItem> Catalog);
 
 public sealed record SaveIngredientRequest(
     int? Id,
@@ -36,8 +35,7 @@ public sealed class GetInventoryHandler(IIngredientRepository repo)
     {
         var entries = await repo.GetIngredientsAsync(from, to, ct).ConfigureAwait(false);
         var catalog = await repo.GetIngredientCatalogAsync(ct).ConfigureAwait(false);
-        var conversions = await repo.GetUnitConversionsAsync(ct).ConfigureAwait(false);
-        return Result<InventoryDto>.Success(new InventoryDto(entries, catalog, conversions));
+        return Result<InventoryDto>.Success(new InventoryDto(entries, catalog));
     }
 }
 
