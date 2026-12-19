@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 using POS.Application.Common;
 using POS.Application.Features.Music;
 
@@ -9,7 +10,7 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    public async Task<Result<ConvertedMusic>> ConvertAsync(string canonicalYoutubeUrl, string outputFileName, CancellationToken ct = default)
+    public async Task<Result<ConvertedMusic>> ConvertAsync(string canonicalYoutubeUrl, string outputFileName, CancellationToken ct = default, IProgress<int>? progress = null)
     {
         var ytDlp = Path.Combine(settings.ToolsPath, "yt-dlp.exe");
         var ffmpeg = Path.Combine(settings.ToolsPath, "ffmpeg.exe");
@@ -39,7 +40,7 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
                 args.Insert(3, settings.MaxFileSizeMb + "M");
                 args.Insert(3, "--max-filesize");
             }
-            var (exitCode, output) = await RunAsync(ytDlp, args, timeoutCts.Token).ConfigureAwait(false);
+            var (exitCode, output) = await RunAsync(ytDlp, args, timeoutCts.Token, progress).ConfigureAwait(false);
             if (exitCode != 0)
                 return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Không thể chuyển video này."));
             var file = Directory.GetFiles(workDir, "*.mp3").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
@@ -64,6 +65,7 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
                 target = Path.Combine(Path.GetFullPath(settings.OutputPath), safeName);
             }
             await File.WriteAllBytesAsync(target, bytes, timeoutCts.Token).ConfigureAwait(false);
+            progress?.Report(100);
             return Result<ConvertedMusic>.Success(new ConvertedMusic(bytes, safeName, bytes.Length));
         }
         catch (OperationCanceledException)
@@ -81,8 +83,17 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
         }
     }
 
-    private static async Task<(int ExitCode, string Output)> RunAsync(string fileName, IReadOnlyList<string> args, CancellationToken ct)
+    private static readonly Regex DownloadPercent = new(@"\[download\]\s+([0-9]+(?:\.[0-9]+)?)%", RegexOptions.Compiled);
+
+    private static async Task<(int ExitCode, string Output)> RunAsync(string fileName, IReadOnlyList<string> args, CancellationToken ct, IProgress<int>? progress = null)
     {
+        var lastProgress = 0;
+        void Report(int value)
+        {
+            if (value <= lastProgress) return;
+            lastProgress = Math.Min(100, value);
+            progress?.Report(lastProgress);
+        }
         using var process = new Process();
         var psi = process.StartInfo;
         psi.FileName = fileName;
@@ -103,11 +114,16 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
                     captured.AppendLine(line.Length > 4096 ? line[..4096] : line);
                     if (captured.Length > 65536) captured.Length = 65536;
                 }
+                var percentMatch = DownloadPercent.Match(line);
+                if (percentMatch.Success && double.TryParse(percentMatch.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pct))
+                    Report((int)Math.Round(Math.Clamp(pct, 0, 100) * 0.85));
+                if (line.Contains("[ExtractAudio]", StringComparison.OrdinalIgnoreCase)) Report(90);
             }
         }
         process.OutputDataReceived += (_, e) => Append(e.Data);
         process.ErrorDataReceived += (_, e) => Append(e.Data);
         process.Start();
+        progress?.Report(3);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         try
