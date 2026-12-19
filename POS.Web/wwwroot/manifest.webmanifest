@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "Hiên Xanh Coffee POS",
   "short_name": "Hiên Xanh",
   "description": "Điểm bán hàng Hiên Xanh Coffee — bán hàng, đơn hàng, thực đơn, kho và báo cáo.",
@@ -8,27 +8,25 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F5F4F0",
-  "theme_color": "#F5F4F0",
-  "categories": ["business", "food", "productivity"],
+  "background_color": "#F6F6F4",
+  "theme_color": "#F6F6F4",
+  "categories": [
+    "business",
+    "food",
+    "productivity"
+  ],
   "icons": [
     {
-      "src": "/icons/icon-192.png?v=8",
+      "src": "/icons/icon-192.png?v=9",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.png?v=8",
+      "src": "/icons/icon-512.png?v=9",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon.svg?v=8",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }
