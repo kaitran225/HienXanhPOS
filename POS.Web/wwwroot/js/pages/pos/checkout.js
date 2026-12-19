@@ -56,8 +56,8 @@ function openCheckoutModal() {
   if (!cart.lines.length) return;
   const t = totals();
   state.checkout = { method: 'Cash', amount: t.grand };
-  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"></div>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="Thanh toán">
+  modalRoot.innerHTML = `<div class="backdrop" data-action="close-modal"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Thanh toán">
       <div class="modal-head"><div><h2>Thanh toán</h2><p>${t.qty} món • ${money(t.grand)}</p></div>
         <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">${icon('close')}</button></div>
       <div class="modal-body">
@@ -78,6 +78,7 @@ function openCheckoutModal() {
       </div>
     </div>`;
   modalRoot.classList.add('open');
+  document.body.classList.add('modal-open');
   const amountInput = document.querySelector('#checkout-amount');
   const updateChange = () => {
     const amount = Number(amountInput?.value) || 0;
@@ -137,7 +138,7 @@ async function submitCheckout() {
 }
 
 function showReceipt(receipt) {
-  modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"></div>
+  modalRoot.innerHTML = `<div class="backdrop" data-action="close-modal"></div>
     <div class="modal receipt-modal" role="dialog" aria-modal="true" aria-label="Hoá đơn">
       <div class="modal-head"><div><h2>Hoá đơn #${receipt?.orderId ?? ''}</h2><p>${esc(receipt?.createdAt ? new Date(receipt.createdAt).toLocaleString('vi-VN') : '')}</p></div>
         <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">${icon('close')}</button></div>
@@ -145,6 +146,7 @@ function showReceipt(receipt) {
       <div class="modal-actions"><button type="button" class="btn btn-primary" data-action="close-modal">Xong</button></div>
     </div>`;
   modalRoot.classList.add('open');
+  document.body.classList.add('modal-open');
 }
 
 function addToCart(item, options = [], note = null) {
@@ -172,7 +174,8 @@ document.addEventListener('click', (event) => {
   const remove = event.target.closest('[data-action="cart-remove"]');
   if (remove) { cart.remove(remove.dataset.uid); renderAll(); return; }
   if (event.target.closest('[data-action="clear-cart"]')) { cart.clear(); renderAll(); return; }
-  if (event.target.closest('[data-action="open-cart"]')) { document.querySelector('.pos-layout')?.classList.add('cart-open'); return; }
+  if (event.target.closest('[data-action="open-cart"]')) { panel?.classList.add('open'); document.querySelector('#cart-backdrop')?.classList.add('show'); return; }
+  if (event.target.closest('[data-action="close-cart"]')) { panel?.classList.remove('open'); document.querySelector('#cart-backdrop')?.classList.remove('show'); return; }
   if (event.target.closest('#open-checkout')) { openCheckoutModal(); return; }
   const method = event.target.closest('[data-action="payment-method"]');
   if (method && state.checkout) {
@@ -191,6 +194,6 @@ searchInput?.addEventListener('input', () => { state.search = searchInput.value;
 document.querySelector('#pos-search-close')?.addEventListener('click', () => {
   state.search = ''; if (searchInput) searchInput.value = ''; toolbar?.classList.remove('search-open'); renderProducts();
 });
-document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { closeModal(); panel?.classList.remove('open'); document.querySelector('#cart-backdrop')?.classList.remove('show'); } });
 
 renderAll();

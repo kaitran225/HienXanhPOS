@@ -18,8 +18,8 @@ export function openCustomizer(catalog, item, onAdd) {
         </label>`).join('')}
       </div>
     </div>`).join('');
-  root.innerHTML = `<div class="modal-backdrop" data-action="close-modal"></div>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(item.name)}">
+  root.innerHTML = `<div class="backdrop" data-action="close-modal"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="${esc(item.name)}">
       <div class="modal-head"><div><h2>${esc(item.name)}</h2><p>${money(item.sellPrice)}</p></div>
         <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">${icon('close')}</button></div>
       <div class="modal-body">
@@ -32,6 +32,7 @@ export function openCustomizer(catalog, item, onAdd) {
       </div>
     </div>`;
   root.classList.add('open');
+  document.body.classList.add('modal-open');
   root.querySelector('#customizer-add')?.addEventListener('click', () => {
     const options = Array.from(root.querySelectorAll('.option-choices input:checked')).map((input) => ({
       id: Number(input.value),
@@ -50,4 +51,5 @@ export function closeModal() {
   if (!root) return;
   root.classList.remove('open');
   root.innerHTML = '';
+  document.body.classList.remove('modal-open');
 }

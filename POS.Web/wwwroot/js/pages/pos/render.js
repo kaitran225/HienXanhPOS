@@ -53,7 +53,10 @@ export function cartHtml(cart, totals, taxRate) {
   return `
     <div class="cart-head">
       <div><h2>Giỏ hàng</h2><p>${totals.qty} món</p></div>
-      ${lines.length ? `<button type="button" class="btn btn-ghost btn-sm" data-action="clear-cart">Xoá hết</button>` : ''}
+      <div class="row-actions">
+        ${lines.length ? `<button type="button" class="btn btn-ghost btn-sm" data-action="clear-cart">Xoá hết</button>` : ''}
+        <button type="button" class="icon-btn mobile-only" data-action="close-cart" aria-label="Đóng giỏ">${icon('close')}</button>
+      </div>
     </div>
     <div class="cart-body">
       ${body}
@@ -70,5 +73,5 @@ export function cartHtml(cart, totals, taxRate) {
 
 export function mobileCartBarHtml(cart, totals) {
   if (!cart.lines.length) return '';
-  return `<button type="button" class="btn btn-primary btn-block" data-action="open-cart">${icon('sell')} Xem giỏ • ${totals.qty} món • ${money(totals.grand)}</button>`;
+  return `<button type="button" data-action="open-cart"><span class="bar-count">${icon('sell')} Xem giỏ • ${totals.qty} món</span><span>${money(totals.grand)}</span></button>`;
 }

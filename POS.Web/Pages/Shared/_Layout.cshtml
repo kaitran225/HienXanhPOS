@@ -39,6 +39,9 @@
           <div class="brand-name">Hiên Xanh</div>
           <div class="brand-sub">Coffee • POS</div>
         </div>
+        <button type="button" class="icon-btn drawer-close" data-action="close-drawer" aria-label="Đóng điều hướng">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
       </div>
       <partial name="_Nav" />
       <div class="sidebar-foot">
@@ -55,6 +58,28 @@
       </main>
     </div>
   </div>
+  <div id="drawer-backdrop" class="backdrop" data-action="close-drawer"></div>
+  <nav class="bottom-nav" id="bottom-nav" aria-label="Điều hướng nhanh">
+    @{
+        var route = (ViewContext.RouteData.Values["page"] as string ?? string.Empty);
+        string Active(string prefix) => route.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    }
+    <a class="bottom-item @Active("/Pos")" href="/pos" aria-label="Bán hàng">
+      <svg class="icon" aria-hidden="true"><use href="#i-sell"></use></svg><span>Bán hàng</span>
+    </a>
+    <a class="bottom-item @Active("/Orders")" href="/orders" aria-label="Đơn hàng">
+      <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg><span>Đơn hàng</span>
+    </a>
+    <a class="bottom-item @Active("/Menu")" href="/menu" aria-label="Thực đơn">
+      <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg><span>Thực đơn</span>
+    </a>
+    <a class="bottom-item @Active("/SalesLog")" href="/saleslog" aria-label="Sổ bán hàng">
+      <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg><span>Sổ bán</span>
+    </a>
+    <button type="button" class="bottom-item" id="bottom-more" data-action="open-drawer" aria-controls="sidebar" aria-expanded="false">
+      <svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg><span>Khác</span>
+    </button>
+  </nav>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <script type="module" src="/js/shell.js"></script>
   @await RenderSectionAsync("Scripts", required: false)
