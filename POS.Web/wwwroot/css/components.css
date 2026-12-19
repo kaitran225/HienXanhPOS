@@ -4,25 +4,25 @@
 .category-chips::-webkit-scrollbar { display: none; }
 .category-chips .chip { flex: none; }
 .pos-menu .chip {
-  min-height: 40px; padding: 0 16px; border-color: var(--border); background: var(--surface);
-  box-shadow: 0 2px 8px rgba(0,0,0,.04); transition: background .15s, border-color .15s, color .15s, transform .1s;
+  min-height: 38px; padding: 0 15px; border-color: var(--border); background: var(--surface);
+  color: var(--muted); font-weight: 600; box-shadow: none; transition: background .15s, border-color .15s, color .15s, transform .1s;
 }
-.pos-menu .chip:hover:not(.active) { border-color: var(--border-strong); background: var(--surface-2); }
-.pos-menu .chip.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: 0 4px 12px rgba(0,0,0,.16); }
-.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.pos-menu .chip:hover:not(.active) { border-color: var(--border-strong); background: var(--surface); color: var(--text); }
+.pos-menu .chip.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
 .product-card {
-  display: flex; flex-direction: column; text-align: left; gap: 0; padding: 0; overflow: hidden;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-  color: var(--text); min-height: 0; position: relative; box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; text-align: left; gap: 0; padding: 8px; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  color: var(--text); min-height: 0; position: relative; box-shadow: none;
   transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
-.product-card:hover { border-color: var(--border-strong); transform: translateY(-2px); box-shadow: var(--shadow); }
+.product-card:hover { border-color: var(--border-strong); transform: translateY(-3px); box-shadow: var(--shadow); }
 .product-card:active { transform: scale(.985); }
 .product-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .product-card.out-of-stock { opacity: .55; }
 .product-thumb {
-  position: relative; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0;
-  background: linear-gradient(145deg, var(--surface-2), var(--surface-3));
+  position: relative; width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 15px;
+  background: var(--surface-2);
   display: grid; place-items: center; overflow: hidden; color: var(--muted);
   font-weight: 750; font-size: calc(26px * var(--type-scale)); text-transform: uppercase;
 }
@@ -38,19 +38,19 @@
   background: var(--warning-bg); color: var(--warning); backdrop-filter: blur(10px);
   font-size: calc(10px * var(--type-scale)); font-weight: 700;
 }
-.product-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.product-body { padding: 10px 4px 4px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
 .product-name {
   font-weight: 650; font-size: calc(13.5px * var(--type-scale)); line-height: 1.35; display: -webkit-box;
   -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 0;
 }
 .product-meta { margin-top: auto; display: flex; align-items: baseline; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
-.product-meta .price { font-weight: 750; font-size: calc(14px * var(--type-scale)); color: var(--accent); white-space: nowrap; }
+.product-meta .price { font-weight: 750; font-size: calc(14px * var(--type-scale)); color: var(--text); white-space: nowrap; }
 .product-meta .stock { font-size: calc(11px * var(--type-scale)); color: var(--muted); white-space: nowrap; }
 
 .cart-panel {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
   position: sticky; top: 84px; display: flex; flex-direction: column;
-  max-height: calc(100dvh - 104px); overflow: hidden; box-shadow: var(--shadow);
+  max-height: calc(100dvh - 104px); overflow: hidden; box-shadow: var(--shadow-sm);
 }
 .cart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 16px 10px; }
 .cart-head h2 { font-size: calc(17px * var(--type-scale)); }
