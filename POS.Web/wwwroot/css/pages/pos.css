@@ -17,7 +17,7 @@
 .sql-result-table th { position: sticky; top: 0; background: var(--surface-2); color: var(--muted); font-weight: 700; z-index: 1; }
 .sql-result-table tr:last-child td { border-bottom: 0; }
 @media (max-width: 900px) { .sql-layout { grid-template-columns: 1fr; } .sql-schema { position: static; max-height: 240px; } }
-.page-tabs { width: 100%; margin-bottom: 14px; }
+.page-tabs { width: 100%; margin-bottom: 16px; }
 .sub-tabs { width: 100%; max-width: 380px; margin-bottom: 14px; }
 .page-panel[hidden] { display: none; }
 .form-card { max-width: 720px; }
@@ -46,12 +46,13 @@
 }
 
 .segmented .page-tab {
-  flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: transparent;
-  color: var(--muted); font-weight: 650; font-size: calc(13.5px * var(--type-scale)); padding: 0 12px;
+  flex: 1; min-height: 38px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--muted); font-weight: 600; font-size: calc(13px * var(--type-scale)); padding: 0 10px;
   display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
   transition: background .15s, color .15s, box-shadow .15s;
 }
-.segmented .page-tab.active { background: var(--primary); color: var(--on-primary); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+.segmented .page-tab:hover { color: var(--text); }
+.segmented .page-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20, 23, 21, .10); }
 .segmented .page-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .music-progress { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 12px; border: 1px solid var(--border); }
