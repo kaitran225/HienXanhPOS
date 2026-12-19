@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.Sqlite;
 using POS.Application.Abstractions.Persistence;
+using POS.Application.Features.Finance;
 using POS.Application.Features.Inventory;
 using POS.Application.Features.Menu;
 using POS.Application.Features.Recipes;
@@ -68,6 +69,9 @@ builder.Services.AddSingleton<DeleteDiscountHandler>();
 builder.Services.AddSingleton<GetRecipesHandler>();
 builder.Services.AddSingleton<SaveRecipeHandler>();
 builder.Services.AddSingleton<DeleteRecipeHandler>();
+builder.Services.AddSingleton<GetFinanceHandler>();
+builder.Services.AddSingleton<SaveFinanceHandler>();
+builder.Services.AddSingleton<DeleteFinanceHandler>();
 
 var app = builder.Build();
 
