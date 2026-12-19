@@ -50,3 +50,16 @@ if (totalInput && qtyInput && priceInput) {
   qtyInput.addEventListener('input', syncTotal);
   priceInput.addEventListener('input', syncTotal);
 }
+
+const importNameInput = document.querySelector('#item-name');
+const importUnitSelect = document.querySelector('#unit');
+const importNameList = document.querySelector('#ingredient-name-list');
+if (importNameInput && importUnitSelect) {
+  importNameInput.addEventListener('change', () => {
+    const picked = importNameInput.value.trim().toLocaleLowerCase();
+    const match = Array.from(importNameList?.options || []).find((o) => o.value.toLocaleLowerCase() === picked);
+    const unit = match?.textContent?.trim();
+    if (!unit) return;
+    if (Array.from(importUnitSelect.options).some((o) => o.value === unit)) importUnitSelect.value = unit;
+  });
+}
