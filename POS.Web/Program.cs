@@ -119,6 +119,7 @@ builder.Services.AddSingleton(sp =>
 });
 builder.Services.AddSingleton<IMusicConverter, YoutubeMp3Converter>();
 builder.Services.AddSingleton<ConvertYoutubeHandler>();
+builder.Services.AddSingleton<MusicConversionJobStore>();
 
 var app = builder.Build();
 

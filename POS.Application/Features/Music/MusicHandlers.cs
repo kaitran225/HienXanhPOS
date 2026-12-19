@@ -15,7 +15,7 @@ public sealed record MusicConversionDto(byte[] Bytes, string FileName, long Size
 
 public interface IMusicConverter
 {
-    Task<Result<ConvertedMusic>> ConvertAsync(string canonicalYoutubeUrl, string outputFileName, CancellationToken ct = default);
+    Task<Result<ConvertedMusic>> ConvertAsync(string canonicalYoutubeUrl, string outputFileName, CancellationToken ct = default, IProgress<int>? progress = null);
 }
 
 public sealed class ConvertYoutubeHandler(IMusicConverter converter)
@@ -23,11 +23,11 @@ public sealed class ConvertYoutubeHandler(IMusicConverter converter)
     private static readonly string[] Hosts = { "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be" };
     private static readonly Regex IdRegex = new("^[A-Za-z0-9_-]{11}$", RegexOptions.Compiled);
 
-    public async Task<Result<MusicConversionDto>> HandleAsync(string? rawUrl, CancellationToken ct = default)
+    public async Task<Result<MusicConversionDto>> HandleAsync(string? rawUrl, CancellationToken ct = default, IProgress<int>? progress = null)
     {
         var canonical = Normalize(rawUrl, out var id);
         if (canonical is null) return Result<MusicConversionDto>.Failure(new Error("invalid_url", "Link YouTube không hợp lệ."));
-        var result = await converter.ConvertAsync(canonical, id + ".mp3", ct).ConfigureAwait(false);
+        var result = await converter.ConvertAsync(canonical, id + ".mp3", ct, progress).ConfigureAwait(false);
         if (!result.IsSuccess) return Result<MusicConversionDto>.Failure(result.Error!);
         var file = result.Value!;
         return Result<MusicConversionDto>.Success(new MusicConversionDto(file.Bytes, file.FileName, file.SizeBytes));

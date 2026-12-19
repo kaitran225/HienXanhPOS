@@ -26,7 +26,9 @@ const state = {
   shuffle: false,
   repeat: 'all',
   volume: 0.8,
-  busy: false
+  busy: false,
+  addedJobFiles: new Set(),
+  pollTimer: null
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -163,29 +165,80 @@ function setProgress(pct, text) {
   if (progressText && text) progressText.textContent = text;
 }
 
-function startProgress(total, index) {
-  progressWrap?.classList.remove('hidden');
-  let local = 0;
-  setProgress((index / total) * 100, `Đang chuyển ${index + 1}/${total}...`);
-  clearInterval(progressTimer);
-  progressTimer = setInterval(() => {
-    local = Math.min(90, local + Math.max(0.6, (90 - local) * 0.035));
-    const overall = ((index + local / 100) / total) * 100;
-    setProgress(overall, `Đang tải và chuyển MP3 (${index + 1}/${total})...`);
-  }, 250);
-}
-
-function finishProgress(total, index, failed = false) {
-  clearInterval(progressTimer);
-  progressTimer = null;
-  const overall = ((index + 1) / total) * 100;
-  setProgress(failed ? overall - 100 / total : overall, failed ? 'Lỗi chuyển đổi' : `Hoàn tất ${index + 1}/${total}`);
-}
-
-function addTrack(track, autoplay = true) {
+function addJobTrack(job) {
+  if (!job.fileName || state.addedJobFiles.has(job.id)) return null;
+  state.addedJobFiles.add(job.id);
+  const name = job.fileName.replace(/\.mp3$/i, '');
+  const id = job.fileName + '-' + job.id.slice(0, 6);
+  const track = { id, name, url: '/music/' + encodeURIComponent(job.fileName), isLocal: true, duration: 0 };
   state.tracks.unshift(track);
   renderAll();
-  if (autoplay) playTrack(track.id);
+  return track;
+}
+
+async function pollJobs(ids) {
+  clearInterval(state.pollTimer);
+  let lastAdded = null;
+  const poll = async () => {
+    try {
+      const statuses = await Promise.all(ids.map(async (id) => {
+        const res = await fetch('/api/music/youtube/jobs/' + encodeURIComponent(id), { credentials: 'same-origin' });
+        if (!res.ok) throw new Error('Không đọc được tiến độ chuyển nhạc.');
+        return res.json();
+      }));
+      const total = statuses.length;
+      const terminal = statuses.filter((j) => j.status === 'done' || j.status === 'error');
+      const running = statuses.find((j) => j.status === 'running') || statuses.find((j) => j.status === 'queued');
+      const doneCount = statuses.filter((j) => j.status === 'done').length;
+      const failedCount = statuses.filter((j) => j.status === 'error').length;
+      for (const job of statuses) {
+        if (job.status === 'done') {
+          const track = addJobTrack(job);
+          if (track) lastAdded = track;
+        }
+      }
+      const currentPct = running ? Math.max(2, Number(running.progress || 0)) : 100;
+      const overall = ((doneCount + failedCount + (running ? currentPct / 100 : 0)) / total) * 100;
+      const label = running
+        ? (running.status === 'queued' ? `Đang chờ chuyển (${doneCount + failedCount + 1}/${total})...` : `Đang tải và chuyển MP3 (${doneCount + failedCount + 1}/${total})...`)
+        : (failedCount ? `Hoàn tất ${doneCount}/${total}` : `Hoàn tất ${doneCount}/${total}`);
+      setProgress(Math.min(100, terminal.length === total ? 100 : overall), label);
+      if (terminal.length === total) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+        state.busy = false;
+        ytBtn.disabled = false;
+        const failed = statuses.find((j) => j.status === 'error');
+        if (failed) ytError.textContent = failed.error || 'Không thể chuyển video này.';
+        if (ytStatus) ytStatus.textContent = failedCount ? `Đã thêm ${doneCount}/${total} bài.` : `Đã thêm ${doneCount} bài.`;
+        if (lastAdded) playTrack(lastAdded.id);
+      }
+    } catch (err) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+      state.busy = false;
+      ytBtn.disabled = false;
+      progressWrap?.classList.add('hidden');
+      ytError.textContent = err.message;
+    }
+  };
+  await poll();
+  if (state.busy) state.pollTimer = setInterval(poll, 600);
+}
+
+async function resumeRunningJobs() {
+  try {
+    const res = await fetch('/api/music/youtube/jobs', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    const list = await res.json();
+    const active = (list || []).filter((j) => j.status === 'queued' || j.status === 'running').map((j) => j.id);
+    if (!active.length) return;
+    state.busy = true;
+    ytBtn.disabled = true;
+    progressWrap?.classList.remove('hidden');
+    setProgress(2, 'Đang khôi phục tiến độ chuyển nhạc...');
+    await pollJobs(active);
+  } catch { /* ignore resume errors */ }
 }
 
 async function convertLinks() {
@@ -195,44 +248,34 @@ async function convertLinks() {
   if (state.busy) return;
   state.busy = true;
   ytBtn.disabled = true;
+  progressWrap?.classList.remove('hidden');
+  setProgress(1, 'Đang gửi yêu cầu chuyển nhạc...');
   try {
-    for (let i = 0; i < urls.length; i++) {
-      if (ytStatus) ytStatus.textContent = `Đang chuyển ${i + 1}/${urls.length}...`;
-      startProgress(urls.length, i);
-      const token = await getCsrfToken();
-      const res = await fetch('/api/music/youtube', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
-        body: JSON.stringify({ url: urls[i] })
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        throw new Error(data?.error || `Lỗi ${res.status}`);
-      }
-      const blob = await res.blob();
-      const name = decodeURIComponent(res.headers.get('X-Track-Name') || `youtube-${Date.now()}.mp3`).replace(/\.mp3$/i, '');
-      const id = name + '-' + Date.now();
-      addTrack({ id, name, url: URL.createObjectURL(blob), isLocal: true, duration: 0 }, i === urls.length - 1);
-      finishProgress(urls.length, i);
-    }
-    if (ytStatus) ytStatus.textContent = `Đã thêm ${urls.length} bài.`;
+    const token = await getCsrfToken();
+    const res = await fetch('/api/music/youtube/jobs', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
+      body: JSON.stringify({ urls })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`);
+    const ids = data?.jobs || [];
+    if (!ids.length) throw new Error('Không tạo được tác vụ chuyển nhạc.');
     if (ytInput) ytInput.value = '';
+    if (ytStatus) ytStatus.textContent = `Đang chuyển ${ids.length} link...`;
+    await pollJobs(ids);
   } catch (err) {
-    clearInterval(progressTimer);
-    progressTimer = null;
+    clearInterval(state.pollTimer);
+    state.pollTimer = null;
     setProgress(0, 'Lỗi chuyển đổi');
     progressWrap?.classList.add('hidden');
     ytError.textContent = err.message;
     if (ytStatus) ytStatus.textContent = '';
-  } finally {
-    clearInterval(progressTimer);
-    progressTimer = null;
     state.busy = false;
     ytBtn.disabled = false;
   }
 }
-
 ytBtn?.addEventListener('click', convertLinks);
 document.querySelector('#music-add-btn')?.addEventListener('click', () => fileInput?.click());
 fileInput?.addEventListener('change', () => {
@@ -296,3 +339,4 @@ clearBtn?.addEventListener('click', () => {
 });
 
 renderAll();
+resumeRunningJobs();

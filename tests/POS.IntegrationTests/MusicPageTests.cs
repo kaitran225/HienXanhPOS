@@ -13,7 +13,7 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
 
     private sealed class FakeConverter : IMusicConverter
     {
-        public Task<Result<ConvertedMusic>> ConvertAsync(string canonicalYoutubeUrl, string outputFileName, CancellationToken ct = default) =>
+        public Task<Result<ConvertedMusic>> ConvertAsync(string canonicalYoutubeUrl, string outputFileName, CancellationToken ct = default, IProgress<int>? progress = null) =>
             Task.FromResult(Result<ConvertedMusic>.Success(new ConvertedMusic(new byte[] { 1, 2, 3 }, outputFileName, 3)));
     }
 

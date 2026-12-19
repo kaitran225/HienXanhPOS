@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using POS.Application.Features.Music;
+using POS.Web.Services;
 
 namespace POS.Web.Controllers.Api;
 
 public sealed record YoutubeConvertRequest(string? Url);
+public sealed record YoutubeBatchRequest(List<string>? Urls);
 
 [ApiController]
 [Route("api/music")]
-public sealed class MusicController(ConvertYoutubeHandler handler) : ControllerBase
+public sealed class MusicController(ConvertYoutubeHandler handler, MusicConversionJobStore jobs) : ControllerBase
 {
     [HttpPost("youtube")]
     [ValidateAntiForgeryToken]
@@ -24,5 +26,32 @@ public sealed class MusicController(ConvertYoutubeHandler handler) : ControllerB
         var file = result.Value!;
         Response.Headers["X-Track-Name"] = Uri.EscapeDataString(file.FileName);
         return File(file.Bytes, "audio/mpeg", file.FileName);
+    }
+
+    [HttpPost("youtube/jobs")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("music")]
+    public IActionResult StartJobs([FromBody] YoutubeBatchRequest request)
+    {
+        var urls = (request.Urls ?? new List<string>()).Select(u => (u ?? string.Empty).Trim()).Where(u => u.Length > 0).ToList();
+        if (urls.Count == 0 || urls.Count > 20)
+            return BadRequest(new { error = "Nhập từ 1 đến 20 link YouTube.", code = "validation" });
+        foreach (var url in urls)
+        {
+            if (ConvertYoutubeHandler.Normalize(url, out _) is null)
+                return BadRequest(new { error = "Link YouTube không hợp lệ: " + url, code = "invalid_url" });
+        }
+        var ids = jobs.Enqueue(urls);
+        return Ok(new { jobs = ids });
+    }
+
+    [HttpGet("youtube/jobs")]
+    public IActionResult ListJobs() => Ok(jobs.List());
+
+    [HttpGet("youtube/jobs/{id}")]
+    public IActionResult GetJob(string id)
+    {
+        var job = jobs.Get(id);
+        return job is null ? NotFound(new { error = "Không tìm thấy tác vụ chuyển nhạc." }) : Ok(job);
     }
 }
