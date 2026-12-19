@@ -5,12 +5,22 @@ using POS.Data;
 using POS.Data.Repositories;
 using POS.Data.Services;
 using POS.Web;
+using POS.Web.Hosting;
+using POS.Web.Infrastructure.Middleware;
 using POS.Web.Services;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
-
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
-
+var logDir = Path.Combine(builder.Environment.ContentRootPath, "logs");
+Directory.CreateDirectory(logDir);
+builder.Host.UseSerilog((context, _, configuration) => configuration
+    .MinimumLevel.Information()
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File(Path.Combine(logDir, "pos-.log"), rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14));
+builder.Services.AddPosOptions(builder.Configuration);
+builder.Services.AddPosHealthChecks();
 builder.Services.AddSingleton<IDbConnectionFactory, SqliteConnectionFactory>();
 builder.Services.AddSingleton<ICategoryRepository, CategoryRepository>();
 builder.Services.AddSingleton<IMenuItemRepository, MenuItemRepository>();
@@ -42,47 +52,14 @@ try
 {
     app.Services.GetRequiredService<IRecipeCostService>().RefreshMenuCostsAsync().GetAwaiter().GetResult();
 }
-catch
+catch (Exception ex)
 {
-    // Cost cache is optional; calculations are also computed on demand.
+    app.Logger.LogWarning(ex, "Recipe cost cache refresh failed; values will be computed on demand.");
 }
 
-app.Use(async (context, next) =>
-{
-    try
-    {
-        await next();
-    }
-    catch (InvalidOperationException ex)
-    {
-        if (!context.Response.HasStarted)
-        {
-            context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsJsonAsync(new { error = ex.Message });
-        }
-    }
-    catch (SqliteException ex)
-    {
-        if (!context.Response.HasStarted)
-        {
-            var (status, message) = ex.SqliteErrorCode switch
-            {
-                19 or 787 or 1811 => (StatusCodes.Status409Conflict, "Dữ liệu đang được sử dụng hoặc trùng khoá, không thể thực hiện."),
-                _ => (StatusCodes.Status500InternalServerError, "Lỗi cơ sở dữ liệu.")
-            };
-            context.Response.StatusCode = status;
-            await context.Response.WriteAsJsonAsync(new { error = message, detail = ex.Message });
-        }
-    }
-    catch (Exception ex)
-    {
-        if (!context.Response.HasStarted)
-        {
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            await context.Response.WriteAsJsonAsync(new { error = "Có lỗi xảy ra trên máy chủ.", detail = ex.Message });
-        }
-    }
-});
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseSerilogRequestLogging();
 
 app.UseDefaultFiles();
 var contentTypeProvider = new FileExtensionContentTypeProvider();
@@ -99,7 +76,7 @@ app.UseStaticFiles(new StaticFileOptions
         }
     }
 });
-
+app.MapPosHealthEndpoints();
 app.MapApiEndpoints();
 app.MapAdminEndpoints();
 app.MapMusicEndpoints();

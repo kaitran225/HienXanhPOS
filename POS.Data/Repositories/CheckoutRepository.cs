@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
+using POS.Application.Common;
 using POS.Core.Contracts;
 using POS.Core.Models;
 
@@ -26,9 +27,9 @@ public sealed class CheckoutRepository : ICheckoutRepository
     public async Task<CheckoutResult> CompleteSaleAsync(CheckoutRequest request, CancellationToken cancellationToken = default)
     {
         if (request.Lines is null || request.Lines.Count == 0)
-            throw new InvalidOperationException("Đơn hàng chưa có sản phẩm.");
+            throw new ValidationException("Đơn hàng chưa có sản phẩm.");
         if (request.Lines.Any(l => l.Quantity <= 0))
-            throw new InvalidOperationException("Số lượng sản phẩm phải lớn hơn 0.");
+            throw new ValidationException("Số lượng sản phẩm phải lớn hơn 0.");
 
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -46,13 +47,13 @@ public sealed class CheckoutRepository : ICheckoutRepository
                 itemCmd.Parameters.AddWithValue("@Id", line.MenuItemId);
                 await using var reader = await itemCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    throw new InvalidOperationException($"Không tìm thấy sản phẩm #{line.MenuItemId}.");
+                    throw new ValidationException($"Không tìm thấy sản phẩm #{line.MenuItemId}.");
                 items[line.MenuItemId] = (reader.GetString(0), reader.GetDecimal(1));
             }
 
             var subtotal = request.Lines.Sum(l => Math.Round(items[l.MenuItemId].Price * l.Quantity, 2));
             if (subtotal <= 0)
-                throw new InvalidOperationException("Tổng tiền đơn hàng không hợp lệ.");
+                throw new ValidationException("Tổng tiền đơn hàng không hợp lệ.");
 
             // Customer lookup/creation.
             int? customerId = request.CustomerId;
@@ -120,7 +121,7 @@ public sealed class CheckoutRepository : ICheckoutRepository
                 }
                 else
                 {
-                    throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc đã hết hạn.");
+                    throw new ValidationException("Mã giảm giá không hợp lệ hoặc đã hết hạn.");
                 }
             }
 

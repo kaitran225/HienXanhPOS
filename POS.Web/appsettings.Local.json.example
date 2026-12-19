@@ -1,0 +1,7 @@
+{
+  "Auth": {
+    "InitialAdminUsername": "admin",
+    "InitialAdminPassword": "replace-with-a-strong-password",
+    "CookieSecurityMode": "TrustedLanHttp"
+  }
+}
