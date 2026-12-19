@@ -24,7 +24,12 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/music")).StatusCode);
 
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/music")).StatusCode);
+        var page = await client.GetAsync("/music");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        var html = System.Net.WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());
+        Assert.Contains("Trình phát nhạc", html);
+        Assert.Contains("music-now", html);
+        Assert.Contains("music-list-wrap", html);
         var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
         var noToken = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/music/youtube", "{\"url\":\"https://youtu.be/dQw4w9WgXcQ\"}"));
         Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
