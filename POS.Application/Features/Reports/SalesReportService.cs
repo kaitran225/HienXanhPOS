@@ -1,8 +1,9 @@
+using POS.Application.Abstractions;
 using POS.Application.Abstractions.Persistence;
 using POS.Core.Contracts;
 using POS.Core.Models;
 
-namespace POS.Data.Services;
+namespace POS.Application.Features.Reports;
 
 /// <summary>
 /// Single shared aggregation for dashboard + reports.
@@ -14,12 +15,14 @@ public sealed class SalesReportService : ISalesReportService
     private readonly IAnalyticsRepository _analytics;
     private readonly ISalesLogRepository _salesLog;
     private readonly IFinanceRepository _finance;
+    private readonly IBusinessClock _clock;
 
-    public SalesReportService(IAnalyticsRepository analytics, ISalesLogRepository salesLog, IFinanceRepository finance)
+    public SalesReportService(IAnalyticsRepository analytics, ISalesLogRepository salesLog, IFinanceRepository finance, IBusinessClock clock)
     {
         _analytics = analytics;
         _salesLog = salesLog;
         _finance = finance;
+        _clock = clock;
     }
 
     public async Task<SalesReportResult> GetReportAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
@@ -27,7 +30,8 @@ public sealed class SalesReportService : ISalesReportService
         if (toDate < fromDate) (fromDate, toDate) = (toDate, fromDate);
         var fromStr = fromDate.ToString("yyyy-MM-dd");
         var toStr = toDate.ToString("yyyy-MM-dd");
-        var (fromUtc, toUtc) = LocalRangeUtc(fromDate, toDate);
+        var (fromUtc, toUtcExclusive) = _clock.LocalDateRangeToUtc(DateOnly.FromDateTime(fromDate.Date), DateOnly.FromDateTime(toDate.Date));
+        var toUtc = toUtcExclusive.AddSeconds(-1);
         var summary = await _analytics.GetSalesSummaryAsync(fromUtc, toUtc, cancellationToken).ConfigureAwait(false);
         var topPos = await _analytics.GetTopSellingAsync(fromUtc, toUtc, 50, cancellationToken).ConfigureAwait(false);
         var hourly = await _analytics.GetSalesByHourAsync(fromDate.Date, toDate.Date, cancellationToken).ConfigureAwait(false);
@@ -91,14 +95,5 @@ public sealed class SalesReportService : ISalesReportService
                 Balance = finance.Sum(e => e.Income) - finance.Sum(e => e.Expense)
             }
         };
-    }
-
-    private static (DateTime FromUtc, DateTime ToUtc) LocalRangeUtc(DateTime fromDate, DateTime toDate)
-    {
-        var fromLocal = DateTime.SpecifyKind(fromDate.Date, DateTimeKind.Local);
-        var toLocal = DateTime.SpecifyKind(toDate.Date.AddDays(1), DateTimeKind.Local);
-        var fromUtc = TimeZoneInfo.ConvertTimeToUtc(fromLocal, TimeZoneInfo.Local);
-        var toUtc = TimeZoneInfo.ConvertTimeToUtc(toLocal, TimeZoneInfo.Local).AddSeconds(-1);
-        return (fromUtc, toUtc);
     }
 }

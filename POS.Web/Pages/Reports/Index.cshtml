@@ -1,0 +1,72 @@
+@page "/reports"
+@model POS.Web.Pages.Reports.IndexModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Báo cáo";
+    var vn = CultureInfo.GetCultureInfo("vi-VN");
+    var r = Model.View.Report;
+    var s = r.Summary;
+    var maxHour = Math.Max(1, r.Hourly.DefaultIfEmpty(0).Max());
+    var top = r.TopSelling;
+    var maxTop = Math.Max(1, top.DefaultIfEmpty(new POS.Core.Models.SalesReportTopItem()).Max(t => t.Revenue));
+}
+<div class="toolbar-row">
+  <div class="segmented" style="max-width:420px;flex:1">
+    <a class="segmented-item @(Model.View.Range == "today" ? "active" : "")" href="/reports?range=today">Hôm nay</a>
+    <a class="segmented-item @(Model.View.Range == "week" ? "active" : "")" href="/reports?range=week">7 ngày</a>
+    <a class="segmented-item @(Model.View.Range == "month" ? "active" : "")" href="/reports?range=month">30 ngày</a>
+  </div>
+  <form method="get" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <input type="hidden" name="range" value="custom">
+    <input type="date" name="from" class="input" value="@Model.View.From" aria-label="Từ ngày">
+    <span class="muted">→</span>
+    <input type="date" name="to" class="input" value="@Model.View.To" aria-label="Đến ngày">
+    <button type="submit" class="btn btn-secondary btn-sm">Xem</button>
+  </form>
+</div>
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label">Doanh thu • @Model.View.From → @Model.View.To</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", s.TotalRevenue)</div><div class="kpi-sub">POS @String.Format(vn, "{0:N0} ₫", s.PosRevenue) · Sổ bán hàng thủ công @String.Format(vn, "{0:N0} ₫", s.SalesLogRevenue)</div></div>
+  <div class="kpi"><div class="kpi-label">Số đơn</div><div class="kpi-value">@s.OrderCount</div><div class="kpi-sub">Sổ bán hàng thủ công: @s.SalesLogCount dòng</div></div>
+  <div class="kpi"><div class="kpi-label">Giá trị trung bình</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", s.AverageTicket)</div><div class="kpi-sub">@(s.AverageBasis == "order" ? "Theo đơn POS" : s.AverageBasis == "saleslog" ? "Theo dòng sổ thủ công" : "Chưa có dữ liệu")</div></div>
+  <div class="kpi"><div class="kpi-label">Bán chạy nhất</div><div class="kpi-value" style="font-size:17px">@(top.Count > 0 ? top[0].Name : "—")</div><div class="kpi-sub">@(top.Count > 0 ? String.Format(vn, "{0:N0} ₫", top[0].Revenue) : "Chưa có dữ liệu")</div></div>
+</div>
+@if (s.SalesLogExcludedCount > 0)
+{
+  <p class="hint">Sổ bán hàng thủ công: bỏ qua @s.SalesLogExcludedCount dòng không tính vào báo cáo@(s.SalesLogAutoExcludedCount > 0 ? $" ({s.SalesLogAutoExcludedCount} dòng tự động bỏ qua do ngày đã có đơn POS)" : "").</p>
+}
+<section class="card">
+  <div class="section-title"><h2>Doanh thu theo giờ (@Model.View.From → @Model.View.To)</h2></div>
+  <p class="hint">Từ đơn POS, theo múi giờ kinh doanh.</p>
+  <div class="chart-bars">
+    @for (var i = 0; i < r.Hourly.Count; i++)
+    {
+      var v = r.Hourly[i];
+      <div class="chart-bar-wrap" title="@i:00 — @String.Format(vn, "{0:N0} ₫", v)">
+        <div class="chart-bar" style="height:@(Math.Max(2, (int)Math.Round(v / maxHour * 100)))%"></div>
+        <span class="chart-label">@(i % 3 == 0 ? $"{i}h" : "")</span>
+      </div>
+    }
+  </div>
+</section>
+<section class="card">
+  <div class="section-title"><h2>Top món bán chạy</h2></div>
+  @if (top.Count == 0) { <p class="hint">Chưa có đơn hàng hoặc số liệu bán trong khoảng thời gian này.</p> }
+  else
+  {
+    @foreach (var t in top)
+    {
+      <div class="top-item">
+        <div class="top-item-head"><strong>@t.Name</strong><span>@String.Format(vn, "{0:N0} ₫", t.Revenue)</span></div>
+        <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(t.Revenue / maxTop * 100)))%"></div></div>
+      </div>
+    }
+  }
+</section>
+<section class="card">
+  <div class="section-title"><h2>Thu chi trong khoảng</h2></div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-value" style="color:var(--success)">@String.Format(vn, "{0:N0} ₫", r.Finance.Income)</div><div class="kpi-sub">@r.Finance.Count dòng sổ</div></div>
+    <div class="kpi"><div class="kpi-label">Tổng chi</div><div class="kpi-value" style="color:var(--error)">@String.Format(vn, "{0:N0} ₫", r.Finance.Expense)</div></div>
+    <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value" style="color:var(--accent)">@String.Format(vn, "{0:N0} ₫", r.Finance.Balance)</div></div>
+  </div>
+</section>

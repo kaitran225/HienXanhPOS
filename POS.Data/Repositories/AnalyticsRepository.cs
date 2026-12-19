@@ -1,10 +1,17 @@
+using System.Globalization;
+using POS.Application.Abstractions;
 using POS.Core.Contracts;
 using POS.Core.Models;
 namespace POS.Data.Repositories;
 public sealed class AnalyticsRepository : IAnalyticsRepository
 {
     private readonly IDbConnectionFactory _factory;
-    public AnalyticsRepository(IDbConnectionFactory factory) => _factory = factory;
+    private readonly IBusinessClock _clock;
+    public AnalyticsRepository(IDbConnectionFactory factory, IBusinessClock clock)
+    {
+        _factory = factory;
+        _clock = clock;
+    }
 
     public async Task<IReadOnlyList<KeyValuePair<string, float>>> GetTopSellingAsync(DateTime from, DateTime to, int limit = 10, CancellationToken cancellationToken = default)
     {
@@ -24,26 +31,25 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
 
     public async Task<IReadOnlyList<float>> GetSalesByHourAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
-        var values = new float[24];
-        // Orders are stored in UTC; SQLite 'localtime' groups them into the server's local hours.
-        var fromUtc = DateTime.SpecifyKind(from.Date, DateTimeKind.Local).ToUniversalTime();
-        var toUtc = DateTime.SpecifyKind(to.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime().AddSeconds(-1);
+        var values = new decimal[24];
+        var (fromUtc, toUtc) = _clock.LocalDateRangeToUtc(DateOnly.FromDateTime(from.Date), DateOnly.FromDateTime(to.Date));
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "SELECT CAST(strftime('%H', created_at, 'localtime') AS INTEGER) AS h, COALESCE(SUM(total_price), 0) FROM orders WHERE created_at >= @From AND created_at <= @To GROUP BY h");
-        cmd.Parameters.AddWithValue("@From", fromUtc.ToString("yyyy-MM-dd HH:mm:ss"));
-        cmd.Parameters.AddWithValue("@To", toUtc.ToString("yyyy-MM-dd HH:mm:ss"));
+            "SELECT created_at, COALESCE(total_price, 0) FROM orders WHERE created_at >= @From AND created_at < @To");
+        cmd.Parameters.AddWithValue("@From", fromUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("@To", toUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            var hour = reader.GetInt32(0);
-            if (hour is >= 0 and < 24)
-                values[hour] = (float)reader.GetDecimal(1);
+            var raw = reader.GetString(0);
+            if (!DateTime.TryParseExact(raw, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var utc)) continue;
+            utc = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+            var localHour = TimeZoneInfo.ConvertTimeFromUtc(utc, _clock.TimeZone).Hour;
+            if (localHour is >= 0 and < 24) values[localHour] += reader.GetDecimal(1);
         }
-        return values;
+        return values.Select(v => (float)v).ToList();
     }
-
     public async Task<SalesSummaryDto> GetSalesSummaryAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
         await using var conn = _factory.CreateConnection();

@@ -5,6 +5,7 @@ using POS.Application.Features.Finance;
 using POS.Application.Features.Inventory;
 using POS.Application.Features.Menu;
 using POS.Application.Features.Recipes;
+using POS.Application.Features.Reports;
 using POS.Application.Features.SalesLog;
 using POS.Core.Contracts;
 using POS.Data;
