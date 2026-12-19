@@ -7,18 +7,6 @@
 <partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Trình phát", "/music?tab=player", isPlayer), new POS.Web.ViewModels.PageTabItem("Nhập nhạc", "/music?tab=import", !isPlayer) }' />
 
 <section class="page-panel" hidden="@(isPlayer ? null : "hidden")">
-  <div class="music-hero card">
-    <div>
-      <div class="music-kicker">Nhạc nền</div>
-      <h2>Trình phát nhạc</h2>
-      <p class="hint">Chọn một bài trong danh sách phát hoặc nhập thêm nhạc mới.</p>
-    </div>
-    <div class="row-actions">
-      <a class="btn btn-primary" href="/music?tab=import">
-        <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Nhập nhạc
-      </a>
-    </div>
-  </div>
   <div id="music-now"></div>
   <div class="card">
     <div class="section-title">
