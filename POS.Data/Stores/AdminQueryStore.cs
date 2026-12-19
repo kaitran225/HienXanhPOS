@@ -54,7 +54,21 @@ public sealed class AdminQueryStore(IConfiguration configuration) : IAdminQueryS
                 await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
                 while (await reader.ReadAsync(ct).ConfigureAwait(false)) columns.Add(reader.GetString(0));
                 if (columns.Count > 0 && !(name == "users"))
-                    tables.Add(new AdminSchemaTable(name, columns));
+                {
+                    var foreignKeys = new List<AdminForeignKey>();
+                    await using var fkCmd = conn.CreateCommand();
+                    fkCmd.CommandText = "SELECT \"from\", \"table\", \"to\" FROM pragma_foreign_key_list('" + name.Replace("'", "''") + "') ORDER BY id, seq";
+                    await using var fkReader = await fkCmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+                    while (await fkReader.ReadAsync(ct).ConfigureAwait(false))
+                    {
+                        var from = fkReader.GetString(0);
+                        var toTable = fkReader.GetString(1);
+                        var toColumn = fkReader.IsDBNull(2) ? "id" : fkReader.GetString(2);
+                        if (AllowedTables.Contains(toTable))
+                            foreignKeys.Add(new AdminForeignKey(from, toTable, toColumn));
+                    }
+                    tables.Add(new AdminSchemaTable(name, columns, foreignKeys));
+                }
             }
             return Result<IReadOnlyList<AdminSchemaTable>>.Success(tables);
         }

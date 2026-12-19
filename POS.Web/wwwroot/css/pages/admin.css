@@ -23,3 +23,21 @@
 .music-controls .icon-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .music-play-large { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; box-shadow: var(--shadow-sm); flex: none; }
 .music-play-large .icon { width: 22px; height: 22px; }
+
+/* Admin SQL viewer & ERD */
+.admin-template-field { max-width: 420px; }
+.admin-sql-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.admin-result-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 0 8px; }
+.admin-result-head h2 { font-size: calc(16px * var(--type-scale)); }
+.admin-table-list { display: grid; gap: 8px; }
+.erd-wrap { overflow: auto; max-height: 640px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); padding: 10px; }
+.erd-svg { display: block; max-width: none; }
+.erd-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+.erd-node { cursor: pointer; }
+.erd-node:hover .erd-box { stroke: var(--primary); }
+.erd-head { fill: var(--surface-3); }
+.erd-title { fill: var(--text); font-size: 12px; font-weight: 750; }
+.erd-col { fill: var(--muted); font-size: 10.5px; }
+.erd-col-fk { fill: var(--accent); font-weight: 650; }
+.erd-edge { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: .55; }
+.erd-arrow-head { fill: var(--muted); }
