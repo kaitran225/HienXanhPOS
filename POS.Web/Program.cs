@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using POS.Application.Abstractions.Persistence;
 using POS.Application.Features.Inventory;
 using POS.Application.Features.Menu;
+using POS.Application.Features.Recipes;
 using POS.Core.Contracts;
 using POS.Data;
 using POS.Data.Repositories;
@@ -64,6 +65,9 @@ builder.Services.AddSingleton<SaveCategoryHandler>();
 builder.Services.AddSingleton<DeleteCategoryHandler>();
 builder.Services.AddSingleton<SaveDiscountHandler>();
 builder.Services.AddSingleton<DeleteDiscountHandler>();
+builder.Services.AddSingleton<GetRecipesHandler>();
+builder.Services.AddSingleton<SaveRecipeHandler>();
+builder.Services.AddSingleton<DeleteRecipeHandler>();
 
 var app = builder.Build();
 

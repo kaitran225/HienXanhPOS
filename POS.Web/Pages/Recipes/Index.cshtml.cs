@@ -1,0 +1,56 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Features.Recipes;
+
+namespace POS.Web.Pages.Recipes;
+
+public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler saveHandler, DeleteRecipeHandler deleteHandler) : PageModel
+{
+    public RecipeCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.NotebookRecipe>(), Array.Empty<POS.Core.Models.IngredientCatalogItem>());
+    [BindProperty] public int? EditId { get; set; }
+    [BindProperty] public string Title { get; set; } = string.Empty;
+    [BindProperty] public int? MenuItemId { get; set; }
+    [BindProperty] public string? Steps { get; set; }
+    [BindProperty] public string? Note { get; set; }
+    [BindProperty] public List<RecipeItemInput> Items { get; set; } = new();
+    [TempData] public string? Toast { get; set; }
+    [TempData] public string? Error { get; set; }
+
+    public async Task OnGetAsync(int? editId, CancellationToken ct)
+    {
+        await LoadAsync(ct);
+        if (editId.HasValue)
+        {
+            var r = View.Recipes.FirstOrDefault(x => x.Id == editId.Value);
+            if (r is not null)
+            {
+                EditId = r.Id; Title = r.Title; MenuItemId = r.MenuItemId; Steps = r.Steps; Note = r.Note;
+                Items = r.Items.Select(i => new RecipeItemInput { IngredientId = i.IngredientId, IngredientName = i.IngredientName, Quantity = i.Quantity, Unit = i.Unit, Note = i.Note }).ToList();
+            }
+        }
+        if (Items.Count == 0) Items.Add(new RecipeItemInput());
+        if (string.IsNullOrEmpty(Title) && EditId is null) Title = string.Empty;
+    }
+
+    public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
+    {
+        var result = await saveHandler.HandleAsync(new SaveRecipeRequest(EditId, Title, MenuItemId, Steps, Note, Items), ct);
+        if (!result.IsSuccess) Error = result.Error!.Message;
+        else Toast = "Đã lưu công thức";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
+    {
+        var result = await deleteHandler.HandleAsync(id, ct);
+        if (!result.IsSuccess) Error = result.Error!.Message;
+        else Toast = "Đã xoá công thức";
+        return RedirectToPage();
+    }
+
+    private async Task LoadAsync(CancellationToken ct)
+    {
+        var result = await getHandler.HandleAsync(ct);
+        if (result.Value is not null) View = result.Value;
+    }
+}

@@ -1,0 +1,57 @@
+@page "/recipes"
+@model POS.Web.Pages.Recipes.IndexModel
+@{
+    ViewData["Title"] = "Công thức";
+}
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+@if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+<section class="card">
+  <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa công thức" : "Thêm công thức")</h2></div>
+  <form method="post" asp-page-handler="Save">
+    <input type="hidden" name="EditId" value="@Model.EditId" />
+    <div class="form-grid">
+      <div class="field"><label for="r-title">Tên công thức</label><input id="r-title" name="Title" class="input" value="@Model.Title" required></div>
+      <div class="field"><label for="r-steps">Cách làm</label><input id="r-steps" name="Steps" class="input" value="@Model.Steps"></div>
+    </div>
+    <div class="field"><label for="r-note">Ghi chú</label><input id="r-note" name="Note" class="input" value="@Model.Note"></div>
+    <h3>Nguyên liệu</h3>
+    <div id="recipe-items">
+      @for (var i = 0; i < Model.Items.Count; i++)
+      {
+        <div class="recipe-item-row">
+          <input name="Items[@i].IngredientName" class="input" value="@Model.Items[i].IngredientName" placeholder="Nguyên liệu" aria-label="Nguyên liệu">
+          <input name="Items[@i].Quantity" type="number" step="0.01" min="0.01" class="input" value="@Model.Items[i].Quantity" placeholder="SL" aria-label="Số lượng">
+          <input name="Items[@i].Unit" class="input" value="@Model.Items[i].Unit" placeholder="Đơn vị" aria-label="Đơn vị">
+          <input name="Items[@i].Note" class="input" value="@Model.Items[i].Note" placeholder="Ghi chú" aria-label="Ghi chú">
+        </div>
+      }
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" data-action="recipe-add-item">Thêm dòng</button>
+      @if (Model.EditId.HasValue) { <a class="btn btn-secondary" href="/recipes">Huỷ sửa</a> }
+      <button type="submit" class="btn btn-primary">Lưu công thức</button>
+    </div>
+  </form>
+</section>
+<section class="card">
+  <div class="section-title"><h2>Công thức (@Model.View.Recipes.Count)</h2></div>
+  <div class="data-list">
+    @foreach (var r in Model.View.Recipes)
+    {
+      <div class="data-row">
+        <div>
+          <strong>@r.Title</strong>
+          <span class="badge @(r.CostComplete ? "badge-success" : "badge-warning")">@(r.CostComplete ? String.Format("{0:N0} ₫", r.TotalCost ?? 0m) : $"thiếu {r.MissingCostCount} giá")</span>
+          <div class="muted">@string.Join(" • ", r.Items.Select(i => $"{i.IngredientName} {i.Quantity:0.##}{i.Unit}"))</div>
+        </div>
+        <div class="row-actions">
+          <a class="btn btn-secondary btn-sm" href="/recipes?editId=@r.Id">Sửa</a>
+          <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+        </div>
+      </div>
+    }
+  </div>
+</section>
+@section Scripts {
+  <script type="module" src="/js/pages/recipes/editor.js"></script>
+}
