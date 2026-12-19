@@ -22,6 +22,8 @@ public sealed class AdminPageTests : IClassFixture<TestWebAppFactory>
         var adminHtml = await admin.GetStringAsync("/admin");
         Assert.Contains("admin-template", adminHtml);
         Assert.Contains("admin-erd", adminHtml);
+        Assert.Contains("class=\"erd-svg\"", adminHtml);
+        Assert.Contains("data-query-table", adminHtml);
         Assert.Contains("admin-query-panel", adminHtml);
         Assert.Contains("admin-erd-panel", adminHtml);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/admin?tab=erd")).StatusCode);

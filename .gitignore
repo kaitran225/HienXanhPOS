@@ -31,3 +31,5 @@
 POS.Web/appsettings.Local.json
 /Debug/
 backups/
+# Generated admin ERD cache
+**/data/admin-erd-cache.json

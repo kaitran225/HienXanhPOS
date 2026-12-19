@@ -109,6 +109,7 @@ builder.Services.AddSingleton<GetOrderDetailHandler>();
 builder.Services.AddSingleton<UpdateKitchenStatusHandler>();
 builder.Services.AddSingleton<IAdminQueryStore, AdminQueryStore>();
 builder.Services.AddSingleton<AdminQueryService>();
+builder.Services.AddSingleton<AdminErdService>();
 builder.Services.AddSingleton(sp =>
 {
     var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.MusicOptions>>().Value;
