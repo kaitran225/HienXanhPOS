@@ -42,10 +42,12 @@ public sealed class RazorShellTests : IClassFixture<TestWebAppFactory>
     public async Task Legacy_spa_remains_served_and_service_worker_is_static_only()
     {
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
-        await ParityTestHelpers.AssertLegacySpaPageServedAsync(client);
+        var root = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.Redirect, root.StatusCode);
+        Assert.Contains("/pos", root.Headers.Location?.ToString());
 
         var sw = await client.GetStringAsync("/sw.js");
-        Assert.Contains("hienxanh-pos-v63", sw);
+        Assert.Contains("hienxanh-pos-v64", sw);
         Assert.DoesNotContain("cache.put('/index.html'", sw);
         Assert.Contains("caches.delete(key)", sw);
         Assert.Contains("url.pathname.startsWith('/api/')", sw);

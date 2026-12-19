@@ -29,8 +29,9 @@ public sealed class CustomersShiftPageTests : IClassFixture<TestWebAppFactory>
         Assert.Single(search.Value!);
         var nameSearch = await _factory.Services.GetRequiredService<SearchCustomersHandler>().HandleAsync("Văn A");
         Assert.Single(nameSearch.Value!);
-        using var legacy = await ParityTestHelpers.GetJsonAsync(client, "/api/customers?q=0901234567");
-        Assert.Equal(1, legacy.RootElement.GetArrayLength());
+        var page = await client.GetAsync("/customers?q=0901234567");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("Nguyễn Văn A", System.Net.WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync()));
 
         var missing = await _factory.Services.GetRequiredService<DeleteCustomerHandler>().HandleAsync("0999999999");
         Assert.False(missing.IsSuccess);

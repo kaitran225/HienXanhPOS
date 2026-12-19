@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using POS.Application.Abstractions;
 using POS.Application.Abstractions.Persistence;
 using POS.Application.Features.SalesLog;
+using POS.Core.Contracts;
 using POS.Core.Models;
 using Xunit;
 
@@ -43,18 +44,18 @@ public sealed class SalesLogPageTests : IClassFixture<TestWebAppFactory>
         var save = await _factory.Services.GetRequiredService<SaveSalesLogHandler>().HandleAsync(
             new SaveSalesLogRequest(null, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Cà phê đen", 1, 20000m, null, "auto"));
         Assert.True(save.IsSuccess);
-        var reportAuto = await client.GetStringAsync($"/api/analytics/summary?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}");
-        using var autoDoc = JsonDocument.Parse(reportAuto);
-        Assert.Equal(0m, autoDoc.RootElement.GetProperty("summary").GetProperty("salesLogRevenue").GetDecimal());
-        Assert.Equal(1, autoDoc.RootElement.GetProperty("summary").GetProperty("salesLogExcludedCount").GetInt32());
+        var reportService = _factory.Services.GetRequiredService<ISalesReportService>();
+        var day = today.ToDateTime(TimeOnly.MinValue);
+        var autoReport = await reportService.GetReportAsync(day, day);
+        Assert.Equal(0m, autoReport.Summary.SalesLogRevenue);
+        Assert.Equal(1, autoReport.Summary.SalesLogExcludedCount);
 
         var update = await _factory.Services.GetRequiredService<SaveSalesLogHandler>().HandleAsync(
             new SaveSalesLogRequest(save.Value, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Cà phê đen", 1, 20000m, null, "include"));
         Assert.True(update.IsSuccess);
-        var reportInclude = await client.GetStringAsync($"/api/analytics/summary?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}");
-        using var incDoc = JsonDocument.Parse(reportInclude);
-        Assert.Equal(20000m, incDoc.RootElement.GetProperty("summary").GetProperty("salesLogRevenue").GetDecimal());
-        Assert.Equal(1, incDoc.RootElement.GetProperty("summary").GetProperty("salesLogCount").GetInt32());
+        var incReport = await reportService.GetReportAsync(day, day);
+        Assert.Equal(20000m, incReport.Summary.SalesLogRevenue);
+        Assert.Equal(1, incReport.Summary.SalesLogCount);
 
         var handler = _factory.Services.GetRequiredService<SaveSalesLogHandler>();
         var invalid = await handler.HandleAsync(new SaveSalesLogRequest(null, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "X", 1, 1000m, null, "bogus"));

@@ -24,7 +24,7 @@ public sealed class AuthenticationTests : IClassFixture<TestWebAppFactory>
     public async Task Unauthenticated_api_returns_401_json_and_page_redirects()
     {
         using var client = AuthTestHelper.CreateNoRedirect(_factory);
-        var api = await client.GetAsync("/api/bootstrap");
+        var api = await client.GetAsync("/api/admin/schema");
         Assert.Equal(HttpStatusCode.Unauthorized, api.StatusCode);
         Assert.Equal("application/json", api.Content.Headers.ContentType?.MediaType);
         using var json = JsonDocument.Parse(await api.Content.ReadAsStringAsync());
@@ -61,10 +61,10 @@ public sealed class AuthenticationTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Tên đăng nhập hoặc mật khẩu không đúng.", System.Net.WebUtility.HtmlDecode(await unknownRes.Content.ReadAsStringAsync()));
 
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
-        var api = await client.GetAsync("/api/bootstrap");
+        var api = await client.GetAsync("/api/admin/schema");
         Assert.Equal(HttpStatusCode.OK, api.StatusCode);
         using var json = JsonDocument.Parse(await api.Content.ReadAsStringAsync());
-        Assert.True(json.RootElement.GetProperty("items").GetArrayLength() > 0);
+        Assert.Equal(JsonValueKind.Array, json.RootElement.ValueKind);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class AuthenticationTests : IClassFixture<TestWebAppFactory>
             ["__RequestVerificationToken"] = token
         }));
         Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
-        var after = await client.GetAsync("/api/bootstrap");
+        var after = await client.GetAsync("/api/admin/schema");
         Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
     }
 
@@ -106,7 +106,7 @@ public sealed class AuthenticationTests : IClassFixture<TestWebAppFactory>
         {
             Username = username,
             DisplayName = username,
-            Role = UserRole.Cashier,
+            Role = UserRole.Admin,
             PasswordHash = hasher.Hash(password),
             SecurityStamp = Guid.NewGuid().ToString("N"),
             IsActive = true,
@@ -122,7 +122,7 @@ public sealed class AuthenticationTests : IClassFixture<TestWebAppFactory>
     {
         var (username, password, _) = await CreateUserAsync("disabled");
         using var client = await AuthTestHelper.LoginClientAsync(_factory, username, password);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/bootstrap")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/admin/schema")).StatusCode);
 
         var connFactory = _factory.Services.GetRequiredService<POS.Core.Contracts.IDbConnectionFactory>();
         await using var conn = connFactory.CreateConnection();
@@ -135,7 +135,7 @@ public sealed class AuthenticationTests : IClassFixture<TestWebAppFactory>
         cmd.Parameters.Add(p);
         await cmd.ExecuteNonQueryAsync();
 
-        var after = await client.GetAsync("/api/bootstrap");
+        var after = await client.GetAsync("/api/admin/schema");
         Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
     }
 
@@ -144,11 +144,11 @@ public sealed class AuthenticationTests : IClassFixture<TestWebAppFactory>
     {
         var (username, password, userId) = await CreateUserAsync("pwchange");
         using var client = await AuthTestHelper.LoginClientAsync(_factory, username, password);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/bootstrap")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/admin/schema")).StatusCode);
         var handler = _factory.Services.GetRequiredService<ChangePasswordHandler>();
         var result = await handler.HandleAsync(new ChangePasswordRequest(userId, password, "New-Password-456!"));
         Assert.True(result.IsSuccess);
-        var after = await client.GetAsync("/api/bootstrap");
+        var after = await client.GetAsync("/api/admin/schema");
         Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
     }
 
@@ -158,35 +158,25 @@ public sealed class AuthenticationTests : IClassFixture<TestWebAppFactory>
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         var cases = new (HttpMethod Method, string Path, string Body)[]
         {
-            (HttpMethod.Post, "/api/categories", "{\"name\":\"NoToken\"}"),
-            (HttpMethod.Post, "/api/menu-items", "{}"),
-            (HttpMethod.Post, "/api/orders/checkout", "{}"),
-            (HttpMethod.Post, "/api/orders/1/refund", "{}"),
-            (HttpMethod.Patch, "/api/orders/1/kitchen-status", "{}"),
-            (HttpMethod.Post, "/api/customers", "{}"),
-            (HttpMethod.Post, "/api/ingredients", "{}"),
-            (HttpMethod.Put, "/api/ingredients/1/conversions", "{\"conversions\":[]}"),
-            (HttpMethod.Post, "/api/sales-log", "{}"),
-            (HttpMethod.Post, "/api/finance", "{}"),
-            (HttpMethod.Post, "/api/recipes", "{}"),
-            (HttpMethod.Post, "/api/shifts/start", "{}"),
-            (HttpMethod.Post, "/api/music/youtube", "{}"),
-            (HttpMethod.Post, "/api/admin/query", "{\"sql\":\"SELECT 1\"}")
+            (HttpMethod.Post, "/api/pos/checkout", "{}"),
+            (HttpMethod.Post, "/api/admin/query", "{\"sql\":\"SELECT 1\"}"),
+            (HttpMethod.Post, "/api/music/youtube", "{}")
         };
         foreach (var (method, path, body) in cases)
         {
             var res = await client.SendAsync(AuthTestHelper.Json(method, path, body));
             Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-            var text = await res.Content.ReadAsStringAsync();
-            Assert.Contains("antiforgery", text);
+            Assert.Contains("antiforgery", await res.Content.ReadAsStringAsync());
         }
+        var noTokenLogout = await client.PostAsync("/Account/Logout", new StringContent(""));
+        Assert.Equal(HttpStatusCode.BadRequest, noTokenLogout.StatusCode);
 
         var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
-        var okRes = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/categories", "{\"name\":\"Antiforgery OK\"}", token));
-        Assert.True(okRes.IsSuccessStatusCode, $"Expected success, got {(int)okRes.StatusCode} {await okRes.Content.ReadAsStringAsync()}");
+        var okRes = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/admin/query", "{\"sql\":\"SELECT 1\"}", token));
+        Assert.Equal(HttpStatusCode.OK, okRes.StatusCode);
 
         using var other = await AuthTestHelper.LoginClientAsync(_factory);
-        var cross = await other.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/categories", "{\"name\":\"Cross\"}", token));
+        var cross = await other.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/admin/query", "{\"sql\":\"SELECT 1\"}", token));
         Assert.Equal(HttpStatusCode.BadRequest, cross.StatusCode);
         Assert.Contains("antiforgery", await cross.Content.ReadAsStringAsync());
     }

@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: dotnet restore HienXanh.sln
+      - run: dotnet build HienXanh.sln --no-restore
+      - run: dotnet test HienXanh.sln --no-build
+      - run: node scripts/check-file-lines.mjs
+      - run: dotnet list package --vulnerable --include-transitive

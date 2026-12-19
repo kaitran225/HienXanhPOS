@@ -41,12 +41,10 @@ public sealed class RepositorySplitTests : IClassFixture<TestWebAppFactory>
         Assert.NotEmpty(await recipes.GetRecipesAsync());
 
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
-        foreach (var path in new[] { "/api/finance", "/api/sales-log", "/api/ingredients/catalog", "/api/recipes" })
+        foreach (var path in new[] { "/finance", "/saleslog", "/inventory", "/recipes" })
         {
             var res = await client.GetAsync(path);
             Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
-            Assert.True(doc.RootElement.ValueKind is JsonValueKind.Object or JsonValueKind.Array);
         }
     }
 }

@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using POS.Core.Contracts;
 using Xunit;
 
 namespace POS.IntegrationTests;
@@ -24,9 +26,13 @@ public sealed class ReportsPageTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Doanh thu", html);
         Assert.Contains("Thu chi trong khoảng", html);
 
-        using var doc = await ParityTestHelpers.GetJsonAsync(client, "/api/analytics/summary?from=2026-12-12&to=2026-12-18");
-        foreach (var key in new[] { "from", "to", "summary", "topSelling", "hourly", "finance" })
-            Assert.True(doc.RootElement.TryGetProperty(key, out _), key);
-        Assert.Equal(24, doc.RootElement.GetProperty("hourly").GetArrayLength());
+        var report = await _factory.Services.GetRequiredService<ISalesReportService>().GetReportAsync(new DateTime(2026, 12, 12), new DateTime(2026, 12, 18));
+        Assert.Equal("2026-12-12", report.From);
+        Assert.Equal("2026-12-18", report.To);
+        Assert.NotNull(report.Summary);
+        Assert.NotNull(report.TopSelling);
+        Assert.NotNull(report.Hourly);
+        Assert.NotNull(report.Finance);
+        Assert.Equal(24, report.Hourly.Count);
     }
 }

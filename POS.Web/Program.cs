@@ -19,7 +19,6 @@ using POS.Data.Integrations;
 using POS.Data.Repositories;
 using POS.Data.Stores;
 using POS.Data.Services;
-using POS.Web;
 using POS.Web.Hosting;
 using POS.Web.Infrastructure.Authorization;
 using POS.Web.Infrastructure.Middleware;
@@ -131,7 +130,6 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseSerilogRequestLogging();
 
-app.UseDefaultFiles();
 var contentTypeProvider = new FileExtensionContentTypeProvider();
 contentTypeProvider.Mappings[".webmanifest"] = "application/manifest+json";
 app.UseStaticFiles(new StaticFileOptions
@@ -153,45 +151,13 @@ app.UseMiddleware<AntiforgeryValidationMiddleware>();
 app.MapPosHealthEndpoints();
 app.MapControllers();
 app.MapRazorPages();
-app.MapApiEndpoints();
 
-var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
-var indexHtml = Path.Combine(webRoot, "index.html");
-var spaRoutes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+app.MapGet("/api/health", (IConfiguration config) => Results.Ok(new
 {
-    "pos", "orders", "menu", "inventory", "music", "finance", "saleslog",
-    "recipes", "reports", "customers", "shift", "admin", "settings"
-};
-app.MapFallback(async context =>
-{
-    if (context.Request.Path.StartsWithSegments("/api"))
-    {
-        context.Response.StatusCode = StatusCodes.Status404NotFound;
-        await context.Response.WriteAsJsonAsync(new { error = "Không tìm thấy API." });
-        return;
-    }
-    var method = context.Request.Method;
-    if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method))
-    {
-        context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
-        return;
-    }
-    var requestPath = context.Request.Path.Value ?? "/";
-    if (Path.HasExtension(requestPath))
-    {
-        context.Response.StatusCode = StatusCodes.Status404NotFound;
-        return;
-    }
-    var route = requestPath.Trim('/').Split('/')[0];
-    var acceptsHtml = context.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
-    if (route.Length > 0 && !spaRoutes.Contains(route) && !acceptsHtml)
-    {
-        context.Response.StatusCode = StatusCodes.Status404NotFound;
-        return;
-    }
-    context.Response.ContentType = "text/html; charset=utf-8";
-    await context.Response.SendFileAsync(indexHtml);
-});
+    status = "ok",
+    database = "sqlite",
+    path = config["Database:Path"] ?? "data/hienxanh.db"
+})).AllowAnonymous();
 
 app.Run();
 

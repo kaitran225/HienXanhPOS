@@ -211,30 +211,24 @@ public sealed class CheckoutTests : IClassFixture<TestWebAppFactory>
     public async Task Legacy_checkout_adapter_requires_key_and_returns_same_shape()
     {
         var (itemId, price) = await PrepareProductAsync();
-        using var client = await AuthTestHelper.LoginClientAsync(_factory);
-        var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
-        var noKey = JsonSerializer.Serialize(new
+        var adapter = _factory.Services.GetRequiredService<LegacyCheckoutRequestAdapter>();
+        var handler = _factory.Services.GetRequiredService<CheckoutHandler>();
+        var legacy = new POS.Core.Models.CheckoutRequest
         {
-            lines = new[] { new { menuItemId = itemId, quantity = 1, optionValueIds = Array.Empty<int>() } },
-            serviceType = "Takeaway", paymentMethod = "Cash", amountPaid = 100000m, username = "ignored"
-        });
-        var missing = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/orders/checkout", noKey, token));
-        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+            Lines = new List<POS.Core.Models.CheckoutLine> { new() { MenuItemId = itemId, Quantity = 1 } },
+            ServiceType = "Takeaway", PaymentMethod = "Cash", AmountPaid = 100000m, Username = "spoofed-user"
+        };
+        var missing = adapter.Adapt(legacy, "admin");
+        Assert.False(missing.IsSuccess);
+        Assert.Equal("validation", missing.Error!.Code);
 
-        var key = Guid.NewGuid().ToString("N");
-        var body = JsonSerializer.Serialize(new
-        {
-            clientRequestId = key,
-            lines = new[] { new { menuItemId = itemId, quantity = 1, optionValueIds = Array.Empty<int>() } },
-            serviceType = "Takeaway", paymentMethod = "Cash", amountPaid = 100000m, username = "spoofed-user"
-        });
-        var ok = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/orders/checkout", body, token));
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-        using var doc = JsonDocument.Parse(await ok.Content.ReadAsStringAsync());
-        Assert.True(doc.RootElement.TryGetProperty("result", out var result));
-        Assert.True(result.TryGetProperty("orderId", out _));
-        Assert.True(doc.RootElement.TryGetProperty("receipt", out var receipt));
-        Assert.True(receipt.TryGetProperty("text", out _));
+        legacy.ClientRequestId = Guid.NewGuid().ToString("N");
+        var adapted = adapter.Adapt(legacy, "admin");
+        Assert.True(adapted.IsSuccess);
+        var ok = await handler.HandleAsync(adapted.Value!, "admin");
+        Assert.True(ok.IsSuccess, ok.Error?.Message);
+        Assert.True(ok.Value!.Result.OrderId > 0);
+        Assert.Contains("Tổng cộng", ok.Value.Receipt.Text);
         Assert.True(price > 0);
     }
 

@@ -62,7 +62,8 @@ public sealed class MenuPageTests : IClassFixture<TestWebAppFactory>
         Assert.False(missing.IsSuccess);
         Assert.Equal("not_found", missing.Error!.Code);
 
-        using var bootstrap = await ParityTestHelpers.GetJsonAsync(client, "/api/bootstrap");
-        Assert.True(bootstrap.RootElement.GetProperty("items").GetArrayLength() > 0);
+        var posPage = await client.GetAsync("/pos");
+        Assert.Equal(HttpStatusCode.OK, posPage.StatusCode);
+        Assert.Contains("Test Product", System.Net.WebUtility.HtmlDecode(await posPage.Content.ReadAsStringAsync()));
     }
 }

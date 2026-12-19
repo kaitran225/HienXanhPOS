@@ -49,15 +49,16 @@ public sealed class SecurityHeaderTests : IClassFixture<TestWebAppFactory>
     public async Task Legacy_spa_index_has_no_inline_script_and_theme_init_loads()
     {
         using var client = _factory.CreateClient();
-        var index = await client.GetStringAsync("/");
-        var inlineScripts = Regex.Matches(index, "<script(?![^>]*\\bsrc=)[^>]*>", RegexOptions.IgnoreCase);
+        var login = await client.GetStringAsync("/Account/Login");
+        var inlineScripts = Regex.Matches(login, "<script(?![^>]*\\bsrc=)[^>]*>", RegexOptions.IgnoreCase);
         Assert.Empty(inlineScripts);
 
         var theme = await client.GetAsync("/js/theme-init.js");
         Assert.Equal(HttpStatusCode.OK, theme.StatusCode);
 
-        var app = await client.GetStringAsync("/app.js");
-        Assert.DoesNotContain("eval(", app);
-        Assert.DoesNotContain("new Function", app);
+        using var authed = await AuthTestHelper.LoginClientAsync(_factory);
+        var pos = await authed.GetStringAsync("/pos");
+        Assert.DoesNotContain("<script>", pos);
+        Assert.Equal(HttpStatusCode.NotFound, (await authed.GetAsync("/app.js")).StatusCode);
     }
 }

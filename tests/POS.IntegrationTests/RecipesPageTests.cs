@@ -33,9 +33,8 @@ public sealed class RecipesPageTests : IClassFixture<TestWebAppFactory>
         }));
         Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
 
-        using var doc = await ParityTestHelpers.GetJsonAsync(client, "/api/recipes");
-        var found = doc.RootElement.EnumerateArray().Any(r => r.GetProperty("title").GetString() == "Test Recipe");
-        Assert.True(found);
+        var after = await client.GetAsync("/recipes");
+        Assert.Contains("Test Recipe", System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync()));
 
         var handler = _factory.Services.GetRequiredService<SaveRecipeHandler>();
         var invalid = await handler.HandleAsync(new SaveRecipeRequest(null, "Bad", null, "", null, new[] { new RecipeItemInput { IngredientName = "X", Quantity = 0, Unit = "g" } }));

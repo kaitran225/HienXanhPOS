@@ -27,8 +27,8 @@ public sealed class FinancePageTests : IClassFixture<TestWebAppFactory>
         }));
         Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
 
-        using var doc = await ParityTestHelpers.GetJsonAsync(client, "/api/finance");
-        Assert.True(doc.RootElement.GetProperty("entries").GetArrayLength() >= 1);
+        var after = await client.GetAsync("/finance");
+        Assert.Contains("Test finance", System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync()));
 
         var handler = _factory.Services.GetRequiredService<SaveFinanceHandler>();
         var invalid = await handler.HandleAsync(new SaveFinanceRequest(null, "2026-12-19", "Zero", 0m, 0m, null));
