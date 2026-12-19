@@ -41,3 +41,15 @@
 .erd-col-fk { fill: var(--accent); font-weight: 650; }
 .erd-edge { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: .55; }
 .erd-arrow-head { fill: var(--muted); }
+.admin-table-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-items: start; }
+.schema-card { border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+.schema-card summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.schema-card summary::-webkit-details-marker { display: none; }
+.schema-card summary::before { content: "▸"; color: var(--muted); font-size: 11px; flex: none; transition: transform .15s ease; }
+.schema-card[open] summary::before { content: "▾"; }
+.schema-card[open] summary { border-bottom: 1px solid var(--border); }
+.schema-name { flex: 1; min-width: 0; font-size: calc(13.5px * var(--type-scale)); font-weight: 750; word-break: break-word; }
+.schema-count { flex: none; font-size: calc(11px * var(--type-scale)); color: var(--muted); background: var(--surface-3); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.schema-cols { display: flex; flex-wrap: wrap; gap: 6px; padding: 11px 12px 12px; }
+.schema-col { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: calc(11.5px * var(--type-scale)); padding: 3px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+.schema-col-fk { border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); color: var(--accent); font-weight: 650; }

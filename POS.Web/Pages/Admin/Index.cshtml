@@ -51,14 +51,23 @@
   <div class="card">
     <div class="section-title">
       <h2>Lược đồ dữ liệu (@Model.Tables.Count bảng)</h2>
+      <span class="hint">Cột được tô màu là khóa ngoại</span>
     </div>
     <div class="admin-table-list">
       @foreach (var table in Model.Tables)
       {
-        <details class="conversion-card">
-          <summary><strong>@table.Name</strong> <span class="muted">(@table.Columns.Count cột)</span></summary>
-          <p class="hint">@string.Join(", ", table.Columns)</p>
-          <button type="button" class="btn btn-secondary btn-sm" data-query-table="@table.Name">Truy vấn bảng này</button>
+        var fkColumns = new HashSet<string>((table.ForeignKeys ?? Array.Empty<POS.Application.Features.Admin.AdminForeignKey>()).Select(f => f.FromColumn), StringComparer.OrdinalIgnoreCase);
+        <details class="schema-card">
+          <summary>
+            <span class="schema-name">@table.Name</span>
+            <span class="schema-count">@table.Columns.Count cột</span>
+          </summary>
+          <div class="schema-cols">
+            @foreach (var col in table.Columns)
+            {
+              <span class="schema-col @(fkColumns.Contains(col) ? "schema-col-fk" : "")">@col</span>
+            }
+          </div>
         </details>
       }
     </div>
