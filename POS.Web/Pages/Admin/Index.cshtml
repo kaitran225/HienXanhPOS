@@ -53,7 +53,7 @@
       <button type="button" class="btn btn-ghost btn-sm" data-erd-zoom="reset">100%</button>
       <span class="hint">Ctrl + cuộn để phóng to • kéo nền để di chuyển</span>
     </div>
-    <div id="admin-erd" class="erd-wrap">@if (Model.ErdSvg.Length > 0) { @Html.Raw(Model.ErdSvg) } else { <p class="hint">Không đọc được lược đồ dữ liệu.</p> }</div>
+    <div id="admin-erd" class="erd-wrap" tabindex="0" role="region" aria-label="Sơ đồ quan hệ dữ liệu (ERD)">@if (Model.ErdSvg.Length > 0) { @Html.Raw(Model.ErdSvg) } else { <p class="hint">Không đọc được lược đồ dữ liệu.</p> }</div>
   </div>
 </section>
 
@@ -63,7 +63,7 @@
       <h2>Lược đồ dữ liệu (@Model.Tables.Count bảng)</h2>
       <span class="hint">Cột được tô màu là khóa ngoại</span>
     </div>
-    <div class="schema-table-wrap">
+    <div class="schema-table-wrap" tabindex="0" role="region" aria-label="Bảng lược đồ dữ liệu">
       <table class="schema-table">
         <thead>
           <tr><th>Bảng</th><th class="num">Cột</th><th>Các cột</th><th>Khóa ngoại</th></tr>

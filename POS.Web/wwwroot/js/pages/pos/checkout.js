@@ -32,6 +32,7 @@ function totals() {
 }
 
 function renderProducts() {
+  grid?.removeAttribute('aria-busy');
   if (grid) grid.innerHTML = productCardsHtml(filteredItems());
   if (chips) chips.innerHTML = categoryChipsHtml(catalog.categories || [], state.categoryId);
 }

@@ -19,7 +19,10 @@
 .product-card:hover { border-color: var(--border-strong); transform: translateY(-3px); box-shadow: var(--shadow); }
 .product-card:active { transform: scale(.985); }
 .product-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.product-card.out-of-stock { opacity: .55; }
+.product-card.out-of-stock { opacity: 1; background: var(--surface-2); }
+.product-card.out-of-stock .product-thumb { opacity: .55; }
+.product-card.out-of-stock .product-name, .product-card.out-of-stock .product-meta .price { color: var(--muted); }
+.product-card.out-of-stock .product-meta .stock { color: var(--error); font-weight: 600; }
 .product-thumb {
   position: relative; width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 11px;
   background: var(--surface-2);

@@ -2,6 +2,6 @@
 <nav class="segmented page-tabs" aria-label="Mục trong trang">
   @foreach (var tab in Model)
   {
-      <a class="page-tab @(tab.Active ? "active" : "")" href="@tab.Href" role="tab" aria-selected="@(tab.Active ? "true" : "false")" aria-current="@(tab.Active ? "page" : null)">@tab.Label</a>
+      <a class="page-tab @(tab.Active ? "active" : "")" href="@tab.Href" aria-current="@(tab.Active ? "page" : null)">@tab.Label</a>
   }
 </nav>
