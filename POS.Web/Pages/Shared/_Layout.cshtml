@@ -13,7 +13,7 @@
   <meta name="theme-color" content="#F5F4F0">
   <title>@title — Hiên Xanh Coffee</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <script src="/js/theme-init.js" asp-append-version="true"></script>
   <link rel="stylesheet" href="/css/tokens.css" asp-append-version="true">
@@ -39,13 +39,12 @@
   <div id="app-shell">
     <header class="app-bar">
       <a class="app-brand" href="/" aria-label="Bảng điều khiển Hiên Xanh">
-        <span class="brand-mark"><img src="/icons/brand-mark.svg" alt="Hiên Xanh Coffee"></span>
-        <span class="app-brand-text"><strong>Hiên Xanh</strong><small>Coffee • POS</small></span>
+        <img class="brand-logo brand-logo-light" src="/images/brand/logo-light.png" alt="">
+        <img class="brand-logo brand-logo-dark" src="/images/brand/logo-dark.png" alt="">
+        <img class="brand-text brand-text-light" src="/images/brand/text-brown.png" alt="Hiên Xanh Coffee">
+        <img class="brand-text brand-text-dark" src="/images/brand/text-white.png" alt="">
       </a>
       <nav class="app-bar-actions" aria-label="Điều hướng nhanh">
-        <a class="icon-btn @Active("/")" href="/" aria-label="Bảng điều khiển" title="Bảng điều khiển">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-home"></use></svg>
-        </a>
         <a class="btn btn-primary btn-sm app-pos-link" href="/pos">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-sell"></use></svg> Bán hàng
         </a>

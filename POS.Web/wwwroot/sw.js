@@ -1,14 +1,16 @@
-const CACHE = 'hienxanh-pos-v64';
+﻿const CACHE = 'hienxanh-pos-v65';
 const SHELL = [
   '/css/tokens.css',
   '/css/base.css',
   '/css/layout.css',
   '/css/components.css',
   '/js/theme-init.js',
-  '/js/app-shell.js',
   '/manifest.webmanifest',
-  '/icons/icon.svg',
-  '/icons/brand-mark.svg',
+  '/images/brand/logo-light.png',
+  '/images/brand/logo-dark.png',
+  '/images/brand/text-brown.png',
+  '/images/brand/text-white.png',
+  '/icons/icon.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png'
 ];

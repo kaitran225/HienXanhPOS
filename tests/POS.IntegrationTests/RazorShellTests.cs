@@ -50,7 +50,7 @@ public sealed class RazorShellTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Bảng điều khiển", System.Net.WebUtility.HtmlDecode(home));
 
         var sw = await client.GetStringAsync("/sw.js");
-        Assert.Contains("hienxanh-pos-v64", sw);
+        Assert.Contains("hienxanh-pos-v65", sw);
         Assert.DoesNotContain("cache.put('/index.html'", sw);
         Assert.Contains("caches.delete(key)", sw);
         Assert.Contains("url.pathname.startsWith('/api/')", sw);
