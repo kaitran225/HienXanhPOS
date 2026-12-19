@@ -23,3 +23,28 @@
 .ledger-row:last-child { border-bottom: 0; }
 .ledger-date { font-size: calc(12.5px * var(--type-scale)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .ledger-desc { display: flex; flex-direction: column; min-width: 0; }
+
+/* Product list */
+.product-list { display: grid; gap: 10px; }
+.product-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-left-width: 4px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-sm); transition: border-color .15s, box-shadow .15s; }
+.product-row:hover { box-shadow: var(--shadow); }
+.product-row.is-ok { border-left-color: var(--success); }
+.product-row.is-low { border-left-color: var(--warning); }
+.product-row.is-out { border-left-color: var(--error); background: color-mix(in srgb, var(--error-bg) 35%, var(--surface)); }
+.product-row.is-unknown { border-left-color: var(--border); }
+.product-main { min-width: 0; display: grid; gap: 7px; }
+.product-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.product-name { font-size: calc(14.5px * var(--type-scale)); font-weight: 750; }
+.product-cat { font-size: calc(11px * var(--type-scale)); font-weight: 650; color: var(--muted); background: var(--surface-3); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
+.product-facts { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+.product-fact { display: inline-flex; align-items: baseline; gap: 5px; font-size: calc(12.5px * var(--type-scale)); color: var(--muted); }
+.product-fact strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.product-actions { flex: none; display: flex; align-items: center; gap: 6px; }
+.product-actions form { margin: 0; }
+.product-actions .btn { display: inline-flex; align-items: center; gap: 5px; }
+.product-delete { color: var(--error); }
+.product-delete:hover:not(:disabled) { background: var(--error-bg); border-color: color-mix(in srgb, var(--error) 35%, transparent); }
+@media (max-width: 620px) {
+  .product-row { align-items: stretch; flex-direction: column; }
+  .product-actions { justify-content: flex-end; }
+}

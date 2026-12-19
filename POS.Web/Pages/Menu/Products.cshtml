@@ -10,26 +10,42 @@
 
 <section class="page-panel" hidden="@(isList ? null : "hidden")">
   <div class="module-head card">
-    <div><div class="music-kicker">Thực đơn</div><h2>Sản phẩm (@Model.View.Products.Count)</h2><p class="hint">Danh sách món, giá bán và giá vốn tính từ công thức.</p></div>
+    <div><div class="music-kicker">Thực đơn</div><h2>Sản phẩm (@Model.View.Products.Count)</h2><p class="hint">Danh sách món, giá bán, giá vốn và ước tính nguyên liệu từ quản lý nguyên liệu.</p></div>
     <a class="btn btn-primary" href="/menu/products?tab=entry">Nhập thực đơn</a>
   </div>
   <section class="card">
-    <div class="data-list">
+    <div class="product-list">
       @foreach (var p in Model.View.Products)
       {
         var cat = Model.View.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Name ?? "?";
         var estimate = 0;
         var hasEstimate = Model.View.StockEstimates is not null && Model.View.StockEstimates.TryGetValue(p.Id, out estimate);
-        <div class="data-row">
-          <div>
-            <strong>@p.Name</strong>
-            <div class="muted">@cat • bán @String.Format("{0:N0} ₫", p.SellPrice) • vốn @(p.CostPrice.HasValue ? String.Format("{0:N0} ₫", p.CostPrice.Value) : "—")@(hasEstimate ? (estimate <= 0 ? " • hết nguyên liệu" : $" • ước tính ~{estimate} phần") : "")</div>
+        var stockClass = !hasEstimate ? "is-unknown" : estimate <= 0 ? "is-out" : estimate <= 5 ? "is-low" : "is-ok";
+        var badgeClass = !hasEstimate ? "badge-muted" : estimate <= 0 ? "badge-error" : estimate <= 5 ? "badge-warning" : "badge-success";
+        var stockLabel = !hasEstimate ? "Chưa ước tính" : estimate <= 0 ? "Hết nguyên liệu" : estimate <= 5 ? $"Sắp hết • còn ~{estimate}" : $"Còn ~{estimate} phần";
+        <article class="product-row @stockClass">
+          <div class="product-main">
+            <div class="product-head">
+              <strong class="product-name">@p.Name</strong>
+              <span class="product-cat">@cat</span>
+            </div>
+            <div class="product-facts">
+              <span class="product-fact"><span>Bán</span><strong>@String.Format("{0:N0} ₫", p.SellPrice)</strong></span>
+              <span class="product-fact"><span>Vốn</span><strong>@(p.CostPrice.HasValue ? String.Format("{0:N0} ₫", p.CostPrice.Value) : "—")</strong></span>
+              <span class="badge @badgeClass">@stockLabel</span>
+            </div>
           </div>
-          <div class="row-actions">
-            <a class="btn btn-secondary btn-sm" href="/menu/products?tab=entry&editId=@p.Id">Sửa</a>
-            <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+          <div class="product-actions">
+            <a class="btn btn-secondary btn-sm" href="/menu/products?tab=entry&editId=@p.Id">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
+            </a>
+            <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id">
+              <button type="submit" class="btn btn-ghost btn-sm product-delete">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá
+              </button>
+            </form>
           </div>
-        </div>
+        </article>
       }
     </div>
   </section>
