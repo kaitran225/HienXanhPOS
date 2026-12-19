@@ -10,6 +10,7 @@ namespace POS.Web.Controllers.Api;
 
 public sealed record YoutubeConvertRequest(string? Url);
 public sealed record YoutubeBatchRequest(List<string>? Urls);
+public sealed record RenameTrackRequest(string? FileName, string? Name);
 
 [ApiController]
 [Route("api/music")]
@@ -17,6 +18,16 @@ public sealed class MusicController(ConvertYoutubeHandler handler, MusicConversi
 {
     [HttpGet("tracks")]
     public IActionResult Tracks() => Ok(MusicLibrary.List(env, options.Value));
+
+    [HttpPost("tracks/rename")]
+    [ValidateAntiForgeryToken]
+    public IActionResult RenameTrack([FromBody] RenameTrackRequest request)
+    {
+        var result = MusicLibrary.Rename(env, options.Value, request.FileName, request.Name);
+        return result.Ok
+            ? Ok(result.Track)
+            : StatusCode(result.StatusCode, new { error = result.Error, code = result.StatusCode == 409 ? "duplicate" : "invalid" });
+    }
 
     [HttpPost("youtube")]
     [ValidateAntiForgeryToken]

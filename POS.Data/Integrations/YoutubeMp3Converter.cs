@@ -22,7 +22,7 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
         try
         {
             Directory.CreateDirectory(workDir);
-            var outputTemplate = Path.Combine(workDir, "%(id)s.%(ext)s");
+            var outputTemplate = Path.Combine(workDir, "%(title).120B.%(ext)s");
             var args = new List<string>
             {
                 "--no-config", "--no-playlist", "--no-warnings",
@@ -65,9 +65,9 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
             if (info.Length <= 0 || (settings.MaxFileSizeMb > 0 && info.Length > (long)settings.MaxFileSizeMb * 1024 * 1024))
                 return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Tệp MP3 không hợp lệ."));
             var bytes = await File.ReadAllBytesAsync(full, ct).ConfigureAwait(false);
-            var baseName = Path.GetFileNameWithoutExtension(outputFileName);
-            if (string.IsNullOrWhiteSpace(baseName) || baseName.Any(c => !char.IsLetterOrDigit(c) && c is not ('-' or '_')))
-                baseName = "youtube-" + Guid.NewGuid().ToString("N")[..8];
+            var baseName = MusicFileName.Sanitize(Path.GetFileNameWithoutExtension(full));
+            if (baseName.Length == 0) baseName = MusicFileName.Sanitize(Path.GetFileNameWithoutExtension(outputFileName));
+            if (baseName.Length == 0) baseName = "youtube-" + Guid.NewGuid().ToString("N")[..8];
             var safeName = baseName + ".mp3";
             var target = Path.Combine(Path.GetFullPath(settings.OutputPath), safeName);
             var suffix = 1;
