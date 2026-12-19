@@ -11,22 +11,22 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <script src="/js/theme-init.js"></script>
-  <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/layout.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/pages/pos.css">
-  <link rel="stylesheet" href="/css/pages/menu.css">
-  <link rel="stylesheet" href="/css/pages/inventory.css">
-  <link rel="stylesheet" href="/css/pages/recipes.css">
-  <link rel="stylesheet" href="/css/pages/reports.css">
-  <link rel="stylesheet" href="/css/pages/saleslog.css">
-  <link rel="stylesheet" href="/css/pages/finance.css">
-  <link rel="stylesheet" href="/css/pages/orders.css">
-  <link rel="stylesheet" href="/css/pages/admin.css">
-  <link rel="stylesheet" href="/css/pages/music.css">
-  <link rel="stylesheet" href="/css/pages/settings.css">
+  <script src="/js/theme-init.js" asp-append-version="true"></script>
+  <link rel="stylesheet" href="/css/tokens.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/base.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/layout.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/components.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/pos.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/menu.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/inventory.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/recipes.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/reports.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/saleslog.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/finance.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/orders.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/admin.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/music.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/settings.css" asp-append-version="true">
   @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
@@ -81,7 +81,7 @@
     </button>
   </nav>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
-  <script type="module" src="/js/shell.js"></script>
+  <script type="module" src="/js/shell.js" asp-append-version="true"></script>
   @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
