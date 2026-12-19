@@ -5,6 +5,7 @@ namespace POS.Core.Contracts;
 public interface IMenuItemRepository
 {
     Task<IReadOnlyList<MenuItem>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<int> CountAsync(CancellationToken cancellationToken = default);
     Task<MenuItem?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
     Task AddAsync(MenuItem menuItem, CancellationToken cancellationToken = default);
     Task UpdateAsync(MenuItem menuItem, CancellationToken cancellationToken = default);

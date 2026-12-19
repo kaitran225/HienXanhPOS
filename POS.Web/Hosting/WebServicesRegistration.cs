@@ -10,6 +10,7 @@ public static class WebServicesRegistration
     public static IServiceCollection AddPosWebServices(this IServiceCollection services)
     {
         services.AddSingleton<IBusinessClock, SystemBusinessClock>();
+        services.AddMemoryCache();
         services.AddAntiforgery(options => options.HeaderName = "RequestVerificationToken");
         services.AddRateLimiter(options =>
         {
