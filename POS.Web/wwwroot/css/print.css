@@ -1,0 +1,18 @@
+/* Print styles: clean kitchen tickets & reports */
+.print-only { display: none; }
+@media print {
+  .app-bar, .bottom-nav, .toast-root, .nav-progress, .backdrop, .row-actions,
+  .btn, button, form button, .no-print, .ticket-action, .range-switch, .filter-bar { display: none !important; }
+  html, body { background: #fff !important; color: #000 !important; }
+  main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+  .card, .ticket-card, .bento-tile, .customer-card, .ingredient-row, .product-row {
+    box-shadow: none !important; border-color: #bbb !important; break-inside: avoid;
+  }
+  .card { border-radius: 0 !important; padding: 10px 0 !important; border: 0 !important; }
+  .barista-cols { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ticket-card { border: 1px solid #999 !important; border-top-width: 3px !important; border-radius: 0 !important; }
+  .kpi-strip { border-color: #999 !important; }
+  a { color: #000 !important; text-decoration: none !important; }
+  .print-only { display: block !important; }
+  .page-panel, .bento-hero, .bento-grid, .module-head, .modal-card { animation: none !important; }
+}

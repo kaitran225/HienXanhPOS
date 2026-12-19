@@ -31,7 +31,7 @@ public sealed class RazorShellTests : IClassFixture<TestWebAppFactory>
             "/css/pages/pos.css", "/css/pages/menu.css", "/css/pages/inventory.css",
             "/css/pages/recipes.css", "/css/pages/reports.css", "/css/pages/saleslog.css",
             "/css/pages/finance.css", "/css/pages/orders.css", "/css/pages/admin.css",
-            "/css/pages/music.css", "/css/pages/settings.css", "/css/pages/barista.css", "/css/pages/customers.css"
+            "/css/pages/music.css", "/css/pages/settings.css", "/css/pages/barista.css", "/css/pages/customers.css", "/css/print.css"
         })
         {
             var res = await client.GetAsync(path);

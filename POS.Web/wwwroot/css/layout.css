@@ -245,3 +245,18 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   .page-panel, .bento-hero, .bento-grid, .module-head, .modal-card, .backdrop, .toast, .bento-tile, .btn, .icon-btn { animation: none !important; transition: none !important; }
   .bento-tile:hover, .bento-tile:active { transform: none; }
 }
+
+/* Navigation progress */
+.nav-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 300; pointer-events: none; opacity: 0; transform: scaleX(0); transform-origin: left center; background: linear-gradient(90deg, var(--primary), #3D9A72); transition: opacity .15s ease; }
+.nav-progress.show { opacity: 1; transform: scaleX(.35); transition: transform 1.4s cubic-bezier(.1, .7, .2, 1), opacity .15s ease; }
+.nav-progress.show.done { transform: scaleX(1); transition: transform .18s ease, opacity .18s ease; }
+
+/* Skeleton loading placeholders */
+@keyframes shimmer { 0% { background-position: -320px 0; } 100% { background-position: 320px 0; } }
+.skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%); background-size: 640px 100%; animation: shimmer 1.25s linear infinite; border-radius: 10px; }
+.skeleton-card { pointer-events: none; }
+.skeleton-card .product-thumb { border: 0; }
+.skeleton-line { display: block; height: 11px; border-radius: 999px; }
+.skeleton-line.w-70 { width: 70%; }
+.skeleton-line.w-40 { width: 40%; height: 10px; }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .nav-progress { transition: none; } }
