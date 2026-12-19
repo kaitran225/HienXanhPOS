@@ -63,3 +63,6 @@ the three app projects.
 - Startup uses the state of `data/hienxanh.db` — a stale local DB with an
   incompatible schema fails migration. Delete the file to start fresh.
 - `POS.Core` and `POS.Data` must stay UI-free (no ASP.NET/Avalonia types).
+
+## Global styling rule
+- **Never use colored left/right side-border accent strips** on cards, rows, tiles, toasts, or panels (e.g. `border-left: 4px solid var(--success)`, `border-left-color`, `border-left-width`). Status must be shown with badges, chips, icons, or dots instead. This is enforced by an architecture test that scans all CSS under `POS.Web/wwwroot/css/`.
