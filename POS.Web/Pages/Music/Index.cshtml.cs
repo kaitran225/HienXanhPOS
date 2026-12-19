@@ -9,9 +9,11 @@ namespace POS.Web.Pages.Music;
 public sealed class IndexModel(IWebHostEnvironment env, IOptions<MusicOptions> options) : PageModel
 {
     public string TracksJson { get; private set; } = "[]";
+    public string ActiveTab { get; private set; } = "player";
 
-    public void OnGet()
+    public void OnGet(string? tab)
     {
+        ActiveTab = tab == "import" ? "import" : "player";
         var configured = options.Value.OutputPath;
         var output = Path.IsPathRooted(configured) ? configured : Path.Combine(env.ContentRootPath, configured);
         var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");

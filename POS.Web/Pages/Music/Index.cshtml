@@ -2,45 +2,56 @@
 @model POS.Web.Pages.Music.IndexModel
 @{
     ViewData["Title"] = "Nhạc";
+    var isPlayer = Model.ActiveTab == "player";
 }
-<div class="music-hero card">
-  <div>
-    <div class="music-kicker">Nhạc nền</div>
-    <h2>Trình phát nhạc</h2>
-    <p class="hint">Thêm tệp MP3/WAV từ thiết bị hoặc chuyển link YouTube sang MP3. Tệp chuyển đổi được lưu trong thư mục nhạc của quán.</p>
-  </div>
-  <div class="row-actions">
-    <button type="button" class="btn btn-primary" id="music-add-btn">
-      <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm nhạc
-    </button>
-    <input type="file" id="music-file-input" class="hidden" accept="audio/*" multiple>
-  </div>
-</div>
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Trình phát", "/music?tab=player", isPlayer), new POS.Web.ViewModels.PageTabItem("Nhập nhạc", "/music?tab=import", !isPlayer) }' />
 
-<div class="card music-yt">
-  <div class="section-title"><h2>Chuyển YouTube sang MP3</h2></div>
-  <p class="hint">Dán một hoặc nhiều link YouTube (mỗi dòng một link). Hỗ trợ watch, youtu.be, shorts, embed; tối đa 25 MB và 90 giây mỗi bài.</p>
-  <textarea id="music-yt-urls" class="input music-yt-urls" rows="3" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..." aria-label="Link YouTube"></textarea>
-  <div class="row-actions" style="margin-top:10px;align-items:center">
-    <button type="button" class="btn btn-primary" id="music-yt-convert">
-      <svg class="icon" aria-hidden="true"><use href="#i-install"></use></svg> Chuyển sang MP3
-    </button>
-    <span class="hint" id="music-yt-status"></span>
+<section class="page-panel" hidden="@(isPlayer ? null : "hidden")">
+  <div id="music-now"></div>
+  <div class="card">
+    <div class="section-title">
+      <h2>Danh sách phát (<span id="music-count">0</span>)</h2>
+      <div class="row-actions">
+        <a class="btn btn-secondary btn-sm" href="/music?tab=import">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Nhập nhạc
+        </a>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="music-clear-btn">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá tất cả
+        </button>
+      </div>
+    </div>
+    <div id="music-list-wrap"></div>
   </div>
-  <div class="form-error" id="music-yt-error" role="alert"></div>
-</div>
+</section>
 
-<div id="music-now"></div>
-
-<div class="card">
-  <div class="section-title">
-    <h2>Danh sách phát (<span id="music-count">0</span>)</h2>
-    <button type="button" class="btn btn-ghost btn-sm hidden" id="music-clear-btn">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá tất cả
-    </button>
+<section class="page-panel" hidden="@(isPlayer ? "hidden" : null)">
+  <div class="music-hero card">
+    <div>
+      <div class="music-kicker">Nhập nhạc</div>
+      <h2>Thêm nhạc vào danh sách phát</h2>
+      <p class="hint">Thêm tệp MP3/WAV từ thiết bị hoặc chuyển link YouTube sang MP3. Tệp chuyển đổi được lưu trong thư mục nhạc của quán.</p>
+    </div>
+    <div class="row-actions">
+      <button type="button" class="btn btn-primary" id="music-add-btn">
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm nhạc
+      </button>
+      <input type="file" id="music-file-input" class="hidden" accept="audio/*" multiple>
+    </div>
   </div>
-  <div id="music-list-wrap"></div>
-</div>
+
+  <div class="card music-yt">
+    <div class="section-title"><h2>Chuyển YouTube sang MP3</h2></div>
+    <p class="hint">Dán một hoặc nhiều link YouTube (mỗi dòng một link). Hỗ trợ watch, youtu.be, shorts, embed; tối đa 25 MB và 90 giây mỗi bài.</p>
+    <textarea id="music-yt-urls" class="input music-yt-urls" rows="3" spellcheck="false" placeholder="https://www.youtube.com/watch?v=..." aria-label="Link YouTube"></textarea>
+    <div class="row-actions" style="margin-top:10px;align-items:center">
+      <button type="button" class="btn btn-primary" id="music-yt-convert">
+        <svg class="icon" aria-hidden="true"><use href="#i-install"></use></svg> Chuyển sang MP3
+      </button>
+      <span class="hint" id="music-yt-status"></span>
+    </div>
+    <div class="form-error" id="music-yt-error" role="alert"></div>
+  </div>
+</section>
 <script type="application/json" id="music-data">@Html.Raw(Model.TracksJson)</script>
 @section Scripts {
   <script type="module" src="/js/pages/music/convert.js"></script>
