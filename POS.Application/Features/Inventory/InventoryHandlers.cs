@@ -2,6 +2,7 @@ using POS.Application.Abstractions.Persistence;
 using POS.Application.Common;
 using POS.Core.Contracts;
 using POS.Core.Models;
+using POS.Core.Services;
 
 namespace POS.Application.Features.Inventory;
 
@@ -46,13 +47,17 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
             return Result<int>.Failure(new Error("validation", "Tên nguyên liệu không được trống."));
         if (request.Quantity < 0 || request.UnitPrice < 0 || request.TotalPrice < 0)
             return Result<int>.Failure(new Error("validation", "Số lượng và giá không được âm."));
+        var rawUnit = (request.Unit ?? string.Empty).Trim();
+        var standardUnit = string.Empty;
+        if (rawUnit.Length > 0 && !StandardMeasurement.TryStandardize(rawUnit, out standardUnit))
+            return Result<int>.Failure(new Error("validation", "Đơn vị không hợp lệ."));
         var total = request.TotalPrice;
         if (total <= 0 && request.Quantity > 0 && request.UnitPrice > 0) total = request.Quantity * request.UnitPrice;
         var entry = new IngredientEntry
         {
             Id = request.Id ?? 0,
             ItemName = request.ItemName.Trim(),
-            Unit = (request.Unit ?? string.Empty).Trim(),
+            Unit = standardUnit,
             Quantity = request.Quantity,
             UnitPrice = request.UnitPrice,
             TotalPrice = total,
@@ -97,7 +102,10 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo)
         if (string.IsNullOrWhiteSpace(request.Name))
             return Result.Failure(new Error("validation", "Tên nguyên liệu không được trống."));
         var name = request.Name.Trim();
-        var unit = (request.Unit ?? string.Empty).Trim();
+        var rawUnit = (request.Unit ?? string.Empty).Trim();
+        var unit = string.Empty;
+        if (rawUnit.Length > 0 && !StandardMeasurement.TryStandardize(rawUnit, out unit))
+            return Result.Failure(new Error("validation", "Đơn vị không hợp lệ."));
         var sku = string.IsNullOrWhiteSpace(request.Sku) ? null : request.Sku.Trim().ToUpperInvariant();
         if (sku is { Length: > 60 }) return Result.Failure(new Error("validation", "SKU quá dài (tối đa 60 ký tự)."));
         var brand = string.IsNullOrWhiteSpace(request.Brand) ? null : request.Brand.Trim();

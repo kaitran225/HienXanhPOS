@@ -2,6 +2,7 @@ using POS.Application.Abstractions.Persistence;
 using POS.Application.Common;
 using POS.Core.Contracts;
 using POS.Core.Models;
+using POS.Core.Services;
 
 namespace POS.Application.Features.Recipes;
 
@@ -68,6 +69,21 @@ public sealed class SaveRecipeHandler(IRecipeRepository repo, IRecipeCostService
                 return Result<int>.Failure(new Error("validation", "Số lượng nguyên liệu phải lớn hơn 0."));
             if (string.IsNullOrWhiteSpace(item.Unit))
                 return Result<int>.Failure(new Error("validation", "Đơn vị nguyên liệu không được trống."));
+            if (!StandardMeasurement.TryStandardize(item.Unit, out _))
+                return Result<int>.Failure(new Error("validation", "Đơn vị nguyên liệu không hợp lệ."));
+        }
+        var standardizedItems = new List<RecipeIngredient>();
+        foreach (var item in request.Items ?? Array.Empty<RecipeItemInput>())
+        {
+            StandardMeasurement.TryStandardize(item.Unit, out var unitCode);
+            standardizedItems.Add(new RecipeIngredient
+            {
+                IngredientId = item.IngredientId,
+                IngredientName = (item.IngredientName ?? string.Empty).Trim(),
+                Quantity = item.Quantity,
+                Unit = unitCode,
+                Note = string.IsNullOrWhiteSpace(item.Note) ? null : item.Note.Trim()
+            });
         }
         var recipe = new NotebookRecipe
         {
@@ -76,14 +92,7 @@ public sealed class SaveRecipeHandler(IRecipeRepository repo, IRecipeCostService
             MenuItemId = request.MenuItemId,
             Steps = request.Steps ?? string.Empty,
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
-            Items = (request.Items ?? Array.Empty<RecipeItemInput>()).Select(i => new RecipeIngredient
-            {
-                IngredientId = i.IngredientId,
-                IngredientName = (i.IngredientName ?? string.Empty).Trim(),
-                Quantity = i.Quantity,
-                Unit = (i.Unit ?? string.Empty).Trim(),
-                Note = string.IsNullOrWhiteSpace(i.Note) ? null : i.Note.Trim()
-            }).ToList()
+            Items = standardizedItems
         };
         if (recipe.Id == 0)
         {

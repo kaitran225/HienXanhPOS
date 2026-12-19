@@ -4,8 +4,7 @@
 @{
     ViewData["Title"] = "Nguyên liệu";
     var monitor = Model.ActiveTab == "monitor";
-    var packagingUnits = new[] { "gói", "hộp", "chai", "lon", "cái", "quả" };
-    var allUnits = POS.Core.Services.StandardMeasurement.Units.Concat(packagingUnits).Distinct().ToArray();
+
     (string Label, string Cls) ExpiryState(string? expiry, string? finished)
     {
         if (!string.IsNullOrWhiteSpace(finished)) return ("Đã kết thúc", "badge-muted");
@@ -119,9 +118,9 @@
               <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label>
                 <select id="info-unit-@cat.Id" name="InfoUnit" class="input">
                   <option value="">— Chọn đơn vị —</option>
-                  @foreach (var unit in allUnits)
+                  @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
                   {
-                    <option value="@unit" selected="@(string.Equals(cat.Unit, unit, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit</option>
+                    <option value="@unit.Code" selected="@(string.Equals(cat.Unit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
                   }
                 </select>
               </div>
@@ -171,7 +170,7 @@
               }
             </optgroup>
             <optgroup label="Đơn vị đóng gói">
-              @foreach (var unit in packagingUnits)
+              @foreach (var unit in POS.Core.Services.StandardMeasurement.PackagingUnits)
               {
                 <option value="@unit" selected="@(string.Equals(Model.Unit, unit, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit</option>
               }

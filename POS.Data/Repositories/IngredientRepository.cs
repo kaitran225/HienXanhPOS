@@ -2,6 +2,7 @@ using System.Data.Common;
 using POS.Application.Abstractions.Persistence;
 using POS.Core.Contracts;
 using POS.Core.Models;
+using POS.Core.Services;
 
 namespace POS.Data.Repositories;
 
@@ -180,7 +181,7 @@ private static async Task<int> ResolveIngredientIdAsync(DbConnection conn, Ingre
     }
     await using var insert = conn.CreateTextCommand("INSERT INTO ingredients (name, unit) VALUES (@Name, @Unit) RETURNING id");
     insert.Parameters.AddWithValue("@Name", name);
-    insert.Parameters.AddWithValue("@Unit", string.IsNullOrWhiteSpace(entry.Unit) ? "" : entry.Unit.Trim());
+    insert.Parameters.AddWithValue("@Unit", StandardizeUnit(entry.Unit));
     entry.IngredientId = Convert.ToInt32(await insert.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
     entry.ItemName = name;
     return entry.IngredientId.Value;
@@ -224,7 +225,7 @@ private static void BindIngredient(DbCommand cmd, IngredientEntry entry)
     cmd.Parameters.AddWithValue("@IngredientId", (object?)entry.IngredientId ?? DBNull.Value);
     cmd.Parameters.AddWithValue("@PurchaseDate", (object?)NullIfBlank(entry.PurchaseDate) ?? DBNull.Value);
     cmd.Parameters.AddWithValue("@ItemName", entry.ItemName ?? "");
-    cmd.Parameters.AddWithValue("@Unit", entry.Unit ?? "");
+    cmd.Parameters.AddWithValue("@Unit", StandardizeUnit(entry.Unit));
     cmd.Parameters.AddWithValue("@Quantity", entry.Quantity);
     cmd.Parameters.AddWithValue("@UnitPrice", entry.UnitPrice);
     cmd.Parameters.AddWithValue("@TotalPrice", entry.TotalPrice);
@@ -259,4 +260,9 @@ private static IngredientEntry MapIngredient(DbDataReader reader) => new()
     CreatedAt = reader.ReadDateTime(16)
 };
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string StandardizeUnit(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        return StandardMeasurement.TryStandardize(value, out var code) ? code : value.Trim();
+    }
 }
