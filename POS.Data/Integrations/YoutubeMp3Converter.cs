@@ -28,7 +28,7 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
             {
                 "--no-config", "--no-playlist", "--no-warnings",
                 "--socket-timeout", "15", "--retries", "1",
-                "--no-exec", "--no-external-downloader",
+                "--no-exec",
                 "-x", "--audio-format", "mp3",
                 "--ffmpeg-location", ffmpeg,
                 "-o", outputTemplate,
