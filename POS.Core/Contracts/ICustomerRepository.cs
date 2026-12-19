@@ -11,5 +11,5 @@ public interface ICustomerRepository
     Task AddAsync(Customer customer, CancellationToken cancellationToken = default);
     Task UpdateAsync(Customer customer, CancellationToken cancellationToken = default);
     Task DeleteByPhoneAsync(string phoneNumber, CancellationToken cancellationToken = default);
-    Task AddPointsAsync(string phoneNumber, decimal points, CancellationToken cancellationToken = default);
+
 }

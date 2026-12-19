@@ -2,17 +2,18 @@ using System.Globalization;
 using Microsoft.Extensions.Configuration;
 using POS.Core.Contracts;
 using POS.Core.Models;
+using POS.Core.Services;
 using POS.Web.Services;
 
 namespace POS.Web;
 
-public sealed record StockAdjustRequest(int? Quantity, int Delta);
 public sealed record KitchenStatusRequest(string Status);
-public sealed record TableStatusRequest(string Status);
 public sealed record CustomerRequest(string? Name, string PhoneNumber, string? Email, string? Address, int? Point);
 public sealed record ShiftStartRequest(string? Username, decimal OpeningCash);
 public sealed record ShiftEndRequest(decimal ClosingCash);
 public sealed record RefundRequest(decimal Amount, string? Method, string? Reason, string? Username);
+public sealed record IngredientConversionInput(string? FromUnit, string? ToUnit, decimal Factor);
+public sealed record IngredientConversionsRequest(List<IngredientConversionInput>? Conversions);
 
 public static class ApiEndpoints
 {
@@ -31,25 +32,20 @@ public static class ApiEndpoints
             IConfiguration config,
             ICategoryRepository categories,
             IMenuItemRepository items,
-            IComboRepository combos,
             IProductOptionRepository optionGroups,
-            ITableRepository tables,
             IDiscountRepository discounts,
-            IAnalyticsRepository analytics,
-            IShiftSessionRepository shifts,
+            ISalesReportService salesReport,
+            IRecipeCostService costService,
             CancellationToken ct) =>
         {
             var allCategories = await categories.GetAllAsync(ct);
             var allItems = await items.GetAllAsync(ct);
-            var allCombos = await combos.GetComboMenuItemsAsync(ct);
             var allOptions = await optionGroups.GetOptionGroupsAsync(ct);
-            var allTables = await tables.GetAllAsync(ct);
+            var optionLinks = await optionGroups.GetOptionGroupIdsByMenuItemAsync(ct);
             var allDiscounts = await discounts.GetAllAsync(ct);
-            var today = DateTime.Today;
-            var (todayFromUtc, todayToUtc) = LocalRangeUtc(today, today);
-            var summary = await analytics.GetSalesSummaryAsync(todayFromUtc, todayToUtc, ct);
+            var costsByMenuItem = await GetMenuCostMapAsync(costService, ct);
+            var todayReport = await salesReport.GetReportAsync(DateTime.Today, DateTime.Today, ct);
             var staffName = StaffName(config);
-            var currentShift = await shifts.GetCurrentAsync(staffName, ct);
             var taxRate = ParseDecimal(config["Tax:Rate"], 0.1m);
 
             return Results.Ok(new
@@ -68,27 +64,32 @@ public static class ApiEndpoints
                     loyaltyValuePerPoint = ParseDecimal(config["Loyalty:ValuePerPoint"], 100m)
                 },
                 categories = allCategories.Select(c => new { c.Id, c.Name }),
-                items = allItems.Select(ProjectItem),
-                combos = allCombos.Select(c => new { c.Id, c.Name, c.SellPrice, c.Description, c.Quantity }),
-                optionGroups = allOptions.Select(g => new { g.Id, g.Name, g.OptionType }),
-                tables = allTables.Select(t => new { t.Id, t.Name, t.Capacity, t.Zone, t.Status }),
+                items = allItems.Select(i => ProjectItem(i, costsByMenuItem.TryGetValue(i.Id, out var rc) ? rc : null, optionLinks.TryGetValue(i.Id, out var links) ? links : null)),
+                optionGroups = allOptions.Select(g => new
+                {
+                    g.Id, g.Name, g.OptionType,
+                    values = g.Values.Select(v => new { v.Id, v.Name, v.ExtraPrice, v.IsDefault })
+                }),
                 discounts = allDiscounts.Select(d => new
                 {
                     d.Id, d.Name, d.Description, d.Percentage, d.IsDisabled,
                     d.StartDate, d.EndDate, d.IsActive
                 }),
-                todaySummary = new { summary.TotalRevenue, summary.OrderCount, summary.AverageTicket },
-                currentShift
+                todaySummary = new
+                {
+                    totalRevenue = todayReport.Summary.TotalRevenue,
+                    posRevenue = todayReport.Summary.PosRevenue,
+                    salesLogRevenue = todayReport.Summary.SalesLogRevenue,
+                    orderCount = todayReport.Summary.OrderCount,
+                    salesLogCount = todayReport.Summary.SalesLogCount,
+                    salesLogExcludedCount = todayReport.Summary.SalesLogExcludedCount,
+                    salesLogAutoExcludedCount = todayReport.Summary.SalesLogAutoExcludedCount,
+                    averageTicket = todayReport.Summary.AverageTicket
+                }
             });
         });
 
         // ---- Menu items ----------------------------------------------------
-        api.MapGet("/menu-items", async (IMenuItemRepository repo, CancellationToken ct) =>
-        {
-            var items = await repo.GetAllAsync(ct);
-            return Results.Ok(items.Select(ProjectItem));
-        });
-
         api.MapGet("/menu-items/{id:int}/image", async (int id, IMenuItemRepository repo, CancellationToken ct) =>
         {
             var item = await repo.GetByIdAsync(id, ct);
@@ -126,41 +127,7 @@ public static class ApiEndpoints
             return Results.NoContent();
         });
 
-        api.MapPost("/menu-items/{id:int}/stock", async (int id, StockAdjustRequest body, IMenuItemRepository repo, CancellationToken ct) =>
-        {
-            var item = await repo.GetByIdAsync(id, ct);
-            if (item is null) return Results.NotFound(new { error = "Không tìm thấy sản phẩm." });
-            item.Quantity = Math.Max(0, body.Quantity ?? item.Quantity + body.Delta);
-            await repo.UpdateAsync(item, ct);
-            return Results.Ok(ProjectItem(item));
-        });
-
-        api.MapGet("/inventory", async (IMenuItemRepository repo, ICategoryRepository categories, CancellationToken ct) =>
-        {
-            var items = await repo.GetAllAsync(ct);
-            var cats = await categories.GetAllAsync(ct);
-            var catNames = cats.ToDictionary(c => c.Id, c => c.Name);
-            return Results.Ok(new
-            {
-                totalSkus = items.Count,
-                totalStock = items.Sum(i => i.Quantity),
-                stockValue = items.Sum(i => i.CapitalPrice * i.Quantity),
-                retailValue = items.Sum(i => i.SellPrice * i.Quantity),
-                lowStockCount = items.Count(i => i.ReorderLevel > 0 && i.Quantity <= i.ReorderLevel),
-                items = items.OrderBy(i => i.Quantity).Select(i => new
-                {
-                    i.Id, i.Name, i.Quantity, i.SellPrice, i.CapitalPrice, i.ReorderLevel,
-                    i.CategoryId,
-                    categoryName = catNames.TryGetValue(i.CategoryId, out var n) ? n : "",
-                    isLowStock = i.ReorderLevel > 0 && i.Quantity <= i.ReorderLevel
-                })
-            });
-        });
-
         // ---- Categories ----------------------------------------------------
-        api.MapGet("/categories", async (ICategoryRepository repo, CancellationToken ct) =>
-            Results.Ok((await repo.GetAllAsync(ct)).Select(c => new { c.Id, c.Name })));
-
         api.MapPost("/categories", async (Category input, ICategoryRepository repo, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Name)) return Results.BadRequest(new { error = "Tên danh mục không được trống." });
@@ -180,43 +147,6 @@ public static class ApiEndpoints
         });
 
         api.MapDelete("/categories/{id:int}", async (int id, ICategoryRepository repo, CancellationToken ct) =>
-        {
-            await repo.DeleteAsync(id, ct);
-            return Results.NoContent();
-        });
-
-        // ---- Tables --------------------------------------------------------
-        api.MapGet("/tables", async (ITableRepository repo, CancellationToken ct) =>
-            Results.Ok((await repo.GetAllAsync(ct)).Select(t => new { t.Id, t.Name, t.Capacity, t.Zone, t.Status })));
-
-        api.MapPost("/tables", async (Table input, ITableRepository repo, CancellationToken ct) =>
-        {
-            if (string.IsNullOrWhiteSpace(input.Name)) return Results.BadRequest(new { error = "Tên bàn không được trống." });
-            input.Id = 0;
-            input.Name = input.Name.Trim();
-            input.Capacity = Math.Max(1, input.Capacity);
-            input.Status = string.IsNullOrWhiteSpace(input.Status) ? "empty" : input.Status;
-            await repo.AddAsync(input, ct);
-            return Results.Created($"/api/tables/{input.Id}", input);
-        });
-
-        api.MapPut("/tables/{id:int}", async (int id, Table input, ITableRepository repo, CancellationToken ct) =>
-        {
-            input.Id = id;
-            input.Capacity = Math.Max(1, input.Capacity);
-            await repo.UpdateAsync(input, ct);
-            return Results.Ok(input);
-        });
-
-        api.MapPatch("/tables/{id:int}/status", async (int id, TableStatusRequest body, ITableRepository repo, CancellationToken ct) =>
-        {
-            var allowed = new[] { "empty", "occupied", "reserved" };
-            if (!allowed.Contains(body.Status)) return Results.BadRequest(new { error = "Trạng thái bàn không hợp lệ." });
-            await repo.UpdateStatusAsync(id, body.Status, ct);
-            return Results.Ok(new { id, status = body.Status });
-        });
-
-        api.MapDelete("/tables/{id:int}", async (int id, ITableRepository repo, CancellationToken ct) =>
         {
             await repo.DeleteAsync(id, ct);
             return Results.NoContent();
@@ -262,6 +192,8 @@ public static class ApiEndpoints
             if (order is null) return Results.NotFound(new { error = "Không tìm thấy đơn hàng." });
             var table = order.TableId.HasValue ? await tables.GetByIdAsync(order.TableId.Value, ct) : null;
             var detailList = await details.GetByOrderIdAsync(id, ct);
+            var optionGroups = await productOptions.GetOptionGroupsAsync(ct);
+            var optionLookup = OrderOptionLabels.BuildLookup(optionGroups);
             var lineViews = new List<object>();
             foreach (var d in detailList)
             {
@@ -270,18 +202,13 @@ public static class ApiEndpoints
                 var optionViews = new List<object>();
                 foreach (var opt in detailOptions)
                 {
-                    string? valueName = null;
-                    if (opt.OptionValueId.HasValue)
-                    {
-                        var value = await productOptions.GetOptionValueByIdAsync(opt.OptionValueId.Value, ct);
-                        valueName = value?.Name;
-                    }
+                    var (optionLabel, optionValue) = OrderOptionLabels.Resolve(opt, optionLookup);
                     optionViews.Add(new
                     {
                         opt.OptionType,
-                        label = OptionLabel(opt.OptionType),
+                        label = optionLabel,
                         opt.Note,
-                        valueName
+                        valueName = optionValue
                     });
                 }
                 lineViews.Add(new
@@ -386,12 +313,6 @@ public static class ApiEndpoints
         });
 
         // ---- Discounts -----------------------------------------------------
-        api.MapGet("/discounts", async (IDiscountRepository repo, CancellationToken ct) =>
-            Results.Ok((await repo.GetAllAsync(ct)).Select(d => new
-            {
-                d.Id, d.Name, d.Description, d.Percentage, d.IsDisabled, d.StartDate, d.EndDate, d.IsActive
-            })));
-
         api.MapPost("/discounts", async (Discount input, IDiscountRepository repo, CancellationToken ct) =>
         {
             var error = ValidateDiscount(input);
@@ -502,83 +423,13 @@ public static class ApiEndpoints
         });
 
         // ---- Analytics / audit --------------------------------------------
-        api.MapGet("/analytics/summary", async (string? from, string? to, IAnalyticsRepository analytics, INotebookRepository notebook, CancellationToken ct) =>
+        api.MapGet("/analytics/summary", async (string? from, string? to, ISalesReportService salesReport, CancellationToken ct) =>
         {
             var fromDate = ParseDate(from) ?? DateTime.Today;
             var toDate = ParseDate(to) ?? DateTime.Today;
             if (toDate < fromDate) (fromDate, toDate) = (toDate, fromDate);
-            var fromStr = fromDate.ToString("yyyy-MM-dd");
-            var toStr = toDate.ToString("yyyy-MM-dd");
-            var (fromUtc, toUtc) = LocalRangeUtc(fromDate, toDate);
-            var summary = await analytics.GetSalesSummaryAsync(fromUtc, toUtc, ct);
-            var topPos = await analytics.GetTopSellingAsync(fromUtc, toUtc, 50, ct);
-            var hourly = await analytics.GetSalesByHourAsync(fromDate.Date, toDate.Date, ct);
-            var salesLog = await notebook.GetDailySalesAsync(fromStr, toStr, ct);
-            var finance = await notebook.GetFinanceAsync(fromStr, toStr, ct);
-
-            var salesLogRevenue = salesLog.Sum(e => e.Quantity * e.UnitPrice);
-            var salesLogCount = salesLog.Count;
-            var totalRevenue = summary.TotalRevenue + salesLogRevenue;
-            var averageTicket = summary.OrderCount > 0
-                ? summary.AverageTicket
-                : salesLogCount > 0 ? salesLogRevenue / salesLogCount : 0m;
-            var averageBasis = summary.OrderCount > 0 ? "order" : salesLogCount > 0 ? "saleslog" : "none";
-
-            var topMap = new Dictionary<string, (string Name, decimal Revenue)>(StringComparer.OrdinalIgnoreCase);
-            foreach (var kv in topPos)
-            {
-                if (kv.Key is not { Length: > 0 }) continue;
-                topMap[kv.Key] = (kv.Key, Convert.ToDecimal(kv.Value));
-            }
-            foreach (var e in salesLog)
-            {
-                var name = (e.ItemName ?? "").Trim();
-                if (name.Length == 0) continue;
-                var revenue = e.Quantity * e.UnitPrice;
-                topMap[name] = topMap.TryGetValue(name, out var existing)
-                    ? (existing.Name, existing.Revenue + revenue)
-                    : (name, revenue);
-            }
-            var topSelling = topMap.Values
-                .OrderByDescending(x => x.Revenue)
-                .Take(10)
-                .Select(x => new { name = x.Name, revenue = x.Revenue })
-                .ToList();
-
-            var financeIncome = finance.Sum(e => e.Income);
-            var financeExpense = finance.Sum(e => e.Expense);
-            return Results.Ok(new
-            {
-                from = fromStr,
-                to = toStr,
-                summary = new
-                {
-                    totalRevenue,
-                    posRevenue = summary.TotalRevenue,
-                    salesLogRevenue,
-                    orderCount = summary.OrderCount,
-                    salesLogCount,
-                    averageTicket,
-                    averageBasis
-                },
-                topSelling,
-                hourly,
-                finance = new
-                {
-                    income = financeIncome,
-                    expense = financeExpense,
-                    balance = financeIncome - financeExpense,
-                    count = finance.Count
-                }
-            });
+            return Results.Ok(await salesReport.GetReportAsync(fromDate, toDate, ct));
         });
-
-        api.MapGet("/audit", async (int? limit, IAuditLogRepository repo, CancellationToken ct) =>
-        {
-            var entries = await repo.GetAsync(null, null, null, null, ct);
-            return Results.Ok(entries.Take(Math.Clamp(limit ?? 50, 1, 200)));
-        });
-
         // ---- Notebook modules: ledger, ingredients, daily sales, recipes ----
         api.MapGet("/finance", async (string? from, string? to, INotebookRepository repo, CancellationToken ct) =>
         {
@@ -625,6 +476,33 @@ public static class ApiEndpoints
 
         api.MapGet("/ingredients/catalog", async (INotebookRepository repo, CancellationToken ct) =>
             Results.Ok(await repo.GetIngredientCatalogAsync(ct)));
+        api.MapPut("/ingredients/{id:int}/conversions", async (int id, IngredientConversionsRequest body, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
+        {
+            var conversions = new List<IngredientConversion>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var input in body.Conversions ?? new List<IngredientConversionInput>())
+            {
+                var from = (input.FromUnit ?? "").Trim();
+                var to = (input.ToUnit ?? "").Trim();
+                if (from.Length == 0 || to.Length == 0)
+                    return Results.BadRequest(new { error = "Đơn vị không được trống." });
+                if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+                    return Results.BadRequest(new { error = "Hai đơn vị quy đổi phải khác nhau." });
+                if (input.Factor <= 0)
+                    return Results.BadRequest(new { error = "Hệ số quy đổi phải lớn hơn 0." });
+                if (!seen.Add(from + "|" + to)) continue;
+                conversions.Add(new IngredientConversion
+                {
+                    IngredientId = id,
+                    FromUnit = from,
+                    ToUnit = to,
+                    Factor = input.Factor
+                });
+            }
+            var ok = await repo.ReplaceIngredientConversionsAsync(id, conversions, ct);
+            if (ok) await costService.RefreshMenuCostsAsync(ct);
+            return ok ? Results.Ok(conversions) : Results.NotFound(new { error = "Không tìm thấy nguyên liệu." });
+        });
 
         api.MapGet("/ingredients", async (string? from, string? to, INotebookRepository repo, CancellationToken ct) =>
         {
@@ -644,7 +522,7 @@ public static class ApiEndpoints
             });
         });
 
-        api.MapPost("/ingredients", async (IngredientEntry input, INotebookRepository repo, CancellationToken ct) =>
+        api.MapPost("/ingredients", async (IngredientEntry input, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.ItemName)) return Results.BadRequest(new { error = "Tên nguyên liệu không được trống." });
             if (input.Quantity < 0 || input.UnitPrice < 0 || input.TotalPrice < 0) return Results.BadRequest(new { error = "Số lượng và giá không được âm." });
@@ -652,30 +530,34 @@ public static class ApiEndpoints
             input.Id = 0;
             input.ItemName = input.ItemName.Trim();
             await repo.AddIngredientAsync(input, ct);
+            await costService.RefreshMenuCostsAsync(ct);
             return Results.Created($"/api/ingredients/{input.Id}", input);
         });
 
-        api.MapPut("/ingredients/{id:int}", async (int id, IngredientEntry input, INotebookRepository repo, CancellationToken ct) =>
+        api.MapPut("/ingredients/{id:int}", async (int id, IngredientEntry input, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.ItemName)) return Results.BadRequest(new { error = "Tên nguyên liệu không được trống." });
             if (input.Quantity < 0 || input.UnitPrice < 0 || input.TotalPrice < 0) return Results.BadRequest(new { error = "Số lượng và giá không được âm." });
             if (input.TotalPrice <= 0 && input.Quantity > 0 && input.UnitPrice > 0) input.TotalPrice = input.Quantity * input.UnitPrice;
             input.Id = id;
             input.ItemName = input.ItemName.Trim();
-            return await repo.UpdateIngredientAsync(input, ct)
-                ? Results.Ok(input)
-                : Results.NotFound(new { error = "Không tìm thấy nguyên liệu." });
+            if (!await repo.UpdateIngredientAsync(input, ct))
+                return Results.NotFound(new { error = "Không tìm thấy nguyên liệu." });
+            await costService.RefreshMenuCostsAsync(ct);
+            return Results.Ok(input);
         });
 
-        api.MapDelete("/ingredients/{id:int}", async (int id, INotebookRepository repo, CancellationToken ct) =>
+        api.MapDelete("/ingredients/{id:int}", async (int id, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             await repo.DeleteIngredientAsync(id, ct);
+            await costService.RefreshMenuCostsAsync(ct);
             return Results.NoContent();
         });
 
         api.MapGet("/sales-log", async (string? from, string? to, INotebookRepository repo, CancellationToken ct) =>
         {
             var entries = await repo.GetDailySalesAsync(from, to, ct);
+            var counted = entries.Where(e => e.CountsInReport()).ToList();
             return Results.Ok(new
             {
                 entries,
@@ -683,6 +565,10 @@ public static class ApiEndpoints
                 {
                     totalQuantity = entries.Sum(e => e.Quantity),
                     totalRevenue = entries.Sum(e => e.LineTotal),
+                    countedRevenue = counted.Sum(e => e.LineTotal),
+                    countedQuantity = counted.Sum(e => e.Quantity),
+                    excludedCount = entries.Count - counted.Count,
+                    autoExcludedCount = entries.Count(e => !e.CountsInReport() && e.ReportMode == "auto"),
                     days = entries.Select(e => e.SaleDate).Distinct().Count(),
                     items = entries.Select(e => e.ItemName).Distinct().Count()
                 }
@@ -695,6 +581,10 @@ public static class ApiEndpoints
             if (string.IsNullOrWhiteSpace(input.ItemName)) return Results.BadRequest(new { error = "Tên món không được trống." });
             if (input.Quantity <= 0) return Results.BadRequest(new { error = "Số lượng phải lớn hơn 0." });
             if (input.UnitPrice < 0) return Results.BadRequest(new { error = "Đơn giá không hợp lệ." });
+            var mode = (input.ReportMode ?? "").Trim().ToLowerInvariant();
+            if (mode.Length == 0) mode = "auto";
+            if (mode is not ("auto" or "include" or "exclude")) return Results.BadRequest(new { error = "Chế độ tính báo cáo không hợp lệ." });
+            input.ReportMode = mode;
             input.Id = 0;
             input.ItemName = input.ItemName.Trim();
             await repo.AddDailySaleAsync(input, ct);
@@ -707,6 +597,10 @@ public static class ApiEndpoints
             if (string.IsNullOrWhiteSpace(input.ItemName)) return Results.BadRequest(new { error = "Tên món không được trống." });
             if (input.Quantity <= 0) return Results.BadRequest(new { error = "Số lượng phải lớn hơn 0." });
             if (input.UnitPrice < 0) return Results.BadRequest(new { error = "Đơn giá không hợp lệ." });
+            var mode = (input.ReportMode ?? "").Trim().ToLowerInvariant();
+            if (mode.Length == 0) mode = "auto";
+            if (mode is not ("auto" or "include" or "exclude")) return Results.BadRequest(new { error = "Chế độ tính báo cáo không hợp lệ." });
+            input.ReportMode = mode;
             input.Id = id;
             input.ItemName = input.ItemName.Trim();
             return await repo.UpdateDailySaleAsync(input, ct)
@@ -720,34 +614,52 @@ public static class ApiEndpoints
             return Results.NoContent();
         });
 
-        api.MapGet("/recipes", async (INotebookRepository repo, CancellationToken ct) =>
+        api.MapGet("/recipes", async (INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             var recipes = await repo.GetRecipesAsync(ct);
+            var costResults = await costService.GetRecipeCostsAsync(ct);
+            var costsByRecipe = costResults.GroupBy(c => c.RecipeId).ToDictionary(g => g.Key, g => g.First());
+            foreach (var recipe in recipes)
+            {
+                if (!costsByRecipe.TryGetValue(recipe.Id, out var cost)) continue;
+                recipe.KnownCost = cost.KnownCost;
+                recipe.TotalCost = cost.TotalCost;
+                recipe.CostComplete = cost.Complete;
+                recipe.MissingCostCount = cost.MissingCount;
+                var lines = cost.Lines.GroupBy(l => l.LineId).ToDictionary(g => g.Key, g => g.First());
+                foreach (var item in recipe.Items)
+                {
+                    if (!lines.TryGetValue(item.Id, out var line)) continue;
+                    item.LineCost = line.Cost;
+                    item.CostReason = line.Reason;
+                    item.CostPurchaseUnit = line.PurchaseUnit;
+                }
+            }
             return Results.Ok(recipes);
         });
-
-        api.MapPost("/recipes", async (NotebookRecipe input, INotebookRepository repo, CancellationToken ct) =>
+        api.MapPost("/recipes", async (NotebookRecipe input, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Title)) return Results.BadRequest(new { error = "Tên công thức không được trống." });
             input.Id = 0;
             input.Title = input.Title.Trim();
             await repo.AddRecipeAsync(input, ct);
+            await costService.RefreshMenuCostsAsync(ct);
             return Results.Created($"/api/recipes/{input.Id}", input);
         });
-
-        api.MapPut("/recipes/{id:int}", async (int id, NotebookRecipe input, INotebookRepository repo, CancellationToken ct) =>
+        api.MapPut("/recipes/{id:int}", async (int id, NotebookRecipe input, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Title)) return Results.BadRequest(new { error = "Tên công thức không được trống." });
             input.Id = id;
             input.Title = input.Title.Trim();
-            return await repo.UpdateRecipeAsync(input, ct)
-                ? Results.Ok(input)
-                : Results.NotFound(new { error = "Không tìm thấy công thức." });
+            if (!await repo.UpdateRecipeAsync(input, ct))
+                return Results.NotFound(new { error = "Không tìm thấy công thức." });
+            await costService.RefreshMenuCostsAsync(ct);
+            return Results.Ok(input);
         });
-
-        api.MapDelete("/recipes/{id:int}", async (int id, INotebookRepository repo, CancellationToken ct) =>
+        api.MapDelete("/recipes/{id:int}", async (int id, INotebookRepository repo, IRecipeCostService costService, CancellationToken ct) =>
         {
             await repo.DeleteRecipeAsync(id, ct);
+            await costService.RefreshMenuCostsAsync(ct);
             return Results.NoContent();
         });
     }
@@ -768,28 +680,41 @@ public static class ApiEndpoints
         => DateTime.TryParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var value)
             ? value
             : null;
-    private static (DateTime FromUtc, DateTime ToUtc) LocalRangeUtc(DateTime fromDate, DateTime toDate)
-    {
-        var fromLocal = DateTime.SpecifyKind(fromDate.Date, DateTimeKind.Local);
-        var toLocal = DateTime.SpecifyKind(toDate.Date.AddDays(1), DateTimeKind.Local);
-        var fromUtc = TimeZoneInfo.ConvertTimeToUtc(fromLocal, TimeZoneInfo.Local);
-        var toUtc = TimeZoneInfo.ConvertTimeToUtc(toLocal, TimeZoneInfo.Local).AddSeconds(-1);
-        return (fromUtc, toUtc);
-    }
 
-    private static object ProjectItem(MenuItem i) => new
+    private static async Task<Dictionary<int, RecipeCostResult>> GetMenuCostMapAsync(IRecipeCostService costService, CancellationToken ct)
     {
-        i.Id,
-        i.Name,
-        i.SellPrice,
-        i.CapitalPrice,
-        i.Quantity,
-        i.CategoryId,
-        i.ReorderLevel,
-        isLowStock = i.ReorderLevel > 0 && i.Quantity <= i.ReorderLevel,
-        hasImage = i.Image is { Length: > 0 },
-        imageUrl = i.Image is { Length: > 0 } ? $"/api/menu-items/{i.Id}/image" : null
-    };
+        var results = await costService.GetRecipeCostsAsync(ct);
+        return results
+            .Where(r => r.MenuItemId.HasValue)
+            .GroupBy(r => r.MenuItemId!.Value)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Complete).First());
+    }
+    private static object ProjectItem(MenuItem i, RecipeCostResult? recipeCost = null, IReadOnlyList<int>? optionGroupIds = null)
+    {
+        var derivedCost = recipeCost is { Complete: true } ? recipeCost.TotalCost : null;
+        var effectiveCost = i.CostOverride ?? derivedCost;
+        var hasBinaryImage = i.Image is { Length: > 0 };
+        return new
+        {
+            i.Id,
+            i.Name,
+            i.SellPrice,
+            costPrice = effectiveCost,
+            costOverride = i.CostOverride,
+            recipeCost = derivedCost,
+            costComplete = recipeCost?.Complete ?? false,
+            i.Quantity,
+            i.CategoryId,
+            i.ReorderLevel,
+            isLowStock = i.ReorderLevel > 0 && i.Quantity <= i.ReorderLevel,
+            hasImage = hasBinaryImage,
+            imagePath = i.ImagePath,
+            imageUrl = hasBinaryImage
+                ? $"/api/menu-items/{i.Id}/image"
+                : (string.IsNullOrWhiteSpace(i.ImagePath) ? null : i.ImagePath),
+            optionGroupIds = optionGroupIds ?? new List<int>()
+        };
+    }
 
     private static object ProjectOrderSummary(Order o, IReadOnlyList<OrderDetail> lines, Dictionary<int, string> tableNames) => new
     {
@@ -821,7 +746,7 @@ public static class ApiEndpoints
     {
         if (string.IsNullOrWhiteSpace(input.Name)) return "Tên sản phẩm không được trống.";
         if (input.SellPrice < 0) return "Giá bán không hợp lệ.";
-        if (input.CapitalPrice < 0) return "Giá vốn không hợp lệ.";
+        if (input.CostOverride is < 0) return "Giá vốn tuỳ chỉnh không hợp lệ.";
         if (input.Quantity < 0) return "Tồn kho không hợp lệ.";
         if (input.CategoryId <= 0) return "Vui lòng chọn danh mục.";
         return null;
@@ -836,13 +761,4 @@ public static class ApiEndpoints
         return null;
     }
 
-    private static string OptionLabel(string type) => type switch
-    {
-        "temperature" => "Nóng / Đá",
-        "ice" => "Đá",
-        "sugar" => "Đường",
-        "size" => "Size",
-        "note" => "Ghi chú",
-        _ => "Tuỳ chọn"
-    };
 }

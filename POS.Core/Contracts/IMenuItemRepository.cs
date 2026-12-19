@@ -9,6 +9,6 @@ public interface IMenuItemRepository
     Task AddAsync(MenuItem menuItem, CancellationToken cancellationToken = default);
     Task UpdateAsync(MenuItem menuItem, CancellationToken cancellationToken = default);
     Task DeleteAsync(int menuItemId, CancellationToken cancellationToken = default);
-    Task DecreaseQuantityAsync(int menuItemId, int amount, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<MenuItem>> GetLowStockAsync(CancellationToken cancellationToken = default);
+
+
 }

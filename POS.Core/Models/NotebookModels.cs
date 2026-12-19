@@ -41,7 +41,17 @@ public sealed class DailySaleEntry
     public decimal UnitPrice { get; set; }
     public string? Note { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>auto = chỉ tính khi ngày chưa có đơn POS; include = luôn tính; exclude = không tính.</summary>
+    public string ReportMode { get; set; } = "auto";
+    /// <summary>Ngày bán có ít nhất một đơn POS (tính lúc đọc số liệu).</summary>
+    public bool HasPosOrders { get; set; }
     public decimal LineTotal => Quantity * UnitPrice;
+    public bool CountsInReport() => ReportMode switch
+    {
+        "exclude" => false,
+        "include" => true,
+        _ => !HasPosOrders
+    };
 }
 
 public sealed class NotebookRecipe
@@ -53,6 +63,10 @@ public sealed class NotebookRecipe
     public string Steps { get; set; } = string.Empty;
     public string? Note { get; set; }
     public List<RecipeIngredient> Items { get; set; } = new();
+    public decimal KnownCost { get; set; }
+    public decimal? TotalCost { get; set; }
+    public bool CostComplete { get; set; }
+    public int MissingCostCount { get; set; }
 }
 
 public sealed class RecipeIngredient
@@ -64,6 +78,9 @@ public sealed class RecipeIngredient
     public decimal Quantity { get; set; }
     public string Unit { get; set; } = string.Empty;
     public string? Note { get; set; }
+    public decimal? LineCost { get; set; }
+    public string? CostReason { get; set; }
+    public string? CostPurchaseUnit { get; set; }
 }
 
 public sealed class IngredientCatalogItem
@@ -77,4 +94,13 @@ public sealed class IngredientCatalogItem
     public int TrackingCount { get; set; }
     public decimal? LatestUnitPrice { get; set; }
     public string? LatestPriceUnit { get; set; }
+    public List<IngredientConversion> Conversions { get; set; } = new();
+}
+public sealed class IngredientConversion
+{
+    public int Id { get; set; }
+    public int IngredientId { get; set; }
+    public string FromUnit { get; set; } = string.Empty;
+    public string ToUnit { get; set; } = string.Empty;
+    public decimal Factor { get; set; }
 }

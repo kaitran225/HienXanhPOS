@@ -100,15 +100,6 @@ public sealed class CustomerRepository : ICustomerRepository
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task AddPointsAsync(string phoneNumber, decimal points, CancellationToken cancellationToken = default)
-    {
-        await using var conn = _factory.CreateConnection();
-        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("UPDATE customer SET point = point + @Points WHERE phone_number = @P");
-        cmd.Parameters.AddWithValue("@Points", (int)points);
-        cmd.Parameters.AddWithValue("@P", phoneNumber);
-        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-    }
 
     private static Customer MapCustomerFull(DbDataReader reader)
     {

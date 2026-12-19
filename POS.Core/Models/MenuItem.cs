@@ -2,7 +2,9 @@ namespace POS.Core.Models;
 
 public class MenuItem : Item
 {
-    public decimal CapitalPrice { get; set; }
+    public decimal? CostPrice { get; set; }
+    public decimal? CostOverride { get; set; }
+    public string? ImagePath { get; set; }
     public bool IsPlaceholder { get; set; }
     public int CategoryId { get; set; }
     public int ReorderLevel { get; set; }

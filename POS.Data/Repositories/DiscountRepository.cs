@@ -35,18 +35,6 @@ public sealed class DiscountRepository : IDiscountRepository
         return null;
     }
 
-    public async Task<Discount?> GetByMenuItemIdAsync(int menuItemId, CancellationToken cancellationToken = default)
-    {
-        await using var conn = _factory.CreateConnection();
-        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand(
-            "SELECT d.id, d.name, d.description, d.percentage, d.is_disabled, d.start_date, d.end_date FROM menu_item_discount mid JOIN discounts d ON mid.discount_id = d.id WHERE mid.menu_item_id = @Id");
-        cmd.Parameters.AddWithValue("@Id", menuItemId);
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            return Map(reader);
-        return null;
-    }
 
     public async Task AddAsync(Discount discount, CancellationToken cancellationToken = default)
     {

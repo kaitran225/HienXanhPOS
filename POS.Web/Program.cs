@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using POS.Core.Contracts;
 using POS.Data;
 using POS.Data.Repositories;
+using POS.Data.Services;
 using POS.Web;
 using POS.Web.Services;
 
@@ -13,26 +14,23 @@ builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, relo
 builder.Services.AddSingleton<IDbConnectionFactory, SqliteConnectionFactory>();
 builder.Services.AddSingleton<ICategoryRepository, CategoryRepository>();
 builder.Services.AddSingleton<IMenuItemRepository, MenuItemRepository>();
-builder.Services.AddSingleton<IRecipeRepository, RecipeRepository>();
 builder.Services.AddSingleton<IOrderRepository, OrderRepository>();
 builder.Services.AddSingleton<IOrderDetailRepository, OrderDetailRepository>();
 builder.Services.AddSingleton<ICustomerRepository, CustomerRepository>();
 builder.Services.AddSingleton<IDiscountRepository, DiscountRepository>();
-builder.Services.AddSingleton<IComboRepository, ComboRepository>();
 builder.Services.AddSingleton<IProductOptionRepository, ProductOptionRepository>();
 builder.Services.AddSingleton<IOrderDetailOptionRepository, OrderDetailOptionRepository>();
-builder.Services.AddSingleton<IShiftRepository, ShiftRepository>();
 builder.Services.AddSingleton<IShiftSessionRepository, ShiftSessionRepository>();
 builder.Services.AddSingleton<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddSingleton<ITableRepository, TableRepository>();
 builder.Services.AddSingleton<IRefundRepository, RefundRepository>();
-builder.Services.AddSingleton<IWasteRepository, WasteRepository>();
-builder.Services.AddSingleton<IProblemReportRepository, ProblemReportRepository>();
 builder.Services.AddSingleton<IAnalyticsRepository, AnalyticsRepository>();
 builder.Services.AddSingleton<INotebookRepository, NotebookRepository>();
 builder.Services.AddSingleton<ICheckoutRepository, CheckoutRepository>();
 builder.Services.AddSingleton<ReceiptBuilder>();
 builder.Services.AddSingleton<YoutubeMp3Service>();
+builder.Services.AddSingleton<IRecipeCostService, RecipeCostService>();
+builder.Services.AddSingleton<ISalesReportService, SalesReportService>();
 
 var app = builder.Build();
 
@@ -40,6 +38,14 @@ var app = builder.Build();
 var dbPath = SqliteDatabaseEnsurer.EnsureExists(app.Configuration);
 var connectionString = new SqliteConnectionStringBuilder { DataSource = dbPath }.ConnectionString;
 DatabaseMigrationRunner.Run(connectionString);
+try
+{
+    app.Services.GetRequiredService<IRecipeCostService>().RefreshMenuCostsAsync().GetAwaiter().GetResult();
+}
+catch
+{
+    // Cost cache is optional; calculations are also computed on demand.
+}
 
 app.Use(async (context, next) =>
 {
@@ -100,12 +106,36 @@ app.MapMusicEndpoints();
 
 var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 var indexHtml = Path.Combine(webRoot, "index.html");
+var spaRoutes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+{
+    "pos", "orders", "menu", "inventory", "music", "finance", "saleslog",
+    "recipes", "reports", "customers", "shift", "admin", "settings"
+};
 app.MapFallback(async context =>
 {
     if (context.Request.Path.StartsWithSegments("/api"))
     {
         context.Response.StatusCode = StatusCodes.Status404NotFound;
         await context.Response.WriteAsJsonAsync(new { error = "Không tìm thấy API." });
+        return;
+    }
+    var method = context.Request.Method;
+    if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method))
+    {
+        context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
+        return;
+    }
+    var requestPath = context.Request.Path.Value ?? "/";
+    if (Path.HasExtension(requestPath))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    var route = requestPath.Trim('/').Split('/')[0];
+    var acceptsHtml = context.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
+    if (route.Length > 0 && !spaRoutes.Contains(route) && !acceptsHtml)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
         return;
     }
     context.Response.ContentType = "text/html; charset=utf-8";

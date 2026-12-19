@@ -76,13 +76,4 @@ public sealed class TableRepository : ITableRepository
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task UpdateStatusAsync(int id, string status, CancellationToken cancellationToken = default)
-    {
-        await using var conn = _factory.CreateConnection();
-        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("UPDATE tables SET status = @Status WHERE id = @Id");
-        cmd.Parameters.AddWithValue("@Status", status);
-        cmd.Parameters.AddWithValue("@Id", id);
-        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-    }
 }

@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 using POS.Core.Contracts;
+using POS.Core.Models;
+using POS.Core.Services;
 
 namespace POS.Web.Services;
 
@@ -101,6 +103,7 @@ public sealed class ReceiptBuilder
         }
 
         var details = await _details.GetByOrderIdAsync(orderId, ct).ConfigureAwait(false);
+        var optionLookup = OrderOptionLabels.BuildLookup(await _productOptions.GetOptionGroupsAsync(ct).ConfigureAwait(false));
         decimal lineSum = 0;
         foreach (var d in details)
         {
@@ -109,24 +112,9 @@ public sealed class ReceiptBuilder
             var parts = new List<string>();
             foreach (var opt in opts)
             {
-                var label = opt.OptionType switch
-                {
-                    "temperature" => "Nóng / Đá",
-                    "ice" => "Đá",
-                    "sugar" => "Đường",
-                    "size" => "Size",
-                    "note" => "Ghi chú",
-                    _ => "Tuỳ chọn"
-                };
-                if (opt.OptionValueId.HasValue)
-                {
-                    var value = await _productOptions.GetOptionValueByIdAsync(opt.OptionValueId.Value, ct).ConfigureAwait(false);
-                    if (value is not null) parts.Add($"{label}: {value.Name}");
-                }
-                else if (!string.IsNullOrWhiteSpace(opt.Note))
-                {
-                    parts.Add($"{label}: {opt.Note}");
-                }
+                var (label, value) = OrderOptionLabels.Resolve(opt, optionLookup);
+                if (!string.IsNullOrWhiteSpace(value))
+                    parts.Add($"{label}: {value}");
             }
 
             var lineTotal = Math.Round(d.Quantity * d.Price, 2);

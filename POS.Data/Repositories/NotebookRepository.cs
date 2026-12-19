@@ -108,6 +108,26 @@ public sealed class NotebookRepository : INotebookRepository
         var list = new List<IngredientCatalogItem>();
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var conversions = new Dictionary<int, List<IngredientConversion>>();
+        await using (var convCmd = conn.CreateTextCommand(
+            "SELECT id, ingredient_id, from_unit, to_unit, factor FROM ingredient_conversions ORDER BY ingredient_id, id"))
+        await using (var convReader = await convCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+        {
+            while (await convReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var item = new IngredientConversion
+                {
+                    Id = convReader.GetInt32(0),
+                    IngredientId = convReader.GetInt32(1),
+                    FromUnit = convReader.GetString(2),
+                    ToUnit = convReader.GetString(3),
+                    Factor = convReader.GetDecimal(4)
+                };
+                if (!conversions.TryGetValue(item.IngredientId, out var entries))
+                    conversions[item.IngredientId] = entries = new List<IngredientConversion>();
+                entries.Add(item);
+            }
+        }
         const string sql =
             "SELECT i.id, i.name, COALESCE(i.unit, ''), " +
             "COALESCE((SELECT GROUP_CONCAT(r.title, '|') FROM recipe_ingredients ri JOIN notebook_recipes r ON r.id = ri.recipe_id WHERE ri.ingredient_id = i.id), ''), " +
@@ -134,10 +154,62 @@ public sealed class NotebookRepository : INotebookRepository
                 ExpiryDate = reader.IsDBNull(5) ? null : reader.GetString(5),
                 TrackingCount = reader.GetInt32(6),
                 LatestUnitPrice = reader.IsDBNull(7) ? null : reader.GetDecimal(7),
-                LatestPriceUnit = reader.IsDBNull(8) ? null : reader.GetString(8)
+                LatestPriceUnit = reader.IsDBNull(8) ? null : reader.GetString(8),
+                Conversions = conversions.TryGetValue(reader.GetInt32(0), out var conv)
+                    ? conv
+                    : new List<IngredientConversion>()
             });
         }
         return list;
+    }
+
+    public async Task<IReadOnlyList<UnitConversion>> GetUnitConversionsAsync(CancellationToken cancellationToken = default)
+    {
+        var list = new List<UnitConversion>();
+        await using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var cmd = conn.CreateTextCommand("SELECT from_unit, to_unit, factor FROM unit_conversions ORDER BY id");
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            list.Add(new UnitConversion
+            {
+                FromUnit = reader.GetString(0),
+                ToUnit = reader.GetString(1),
+                Factor = reader.GetDecimal(2)
+            });
+        return list;
+    }
+
+    public async Task<bool> ReplaceIngredientConversionsAsync(int ingredientId, IReadOnlyList<IngredientConversion> conversions, CancellationToken cancellationToken = default)
+    {
+        await using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using (var exists = conn.CreateTextCommand("SELECT COUNT(*) FROM ingredients WHERE id = @Id"))
+        {
+            exists.Parameters.AddWithValue("@Id", ingredientId);
+            if (Convert.ToInt32(await exists.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) == 0)
+                return false;
+        }
+        await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (var del = conn.CreateTextCommand("DELETE FROM ingredient_conversions WHERE ingredient_id = @Id"))
+        {
+            del.Transaction = tx;
+            del.Parameters.AddWithValue("@Id", ingredientId);
+            await del.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        foreach (var c in conversions)
+        {
+            await using var ins = conn.CreateTextCommand(
+                "INSERT INTO ingredient_conversions (ingredient_id, from_unit, to_unit, factor) VALUES (@Id, @From, @To, @Factor)");
+            ins.Transaction = tx;
+            ins.Parameters.AddWithValue("@Id", ingredientId);
+            ins.Parameters.AddWithValue("@From", c.FromUnit);
+            ins.Parameters.AddWithValue("@To", c.ToUnit);
+            ins.Parameters.AddWithValue("@Factor", c.Factor);
+            await ins.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     public async Task<IngredientEntry> AddIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default)
@@ -255,10 +327,13 @@ public sealed class NotebookRepository : INotebookRepository
         var list = new List<DailySaleEntry>();
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var sql = "SELECT id, sale_date, item_name, quantity, COALESCE(unit_price, 0), note, created_at FROM daily_sales WHERE 1=1";
-        if (!string.IsNullOrWhiteSpace(from)) sql += " AND sale_date >= @From";
-        if (!string.IsNullOrWhiteSpace(to)) sql += " AND sale_date <= @To";
-        sql += " ORDER BY sale_date, item_name";
+        var sql = "SELECT ds.id, ds.sale_date, ds.item_name, ds.quantity, COALESCE(ds.unit_price, 0), ds.note, ds.created_at, " +
+            "COALESCE(ds.report_mode, 'auto'), " +
+            "CASE WHEN EXISTS (SELECT 1 FROM orders o WHERE date(o.created_at, 'localtime') = ds.sale_date) THEN 1 ELSE 0 END " +
+            "FROM daily_sales ds WHERE 1=1";
+        if (!string.IsNullOrWhiteSpace(from)) sql += " AND ds.sale_date >= @From";
+        if (!string.IsNullOrWhiteSpace(to)) sql += " AND ds.sale_date <= @To";
+        sql += " ORDER BY ds.sale_date, ds.item_name";
         await using var cmd = conn.CreateTextCommand(sql);
         if (!string.IsNullOrWhiteSpace(from)) cmd.Parameters.AddWithValue("@From", from.Trim());
         if (!string.IsNullOrWhiteSpace(to)) cmd.Parameters.AddWithValue("@To", to.Trim());
@@ -273,7 +348,9 @@ public sealed class NotebookRepository : INotebookRepository
                 Quantity = reader.GetInt32(3),
                 UnitPrice = reader.GetDecimal(4),
                 Note = reader.IsDBNull(5) ? null : reader.GetString(5),
-                CreatedAt = reader.ReadDateTime(6)
+                CreatedAt = reader.ReadDateTime(6),
+                ReportMode = reader.GetString(7),
+                HasPosOrders = reader.GetInt32(8) != 0
             });
         }
         return list;
@@ -284,12 +361,14 @@ public sealed class NotebookRepository : INotebookRepository
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "INSERT INTO daily_sales (sale_date, item_name, quantity, unit_price, note) VALUES (@Date, @ItemName, @Quantity, @UnitPrice, @Note) RETURNING id");
+            "INSERT INTO daily_sales (sale_date, item_name, quantity, unit_price, note, report_mode) VALUES (@Date, @ItemName, @Quantity, @UnitPrice, @Note, @ReportMode) RETURNING id");
         cmd.Parameters.AddWithValue("@Date", entry.SaleDate);
         cmd.Parameters.AddWithValue("@ItemName", entry.ItemName);
         cmd.Parameters.AddWithValue("@Quantity", entry.Quantity);
         cmd.Parameters.AddWithValue("@UnitPrice", entry.UnitPrice);
         cmd.Parameters.AddWithValue("@Note", (object?)NullIfBlank(entry.Note) ?? DBNull.Value);
+        entry.ReportMode = string.IsNullOrWhiteSpace(entry.ReportMode) ? "auto" : entry.ReportMode.Trim().ToLowerInvariant();
+        cmd.Parameters.AddWithValue("@ReportMode", entry.ReportMode);
         entry.Id = Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
         entry.CreatedAt = DateTime.Now;
         return entry;
@@ -300,12 +379,14 @@ public sealed class NotebookRepository : INotebookRepository
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "UPDATE daily_sales SET sale_date = @Date, item_name = @ItemName, quantity = @Quantity, unit_price = @UnitPrice, note = @Note WHERE id = @Id");
+            "UPDATE daily_sales SET sale_date = @Date, item_name = @ItemName, quantity = @Quantity, unit_price = @UnitPrice, note = @Note, report_mode = @ReportMode WHERE id = @Id");
         cmd.Parameters.AddWithValue("@Date", entry.SaleDate);
         cmd.Parameters.AddWithValue("@ItemName", entry.ItemName);
         cmd.Parameters.AddWithValue("@Quantity", entry.Quantity);
         cmd.Parameters.AddWithValue("@UnitPrice", entry.UnitPrice);
         cmd.Parameters.AddWithValue("@Note", (object?)NullIfBlank(entry.Note) ?? DBNull.Value);
+        entry.ReportMode = string.IsNullOrWhiteSpace(entry.ReportMode) ? "auto" : entry.ReportMode.Trim().ToLowerInvariant();
+        cmd.Parameters.AddWithValue("@ReportMode", entry.ReportMode);
         cmd.Parameters.AddWithValue("@Id", entry.Id);
         return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) > 0;
     }

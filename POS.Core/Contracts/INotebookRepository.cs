@@ -11,9 +11,11 @@ public interface INotebookRepository
 
     Task<IReadOnlyList<IngredientEntry>> GetIngredientsAsync(string? from, string? to, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UnitConversion>> GetUnitConversionsAsync(CancellationToken cancellationToken = default);
     Task<IngredientEntry> AddIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default);
     Task<bool> UpdateIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default);
     Task DeleteIngredientAsync(int id, CancellationToken cancellationToken = default);
+    Task<bool> ReplaceIngredientConversionsAsync(int ingredientId, IReadOnlyList<IngredientConversion> conversions, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<DailySaleEntry>> GetDailySalesAsync(string? from, string? to, CancellationToken cancellationToken = default);
     Task<DailySaleEntry> AddDailySaleAsync(DailySaleEntry entry, CancellationToken cancellationToken = default);

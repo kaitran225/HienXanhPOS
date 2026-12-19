@@ -31,22 +31,4 @@ public sealed class OrderDetailOptionRepository : IOrderDetailOptionRepository
         return list;
     }
 
-    public async Task AddAsync(OrderDetailOption option, CancellationToken cancellationToken = default)
-    {
-        await using var conn = _factory.CreateConnection();
-        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand(
-            "INSERT INTO order_detail_options (order_detail_id, option_type, option_value_id, note) VALUES (@OrderDetailId, @OptionType, @OptionValueId, @Note) RETURNING id");
-        cmd.Parameters.AddWithValue("@OrderDetailId", option.OrderDetailId);
-        cmd.Parameters.AddWithValue("@OptionType", option.OptionType ?? "");
-        cmd.Parameters.AddWithValue("@OptionValueId", (object?)option.OptionValueId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@Note", (object?)option.Note ?? DBNull.Value);
-        option.Id = Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0);
-    }
-
-    public async Task AddRangeAsync(IEnumerable<OrderDetailOption> options, CancellationToken cancellationToken = default)
-    {
-        foreach (var o in options)
-            await AddAsync(o, cancellationToken).ConfigureAwait(false);
-    }
 }

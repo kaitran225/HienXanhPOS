@@ -1,5 +1,5 @@
 /* HienXanh POS — responsive web + PWA client.
-   Talks to POS.Web (/api) which shares POS.Core / POS.Data / SQLite with the desktop app. */
+   Talks to POS.Web (/api) backed by POS.Core / POS.Data / SQLite. */
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -7,29 +7,10 @@ const nf = new Intl.NumberFormat('vi-VN');
 const money = (n) => `${nf.format(Math.round(Number(n) || 0))} ₫`;
 const num = (n) => nf.format(Number(n) || 0);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const MENU_IMAGES = {
-  'cà phê đen': '/images/menu/ca-phe-den.jpg',
-  'cà phê sữa': '/images/menu/ca-phe-sua.jpg',
-  'bạc xỉu': '/images/menu/bac-xiu.jpg',
-  'cà phê muối': '/images/menu/ca-phe-muoi.jpg',
-  'cà phê sữa tươi': '/images/menu/ca-phe-sua-tuoi.jpg',
-  'cacao sữa đá': '/images/menu/cacao-sua-da.jpg',
-  'cacao latte': '/images/menu/cacao-latte.jpg',
-  'matcha latte': '/images/menu/matcha-latte.jpg',
-  'matcha nước dừa': '/images/menu/matcha-nuoc-dua.jpg',
-  'nước cam': '/images/menu/nuoc-cam.jpg',
-  'soda chanh': '/images/menu/soda-chanh.jpg',
-  'nước suối': '/images/menu/nuoc-suoi.jpg',
-  'lipton chanh': '/images/menu/lipton-chanh.jpg',
-  'nước dừa': '/images/menu/nuoc-dua.jpg',
-  'nước ngọt các loại': '/images/menu/nuoc-ngot-cac-loai.jpg',
-};
 function itemImageUrl(item) {
   if (!item) return null;
-  if (item.imageUrl) return item.imageUrl;
-  return MENU_IMAGES[String(item.name || '').trim().toLowerCase()] || null;
+  return item.imageUrl || item.imagePath || null;
 }
-
 const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 
 const NAV = [
@@ -39,7 +20,7 @@ const NAV = [
   { id: 'inventory', label: 'Nguyên liệu', icon: 'leaf', title: 'Quản lý nguyên liệu', subtitle: 'Theo dõi nhập kho và ước tính định lượng theo công thức' },
   { id: 'music', label: 'Nhạc', icon: 'music', title: 'Nhạc nền', subtitle: 'Phát nhạc lưu cục bộ trong trình duyệt' },
   { id: 'finance', label: 'Thu chi', icon: 'wallet', title: 'Bảng kê thu/chi', subtitle: 'Thu, chi và cân đối theo ngày' },
-  { id: 'saleslog', label: 'Sổ bán hàng', icon: 'orders', title: 'Sổ bán hàng', subtitle: 'Số lượng món bán theo từng ngày' },
+  { id: 'saleslog', label: 'Sổ bán hàng', icon: 'orders', title: 'Sổ bán hàng', subtitle: 'Sổ ghi tay cho ngày không dùng POS (không tự tạo từ đơn)' },
   { id: 'recipes', label: 'Công thức', icon: 'book', title: 'Công thức pha chế', subtitle: 'Công thức đồ uống theo sổ tay' },
   { id: 'reports', label: 'Báo cáo', icon: 'reports', title: 'Báo cáo', subtitle: 'Doanh thu, đơn hàng và món bán chạy' },
   { id: 'customers', label: 'Khách hàng', icon: 'customers', title: 'Khách hàng', subtitle: 'Khách quen và điểm tích luỹ', future: true },
@@ -138,8 +119,6 @@ function paymentLabel(method) {
 }
 function kitchenLabel(status) { return { pending: 'Chờ bếp', sent: 'Đã gửi bếp', done: 'Bếp xong' }[status] || status; }
 function kitchenClass(status) { return status === 'done' ? 'badge-success' : status === 'sent' ? 'badge-info' : 'badge-warning'; }
-function tableStatusLabel(status) { return { empty: 'Trống', occupied: 'Đang dùng', reserved: 'Đặt trước' }[status] || status; }
-function tableStatusClass(status) { return status === 'empty' ? 'badge-success' : status === 'occupied' ? 'badge-warning' : 'badge-info'; }
 
 function applyTheme(theme) {
   state.theme = theme;
@@ -191,24 +170,36 @@ function buildNav() {
   const bottomItems = NAV.slice(0, 4).map((n) =>
     `<button type="button" class="bottom-item" data-action="navigate" data-route="${n.id}">${icon(n.icon)}<span>${n.label}</span></button>`
   ).join('');
-  $('#bottom-nav').innerHTML = `${bottomItems}<button type="button" class="bottom-item" data-action="open-drawer">${icon('more')}<span>Khác</span></button>`;
+  $('#bottom-nav').innerHTML = `${bottomItems}<button type="button" class="bottom-item" id="bottom-more" data-action="open-drawer" aria-controls="sidebar" aria-expanded="false">${icon('more')}<span>Khác</span></button>`;
 }
-
 function updateNav() {
   const current = NAV.find((n) => n.id === state.route) || NAV[0];
   $('#page-title').textContent = current.title;
   $('#page-subtitle').textContent = current.subtitle;
-  $$('.nav-item').forEach((el) => el.classList.toggle('active', el.dataset.route === state.route));
-  $$('.bottom-item').forEach((el) => el.classList.toggle('active', el.dataset.route === state.route));
+  const bottomRoutes = NAV.slice(0, 4).map((n) => n.id);
+  $$('.nav-item').forEach((el) => {
+    const active = el.dataset.route === state.route;
+    el.classList.toggle('active', active);
+    if (active) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+  });
+  $$('.bottom-item').forEach((el) => {
+    const isMore = el.id === 'bottom-more';
+    const active = isMore ? !bottomRoutes.includes(state.route) : el.dataset.route === state.route;
+    el.classList.toggle('active', active);
+    if (active && !isMore) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+  });
 }
-
 function openDrawer() {
   $('#sidebar').classList.add('open');
   $('#drawer-backdrop').classList.add('show');
+  const more = $('#bottom-more');
+  if (more) { more.setAttribute('aria-expanded', 'true'); more.classList.add('open'); }
 }
 function closeDrawer() {
   $('#sidebar').classList.remove('open');
   $('#drawer-backdrop').classList.remove('show');
+  const more = $('#bottom-more');
+  if (more) { more.setAttribute('aria-expanded', 'false'); more.classList.remove('open'); }
 }
 function resetFormTabs() {
   state.menu.activeTab = 'list';
@@ -415,10 +406,6 @@ function bindPosInputs() {
       if (e.key === 'Escape') closeSearch();
     });
   }
-  const address = $('#pos-address');
-  if (address) address.addEventListener('input', (e) => { state.pos.deliveryAddress = e.target.value; });
-  const fee = $('#pos-delivery-fee');
-  if (fee) fee.addEventListener('input', (e) => { state.pos.deliveryFee = Math.max(0, Number(e.target.value) || 0); refreshCart(); });
   bindCartInputs();
 }
 
@@ -453,16 +440,10 @@ function cartLinesHtml() {
     </div>`).join('');
 }
 function customizationSummary(l) {
-  const parts = [];
-  if (l.temperature === 'Nóng') parts.push('Nóng');
-  else if (l.ice) parts.push(`Đá: ${l.ice}`);
-  else if (l.temperature) parts.push(l.temperature);
-  if (l.sugar) parts.push(`Đường: ${l.sugar}`);
-  if (l.size) parts.push(`Size: ${l.size}`);
+  const parts = (l.options || []).map((o) => `${o.groupName}: ${o.valueName}`);
   if (l.note) parts.push(l.note);
   return parts.join(' · ');
 }
-
 function cartHtml(activeDiscounts) {
   const pos = state.pos;
   const t = computeTotals();
@@ -569,19 +550,20 @@ function openCustomize(menuItemId) {
   const item = state.data.items.find((i) => i.id === Number(menuItemId));
   if (!item) return;
   let qty = 1;
-  const tempOptions = ['Đá', 'Nóng'];
-  const iceOptions = ['Thường', 'Ít đá', 'Không đá'];
-  const sugarOptions = ['Thường', 'Ít đường', 'Không đường'];
-  const sizeOptions = ['S', 'M', 'L'];
-
-  const radioGroup = (name, label, options, selected, id = '') => `
-    <div class="option-group"${id ? ` id="${id}"` : ''}>
-      <div class="label">${label}</div>
+  const allGroups = state.data.optionGroups || [];
+  const linkedIds = new Set((item.optionGroupIds || []).map(Number));
+  const groups = linkedIds.size ? allGroups.filter((g) => linkedIds.has(Number(g.id))) : allGroups;
+  const renderOptionGroup = (group) => {
+    const values = group.values || [];
+    if (!values.length) return '';
+    const selected = values.find((v) => v.isDefault) || values[0];
+    return `<div class="option-group" data-option-group="${group.id}" data-option-type="${esc(group.optionType)}">
+      <div class="label">${esc(group.name)}</div>
       <div class="option-pills">
-        ${options.map((o) => `<label class="option-pill"><input type="radio" name="${name}" value="${esc(o)}" ${o === selected ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}
+        ${values.map((v) => `<label class="option-pill"><input type="radio" name="cust-option-${group.id}" value="${v.id}" data-group-id="${group.id}" data-group-name="${esc(group.name)}" data-group-type="${esc(group.optionType)}" data-value-name="${esc(v.name)}" ${v.id === selected.id ? 'checked' : ''}><span>${esc(v.name)}</span></label>`).join('')}
       </div>
     </div>`;
-
+  };
   const html = `
     <form id="customize-form">
       <div class="modal-head">
@@ -599,10 +581,7 @@ function openCustomize(menuItemId) {
           <button type="button" id="cust-plus" aria-label="Tăng">${icon('plus', 'icon-sm')}</button>
         </div>
       </div>
-      ${radioGroup('cust-temp', 'Nóng / Đá', tempOptions, 'Đá')}
-      ${radioGroup('cust-ice', 'Đá', iceOptions, 'Thường', 'cust-ice-group')}
-      ${radioGroup('cust-sugar', 'Đường', sugarOptions, 'Thường')}
-      ${radioGroup('cust-size', 'Size', sizeOptions, 'M')}
+      ${groups.map(renderOptionGroup).join('')}
       <div class="field"><label for="cust-note">Ghi chú</label><textarea id="cust-note" class="input" placeholder="Ví dụ: ít ngọt, không bọt..."></textarea></div>
       <div class="modal-total-row"><span>Tạm tính</span><strong id="cust-total">${money(item.sellPrice)}</strong></div>
       <div class="modal-actions">
@@ -610,38 +589,49 @@ function openCustomize(menuItemId) {
         <button type="submit" class="btn btn-primary">Thêm vào giỏ</button>
       </div>
     </form>`;
-
   openModal(html, () => {
     const update = () => {
       $('#cust-qty').textContent = String(qty);
       $('#cust-total').textContent = money(item.sellPrice * qty);
     };
-    const updateTemp = () => {
-      const temp = $('input[name="cust-temp"]:checked')?.value || 'Đá';
-      const iceGroup = $('#cust-ice-group');
-      if (iceGroup) iceGroup.style.display = temp === 'Nóng' ? 'none' : '';
+    const updateOptionDependencies = () => {
+      const tempRadio = $('#customize-form .option-group[data-option-type="temperature"] input[type="radio"]:checked');
+      const isHot = tempRadio && String(tempRadio.dataset.valueName || '').toLocaleLowerCase().includes('nóng');
+      $$('#customize-form .option-group[data-option-type="ice"]').forEach((groupEl) => {
+        groupEl.style.display = isHot ? 'none' : '';
+        groupEl.dataset.disabled = isHot ? '1' : '0';
+      });
     };
     $('#cust-minus').addEventListener('click', () => { qty = Math.max(1, qty - 1); update(); });
     $('#cust-plus').addEventListener('click', () => { qty = Math.min(999, qty + 1); update(); });
-    $$('input[name="cust-temp"]').forEach((input) => input.addEventListener('change', updateTemp));
-    updateTemp();
+    $$('#customize-form .option-group input[type="radio"]').forEach((input) => input.addEventListener('change', updateOptionDependencies));
+    updateOptionDependencies();
     $('#customize-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const temperature = $('input[name="cust-temp"]:checked')?.value || 'Đá';
-      const ice = temperature === 'Nóng' ? '' : ($('input[name="cust-ice"]:checked')?.value || 'Thường');
-      const sugar = $('input[name="cust-sugar"]:checked')?.value || 'Thường';
-      const size = $('input[name="cust-size"]:checked')?.value || 'M';
+      const options = [];
+      $$('#customize-form .option-group[data-option-group]').forEach((groupEl) => {
+        if (groupEl.dataset.disabled === '1') return;
+        const checked = groupEl.querySelector('input[type="radio"]:checked');
+        if (!checked) return;
+        options.push({
+          groupId: Number(checked.dataset.groupId),
+          groupName: checked.dataset.groupName || '',
+          optionType: checked.dataset.groupType || '',
+          valueId: Number(checked.value),
+          valueName: checked.dataset.valueName || '',
+        });
+      });
       const note = $('#cust-note').value.trim();
-      addToCart(item, { qty, ice, sugar, size, note, temperature });
+      addToCart(item, { qty, note, options });
       closeModal();
       toast(`Đã thêm ${item.name}`);
     });
   });
 }
-
-function addToCart(item, { qty, ice, sugar, size, note, temperature }) {
+function addToCart(item, { qty, note, options = [] }) {
+  const optionKey = options.map((o) => Number(o.valueId)).sort((a, b) => a - b).join(',');
   const existing = state.pos.cart.find((l) =>
-    l.menuItemId === item.id && l.temperature === temperature && l.ice === ice && l.sugar === sugar && l.size === size && l.note === note && !l.isCombo);
+    l.menuItemId === item.id && l.optionKey === optionKey && l.note === note && !l.isCombo);
   if (existing) {
     existing.qty += qty;
   } else {
@@ -651,13 +641,14 @@ function addToCart(item, { qty, ice, sugar, size, note, temperature }) {
       name: item.name,
       unitPrice: Number(item.sellPrice) || 0,
       qty,
-      temperature, ice, sugar, size, note,
+      options,
+      optionKey,
+      note,
       isCombo: false,
     });
   }
   refreshCart();
 }
-
 async function lookupCustomer() {
   const phone = ($('#customer-phone')?.value || state.pos.customerPhone || '').trim();
   state.pos.customerPhone = phone;
@@ -785,12 +776,8 @@ async function submitCheckout(e) {
       menuItemId: l.menuItemId,
       quantity: l.qty,
       isCombo: Boolean(l.isCombo),
-      temperature: l.temperature || null,
-      ice: l.ice || null,
-      sugar: l.sugar || null,
-      size: l.size || null,
       note: l.note || null,
-      optionValueIds: [],
+      optionValueIds: (l.options || []).map((o) => o.valueId),
     })),
     serviceType: state.pos.serviceType,
     tableId: null,
@@ -854,94 +841,6 @@ function printText(text) {
   win.document.close();
   win.focus();
   setTimeout(() => { win.print(); }, 120);
-}
-
-/* ---------------- Tables ---------------- */
-async function renderTables(token) {
-  const tables = await api('/tables');
-  if (token !== state.renderToken) return;
-  state.data.tables = tables;
-  $('#main').innerHTML = `
-    <div class="toolbar-row">
-      <div><h2 style="font-size:17px">${tables.length} bàn</h2><p class="hint">Bấm “Mở bàn” để chọn bàn đó trong màn hình bán hàng.</p></div>
-      <div class="row-actions">
-        ${tables.length === 0 ? `<button type="button" class="btn btn-secondary" data-action="seed-tables">${icon('plus')} Tạo bàn mẫu</button>` : ''}
-        <button type="button" class="btn btn-primary" data-action="add-table">${icon('plus')} Thêm bàn</button>
-      </div>
-    </div>
-    ${tables.length === 0 ? `
-      <div class="card empty-state">
-        <div class="empty-icon">${icon('tables')}</div>
-        <h3>Chưa có bàn nào</h3>
-        <p>Thêm bàn thủ công hoặc tạo nhanh 8 bàn mẫu (Bàn 1–8) để bắt đầu.</p>
-        <div class="row-actions" style="justify-content:center">
-          <button type="button" class="btn btn-primary" data-action="seed-tables">${icon('plus')} Tạo bàn mẫu</button>
-          <button type="button" class="btn btn-secondary" data-action="add-table">Thêm bàn</button>
-        </div>
-      </div>` : `
-      <div class="table-grid">
-        ${tables.map((t) => `
-          <article class="table-card" data-status="${esc(t.status)}">
-            <div class="table-card-head">
-              <div><h3>${esc(t.name)}</h3><p>${num(t.capacity)} chỗ${t.zone ? ` • ${esc(t.zone)}` : ''}</p></div>
-              <span class="badge ${tableStatusClass(t.status)}">${tableStatusLabel(t.status)}</span>
-            </div>
-            <div class="table-card-actions">
-              <select class="input" data-action="table-status" data-id="${t.id}" aria-label="Trạng thái bàn">
-                ${['empty', 'occupied', 'reserved'].map((s) => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${tableStatusLabel(s)}</option>`).join('')}
-              </select>
-              <button type="button" class="btn btn-primary btn-sm" data-action="open-table" data-id="${t.id}">Mở bàn</button>
-              <button type="button" class="icon-btn" style="width:36px;height:36px" data-action="delete-table" data-id="${t.id}" aria-label="Xoá bàn">${icon('trash', 'icon-sm')}</button>
-            </div>
-          </article>`).join('')}
-      </div>`}`;
-}
-
-function openTableModal() {
-  const html = `
-    <form id="table-form">
-      <div class="modal-head"><div><h2>Thêm bàn</h2><p>Tên bàn, sức chứa và khu vực.</p></div><button type="button" class="icon-btn" data-action="close-modal">${icon('close')}</button></div>
-      <div class="field"><label for="table-name">Tên bàn</label><input id="table-name" class="input" placeholder="Ví dụ: Bàn 9" required></div>
-      <div class="form-grid">
-        <div class="field"><label for="table-capacity">Sức chứa</label><input id="table-capacity" class="input" type="number" min="1" value="4"></div>
-        <div class="field"><label for="table-zone">Khu vực</label><input id="table-zone" class="input" placeholder="Tầng 1"></div>
-      </div>
-      <div class="form-error" id="table-error"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" data-action="close-modal">Huỷ</button>
-        <button type="submit" class="btn btn-primary">Lưu bàn</button>
-      </div>
-    </form>`;
-  openModal(html, () => {
-    $('#table-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        await api('/tables', { method: 'POST', body: {
-          name: $('#table-name').value.trim(),
-          capacity: Number($('#table-capacity').value) || 4,
-          zone: $('#table-zone').value.trim() || null,
-          status: 'empty',
-        } });
-        closeModal();
-        toast('Đã thêm bàn');
-        await refreshBootstrap();
-        renderRoute();
-      } catch (err) { $('#table-error').textContent = err.message; }
-    });
-  });
-}
-
-async function seedTables() {
-  try {
-    const existing = state.data.tables.map((t) => t.name);
-    const names = Array.from({ length: 8 }, (_, i) => `Bàn ${i + 1}`).filter((n) => !existing.includes(n));
-    for (const [idx, name] of names.entries()) {
-      await api('/tables', { method: 'POST', body: { name, capacity: 4, zone: idx < 4 ? 'Tầng 1' : 'Tầng 2', status: 'empty' } });
-    }
-    toast('Đã tạo bàn mẫu');
-    await refreshBootstrap();
-    renderRoute();
-  } catch (err) { toast(err.message, 'error'); }
 }
 
 /* ---------------- Orders ---------------- */
@@ -1108,11 +1007,6 @@ function renderMenu() {
   $('#main').innerHTML = `
     ${pageTabsHtml('menu', [{ id: 'list', label: 'Thực đơn' }, { id: 'entry', label: editingId ? 'Sửa thực đơn' : 'Nhập thực đơn' }], activeTab)}
     <section class="page-panel" ${activeTab === 'list' ? '' : 'hidden'}>
-      <div class="page-actions">
-        <button type="button" class="btn btn-primary" data-action="add-product">${icon('plus')} Thêm sản phẩm</button>
-        <button type="button" class="btn btn-secondary" data-action="add-category">${icon('plus')} Thêm danh mục</button>
-        <button type="button" class="btn btn-secondary" data-action="add-discount">${icon('plus')} Thêm giảm giá</button>
-      </div>
       <div class="menu-columns">
         <div>
           <div class="card">
@@ -1128,10 +1022,7 @@ function renderMenu() {
           <div class="card">
             <div class="section-title"><h2>Danh mục (${cats.length})</h2></div>
             ${cats.length === 0 ? '<p class="hint">Chưa có danh mục.</p>' : `<div class="chip-list">${cats.map((c) => `
-              <span class="chip">${esc(c.name)}
-                <button type="button" class="chip-action" data-action="edit-category" data-id="${c.id}" aria-label="Sửa">${icon('edit', 'icon-sm')}</button>
-                <button type="button" class="chip-action" data-action="delete-category" data-id="${c.id}" aria-label="Xoá">${icon('close', 'icon-sm')}</button>
-              </span>`).join('')}</div>`}
+              <span class="chip">${esc(c.name)}</span>`).join('')}</div>`}
           </div>
           <div class="card">
             <div class="section-title"><h2>Giảm giá (${discounts.length})</h2></div>
@@ -1141,10 +1032,6 @@ function renderMenu() {
                   <div class="data-row-title">${esc(d.name)} ${d.isActive ? '<span class="badge badge-success">Đang chạy</span>' : d.isDisabled ? '<span class="badge badge-muted">Đã tắt</span>' : '<span class="badge badge-warning">Ngoài thời gian</span>'}</div>
                   <div class="data-row-sub">${num(d.percentage)}% • ${dateOnly(d.startDate)} → ${dateOnly(d.endDate)}${d.description ? ` • ${esc(d.description)}` : ''}</div>
                 </div>
-                <div class="row-actions">
-                  <button type="button" class="icon-btn" data-action="edit-discount" data-id="${d.id}" aria-label="Sửa">${icon('edit', 'icon-sm')}</button>
-                  <button type="button" class="icon-btn" data-action="delete-discount" data-id="${d.id}" aria-label="Xoá">${icon('trash', 'icon-sm')}</button>
-                </div>
               </div>`).join('')}</div>`}
           </div>
         </div>
@@ -1153,6 +1040,14 @@ function renderMenu() {
     <section class="page-panel" ${activeTab === 'entry' ? '' : 'hidden'}>
       <div class="segmented sub-tabs" role="tablist" aria-label="Loại nhập liệu">
         ${[['product', 'Sản phẩm'], ['category', 'Danh mục'], ['discount', 'Giảm giá']].map(([id, label]) => `<button type="button" class="page-tab ${formType === id ? 'active' : ''}" role="tab" aria-selected="${formType === id}" data-action="menu-form" data-form="${id}">${label}</button>`).join('')}
+      </div>
+      <div class="filter-bar card" style="max-width:720px">
+        <label class="field-inline grow"><span>${formType === 'product' ? 'Sản phẩm' : formType === 'category' ? 'Danh mục' : 'Giảm giá'}</span>
+          <select id="menu-edit-target" class="input">
+            <option value="">+ ${formType === 'product' ? 'Thêm sản phẩm mới' : formType === 'category' ? 'Thêm danh mục mới' : 'Thêm giảm giá mới'}</option>
+            ${(formType === 'product' ? items : formType === 'category' ? cats : discounts).map((x) => `<option value="${x.id}" ${editingId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+          </select>
+        </label>
       </div>
       <div class="card form-card">${entryHtml}</div>
     </section>`;
@@ -1165,6 +1060,15 @@ function renderMenu() {
     });
   }
   if (activeTab === 'entry') {
+    const editTarget = $('#menu-edit-target');
+    if (editTarget) {
+      editTarget.addEventListener('change', () => {
+        state.menu.activeTab = 'entry';
+        state.menu.formType = formType;
+        state.menu.editingId = editTarget.value ? Number(editTarget.value) : null;
+        renderRoute();
+      });
+    }
     if (formType === 'product' && cats.length) bindProductForm(editingItem);
     else if (formType === 'category') bindCategoryForm(editingCat);
     else if (formType === 'discount') bindDiscountForm(editingDiscount);
@@ -1179,11 +1083,7 @@ function menuItemsListHtml() {
     <div class="data-row">
       <div>
         <div class="data-row-title">${esc(i.name)}</div>
-        <div class="data-row-sub">${esc(catNames[i.categoryId] || 'Không rõ danh mục')} • <span class="price-tag">${money(i.sellPrice)}</span> • vốn ${money(i.capitalPrice)} • tồn ${num(i.quantity)}${i.isLowStock ? ' <span class="badge badge-warning">Sắp hết</span>' : ''}</div>
-      </div>
-      <div class="row-actions">
-        <button type="button" class="icon-btn" data-action="edit-product" data-id="${i.id}" aria-label="Sửa">${icon('edit', 'icon-sm')}</button>
-        <button type="button" class="icon-btn" data-action="delete-product" data-id="${i.id}" aria-label="Xoá">${icon('trash', 'icon-sm')}</button>
+        <div class="data-row-sub">${esc(catNames[i.categoryId] || 'Không rõ danh mục')} • <span class="price-tag">${money(i.sellPrice)}</span> • vốn ${i.costPrice != null ? money(i.costPrice) : 'chưa đủ dữ liệu'}${i.costOverride != null ? ' (tuỳ chỉnh)' : ''}</div>
       </div>
     </div>`).join('');
 }
@@ -1191,17 +1091,18 @@ function menuItemsListHtml() {
 function productFormHtml(item) {
   return `
     <form id="product-form">
-      ${formHeadHtml(item ? 'Sửa sản phẩm' : 'Thêm sản phẩm', 'Giá bán, giá vốn và tồn kho hiện tại.')}
+      ${formHeadHtml(item ? 'Sửa sản phẩm' : 'Thêm sản phẩm', 'Giá bán, định mức cảnh báo và giá vốn tuỳ chỉnh (để trống = theo công thức).')}
       <div class="field"><label for="prod-name">Tên sản phẩm</label><input id="prod-name" class="input" value="${esc(item?.name || '')}" required></div>
       <div class="field"><label for="prod-category">Danh mục</label><select id="prod-category" class="input">${(state.data.categories || []).map((c) => `<option value="${c.id}" ${item?.categoryId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="prod-image-path">Đường dẫn ảnh</label><input id="prod-image-path" class="input" value="${esc(item?.imagePath || '')}" placeholder="/images/menu/ten-mon.jpg"></div>
       <div class="form-grid">
         <div class="field"><label for="prod-sell">Giá bán</label><input id="prod-sell" class="input" type="number" min="0" step="1000" value="${item?.sellPrice ?? 0}"></div>
-        <div class="field"><label for="prod-capital">Giá vốn</label><input id="prod-capital" class="input" type="number" min="0" step="1000" value="${item?.capitalPrice ?? 0}"></div>
-        <div class="field"><label for="prod-qty">Tồn kho</label><input id="prod-qty" class="input" type="number" min="0" value="${item?.quantity ?? 0}"></div>
+        <div class="field"><label for="prod-cost-override">Giá vốn tuỳ chỉnh</label><input id="prod-cost-override" class="input" type="number" min="0" step="1000" value="${item?.costOverride ?? ''}" placeholder="${item?.costPrice != null ? `Theo công thức: ${money(item.costPrice)}` : 'Theo công thức'}"></div>
         <div class="field"><label for="prod-reorder">Định mức cảnh báo</label><input id="prod-reorder" class="input" type="number" min="0" value="${item?.reorderLevel ?? 5}"></div>
       </div>
       <div class="form-error" id="product-error"></div>
       <div class="modal-actions">
+        ${item ? `<button type="button" class="btn btn-danger" data-action="delete-product" data-id="${item.id}">Xoá sản phẩm</button>` : ''}
         <button type="button" class="btn btn-secondary" data-action="page-tab" data-page="menu" data-tab="list">Huỷ</button>
         <button type="submit" class="btn btn-primary">Lưu sản phẩm</button>
       </div>
@@ -1216,10 +1117,11 @@ function bindProductForm(item) {
       name: $('#prod-name').value.trim(),
       categoryId: Number($('#prod-category').value),
       sellPrice: Number($('#prod-sell').value) || 0,
-      capitalPrice: Number($('#prod-capital').value) || 0,
-      quantity: Number($('#prod-qty').value) || 0,
+      costOverride: $('#prod-cost-override').value.trim() === '' ? null : Math.max(0, Number($('#prod-cost-override').value) || 0),
+      quantity: item ? item.quantity : 100,
       reorderLevel: Number($('#prod-reorder').value) || 0,
       image: null,
+      imagePath: $('#prod-image-path').value.trim() || null,
     };
     try {
       if (item) await api(`/menu-items/${item.id}`, { method: 'PUT', body: { ...payload, id: item.id } });
@@ -1239,6 +1141,7 @@ function categoryFormHtml(cat) {
       <div class="field"><label for="cat-name">Tên danh mục</label><input id="cat-name" class="input" value="${esc(cat?.name || '')}" required></div>
       <div class="form-error" id="category-error"></div>
       <div class="modal-actions">
+        ${cat ? `<button type="button" class="btn btn-danger" data-action="delete-category" data-id="${cat.id}">Xoá danh mục</button>` : ''}
         <button type="button" class="btn btn-secondary" data-action="page-tab" data-page="menu" data-tab="list">Huỷ</button>
         <button type="submit" class="btn btn-primary">Lưu danh mục</button>
       </div>
@@ -1275,6 +1178,7 @@ function discountFormHtml(d) {
       <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><input id="disc-disabled" type="checkbox" ${d?.isDisabled ? 'checked' : ''}> Tạm tắt chương trình</label>
       <div class="form-error" id="discount-error"></div>
       <div class="modal-actions">
+        ${d ? `<button type="button" class="btn btn-danger" data-action="delete-discount" data-id="${d.id}">Xoá giảm giá</button>` : ''}
         <button type="button" class="btn btn-secondary" data-action="page-tab" data-page="menu" data-tab="list">Huỷ</button>
         <button type="submit" class="btn btn-primary">Lưu giảm giá</button>
       </div>
@@ -1338,8 +1242,10 @@ async function renderReports(token) {
   const salesLogRevenue = Number(summary.salesLogRevenue) || 0;
   const orderCount = Number(summary.orderCount) || 0;
   const salesLogCount = Number(summary.salesLogCount) || 0;
+  const salesLogExcludedCount = Number(summary.salesLogExcludedCount) || 0;
+  const salesLogAutoExcludedCount = Number(summary.salesLogAutoExcludedCount) || 0;
   const rangeText = data.from === data.to ? data.to : `${data.from} → ${data.to}`;
-  const averageSub = summary.averageBasis === 'order' ? 'Theo đơn POS' : summary.averageBasis === 'saleslog' ? 'Theo dòng sổ bán hàng' : 'Chưa có dữ liệu';
+  const averageSub = summary.averageBasis === 'order' ? 'Theo đơn POS' : summary.averageBasis === 'saleslog' ? 'Theo dòng sổ thủ công' : 'Chưa có dữ liệu';
   const maxHour = Math.max(1, ...hourly);
   const maxTop = Math.max(1, ...top.map((t) => Number(t.revenue) || 0));
   const rangeLabel = { today: 'Hôm nay', week: '7 ngày', month: '30 ngày', custom: `${data.from} → ${data.to}` }[state.reports.range] || 'Hôm nay';
@@ -1358,11 +1264,12 @@ async function renderReports(token) {
       </form>
     </div>
     <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">Doanh thu • ${esc(rangeLabel)}</div><div class="kpi-value">${money(summary.totalRevenue)}</div><div class="kpi-sub">POS ${money(posRevenue)} · Sổ bán hàng ${money(salesLogRevenue)}</div></div>
-      <div class="kpi"><div class="kpi-label">Số đơn</div><div class="kpi-value">${num(orderCount)}</div><div class="kpi-sub">Sổ bán hàng: ${num(salesLogCount)} dòng</div></div>
+      <div class="kpi"><div class="kpi-label">Doanh thu • ${esc(rangeLabel)}</div><div class="kpi-value">${money(summary.totalRevenue)}</div><div class="kpi-sub">POS ${money(posRevenue)} · Sổ bán hàng thủ công ${money(salesLogRevenue)}</div></div>
+      <div class="kpi"><div class="kpi-label">Số đơn</div><div class="kpi-value">${num(orderCount)}</div><div class="kpi-sub">Sổ bán hàng thủ công: ${num(salesLogCount)} dòng</div></div>
       <div class="kpi"><div class="kpi-label">Giá trị trung bình</div><div class="kpi-value">${money(summary.averageTicket)}</div><div class="kpi-sub">${averageSub}</div></div>
       <div class="kpi"><div class="kpi-label">Bán chạy nhất</div><div class="kpi-value" style="font-size:17px">${esc(topItem ? topItem.name : '—')}</div><div class="kpi-sub">${topItem ? money(topItem.revenue) : 'Chưa có dữ liệu'}</div></div>
     </div>
+    ${salesLogExcludedCount > 0 ? `<p class="hint" style="margin:-4px 0 12px">Sổ bán hàng thủ công: bỏ qua ${num(salesLogExcludedCount)} dòng không tính vào báo cáo${salesLogAutoExcludedCount > 0 ? ` (${num(salesLogAutoExcludedCount)} dòng tự động bỏ qua do ngày đã có đơn POS)` : ''}.</p>` : ''}
     <div class="card">
       <div class="section-title"><h2>Doanh thu theo giờ (${esc(rangeText)})</h2></div>
       <p class="hint" style="margin:-4px 0 10px">Từ đơn POS, theo giờ địa phương.</p>
@@ -1926,11 +1833,13 @@ function ingredientMonitorRowsHtml() {
       item.lastPurchaseDate ? `Nhập gần nhất ${shortDate(item.lastPurchaseDate)}` : null,
       item.expiryDate ? `HSD gần nhất ${shortDate(item.expiryDate)}` : null,
     ].filter(Boolean).join(' • ');
+    const convText = (item.conversions || []).map((c) => `1 ${c.fromUnit} = ${num(c.factor)} ${c.toUnit}`).join(' • ');
     return `<article class="ingredient-row ingredient-monitor-row">
       <div class="ingredient-main">
-        <div class="ingredient-title"><strong>${esc(item.name)}</strong><span class="badge ${status.cls}">${status.label}</span></div>
+        <div class="ingredient-title"><strong>${esc(item.name)}</strong><span class="badge ${status.cls}">${status.label}</span><button type="button" class="btn btn-secondary btn-sm" data-action="ingredient-units" data-id="${item.id}" style="margin-left:auto">${icon('edit', 'icon-sm')} Quy đổi</button></div>
         <div class="ingredient-meta">${meta}</div>
         ${details ? `<div class="ingredient-dates">${esc(details)}</div>` : ''}
+        ${convText ? `<div class="ingredient-dates">Quy đổi: ${esc(convText)}</div>` : ''}
         ${recipePillsHtml(item.recipeTitles || [])}
       </div>
     </article>`;
@@ -2200,6 +2109,15 @@ function openIngredientModal(id) {
 }
 
 /* Daily sales log */
+function saleCountsInReport(e) {
+  return e.reportMode === 'include' || (e.reportMode !== 'exclude' && !e.hasPosOrders);
+}
+function saleModeBadge(e) {
+  if (e.reportMode === 'exclude') return '<span class="badge badge-muted">Không tính</span>';
+  if (e.reportMode === 'include' && e.hasPosOrders) return '<span class="badge badge-warning">Tính (có POS)</span>';
+  if (e.hasPosOrders) return '<span class="badge badge-warning">Bỏ qua (có POS)</span>';
+  return '<span class="badge badge-success">Tính vào BC</span>';
+}
 async function renderSalesLog(token) {
   $('#main').innerHTML = `<div class="loading">Đang tải sổ bán hàng...</div>`;
   const params = new URLSearchParams();
@@ -2221,12 +2139,14 @@ async function renderSalesLog(token) {
   const dates = Object.keys(byDate).sort().reverse();
   const daysHtml = dates.map((day) => {
     const rows = byDate[day];
-    const qty = rows.reduce((s, e) => s + e.quantity, 0);
-    const revenue = rows.reduce((s, e) => s + e.lineTotal, 0);
+    const countedRows = rows.filter(saleCountsInReport);
+    const qty = countedRows.reduce((s, e) => s + e.quantity, 0);
+    const revenue = countedRows.reduce((s, e) => s + e.lineTotal, 0);
+    const skipped = rows.length - countedRows.length;
     return `<div class="sales-day">
-      <div class="sales-day-head"><strong>${shortDate(day)}</strong><span>${num(qty)} ly • ${money(revenue)}</span></div>
+      <div class="sales-day-head"><strong>${shortDate(day)}</strong><span>${num(qty)} ly • ${money(revenue)}${skipped ? ` • bỏ qua ${num(skipped)} dòng` : ''}</span></div>
       ${rows.map((e) => `<div class="sales-row">
-        <span class="sales-item">${esc(e.itemName)}</span>
+        <span class="sales-item"><span class="sales-item-name">${esc(e.itemName)}</span>${saleModeBadge(e)}</span>
         <span class="muted">${num(e.quantity)} × ${money(e.unitPrice)}</span>
         <span class="num sales-total">${money(e.lineTotal)}</span>
         <div class="row-actions">
@@ -2240,7 +2160,7 @@ async function renderSalesLog(token) {
     ${pageTabsHtml('saleslog', [{ id: 'list', label: 'Sổ bán hàng' }, { id: 'entry', label: entry ? 'Sửa số liệu' : 'Nhập số liệu' }], activeTab)}
     <section class="page-panel" ${activeTab === 'list' ? '' : 'hidden'}>
       <div class="module-head card">
-        <div><div class="music-kicker">Sổ bán hàng</div><h2>Số lượng món bán theo ngày</h2><p class="hint">Ghi nhận số ly từng món mỗi ngày và đối chiếu với doanh thu.</p></div>
+        <div><div class="music-kicker">Sổ bán hàng</div><h2>Số lượng món bán theo ngày</h2><p class="hint">Sổ ghi tay riêng — không tự tạo từ đơn POS. Mặc định dòng trùng ngày đã có đơn POS được tự động bỏ qua khi tính báo cáo; có thể chọn Luôn tính hoặc Không tính cho từng dòng.</p></div>
         <button type="button" class="btn btn-primary" data-action="sale-add">${icon('plus')} Thêm số liệu</button>
       </div>
       <form id="saleslog-filter" class="filter-bar card">
@@ -2250,7 +2170,7 @@ async function renderSalesLog(token) {
         <button type="button" class="btn btn-ghost btn-sm" data-action="saleslog-reset">Tất cả</button>
       </form>
       <div class="kpi-grid">
-        <div class="kpi"><div class="kpi-label">Doanh thu theo sổ</div><div class="kpi-value">${money(summary.totalRevenue)}</div></div>
+        <div class="kpi"><div class="kpi-label">Doanh thu tính vào báo cáo</div><div class="kpi-value">${money(summary.countedRevenue)}</div><div class="kpi-sub">Sổ tay: ${money(summary.totalRevenue)}${summary.excludedCount ? ` • bỏ qua ${num(summary.excludedCount)} dòng` : ''}</div></div>
         <div class="kpi"><div class="kpi-label">Tổng ly</div><div class="kpi-value">${num(summary.totalQuantity)}</div><div class="kpi-sub">${num(summary.items)} món</div></div>
         <div class="kpi"><div class="kpi-label">Ngày có bán</div><div class="kpi-value">${num(summary.days)}</div></div>
       </div>
@@ -2285,6 +2205,15 @@ function saleFormHtml(e) {
         <div class="field"><label for="sale-price">Đơn giá</label><input id="sale-price" class="input" type="number" min="0" step="1000" value="${e?.unitPrice ?? items[0]?.sellPrice ?? 0}"></div>
       </div>
       <div class="field"><label for="sale-note">Ghi chú</label><input id="sale-note" class="input" value="${esc(e?.note || '')}"></div>
+      <div class="field">
+        <label for="sale-report-mode">Tính vào báo cáo</label>
+        <select id="sale-report-mode" class="input">
+          <option value="auto" ${(!e?.reportMode || e.reportMode === 'auto') ? 'selected' : ''}>Tự động — bỏ qua nếu ngày đã có đơn POS</option>
+          <option value="include" ${e?.reportMode === 'include' ? 'selected' : ''}>Luôn tính vào báo cáo</option>
+          <option value="exclude" ${e?.reportMode === 'exclude' ? 'selected' : ''}>Không tính vào báo cáo</option>
+        </select>
+        <span class="hint">Sổ bán hàng là sổ tay riêng; mặc định bỏ qua dòng trùng ngày POS để tránh cộng hai lần.${e?.hasPosOrders ? ' Ngày này hiện đã có đơn POS.' : ''}</span>
+      </div>
       <div class="form-error" id="sale-error"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" data-action="page-tab" data-page="saleslog" data-tab="list">Huỷ</button>
@@ -2308,6 +2237,7 @@ function bindSaleForm(e) {
       quantity: Number($('#sale-qty').value) || 0,
       unitPrice: Number($('#sale-price').value) || 0,
       note: $('#sale-note').value.trim() || null,
+      reportMode: $('#sale-report-mode').value,
     };
     try {
       if (e) await api(`/sales-log/${e.id}`, { method: 'PUT', body: payload });
@@ -2320,53 +2250,64 @@ function bindSaleForm(e) {
   });
 }
 /* Recipes */
-const RECIPE_UNIT_ALIASES = {
-  gram: 'g', grams: 'g', gam: 'g', gr: 'g',
-  kilogram: 'kg', kilograms: 'kg', kilogam: 'kg', kilôgam: 'kg', 'ký': 'kg', 'kí': 'kg',
-  milliliter: 'ml', milliliters: 'ml', mililit: 'ml',
-  liter: 'l', liters: 'l', litre: 'l', litres: 'l', lit: 'l', lít: 'l',
-};
-const RECIPE_METRIC_UNITS = {
-  mg: { dimension: 'mass', factor: 0.001 },
-  g: { dimension: 'mass', factor: 1 },
-  kg: { dimension: 'mass', factor: 1000 },
-  ml: { dimension: 'volume', factor: 1 },
-  l: { dimension: 'volume', factor: 1000 },
-};
-function recipeUnitKey(unit) {
-  const key = String(unit || '').trim().toLocaleLowerCase().replace(/\s+/g, '').replace(/\./g, '');
-  return RECIPE_UNIT_ALIASES[key] || key;
+function ingredientUnitsModal(item) {
+  const rowHtml = (conv = {}) => `<div class="conversion-row">
+    <span>1</span>
+    <input class="input conv-from" value="${esc(conv.fromUnit || '')}" placeholder="gói" aria-label="Đơn vị nguồn">
+    <span>=</span>
+    <input class="input conv-factor" type="number" min="0" step="0.01" value="${conv.factor ?? 1}" aria-label="Hệ số">
+    <input class="input conv-to" value="${esc(conv.toUnit || '')}" placeholder="g" aria-label="Đơn vị đích">
+    <button type="button" class="icon-btn conv-remove" aria-label="Xoá quy đổi">${icon('close', 'icon-sm')}</button>
+  </div>`;
+  const rows = (item.conversions || []).length ? item.conversions.map(rowHtml).join('') : rowHtml();
+  const html = `
+    <form id="ingredient-units-form">
+      <div class="modal-head"><div><h2>Quy đổi đơn vị • ${esc(item.name)}</h2><p>Nhập cách quy đổi giữa đơn vị mua và đơn vị dùng trong công thức.</p></div><button type="button" class="icon-btn" data-action="close-modal">${icon('close')}</button></div>
+      <div class="conversion-help">Ví dụ: 1 gói = 500 g, 1 lon = 380 ml, 1 chai = 500 ml. Hệ thống tự đảo chiều và tự quy đổi g ↔ kg, ml ↔ l khi tính giá vốn.</div>
+      <div id="conversion-rows">${rows}</div>
+      <button type="button" class="btn btn-secondary btn-sm" id="conversion-add">${icon('plus', 'icon-sm')} Thêm quy đổi</button>
+      <div class="form-error" id="conversion-error"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-action="close-modal">Huỷ</button>
+        <button type="submit" class="btn btn-primary">Lưu quy đổi</button>
+      </div>
+    </form>`;
+  openModal(html, () => {
+    const root = $('#conversion-rows');
+    root.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.conv-remove');
+      if (btn) btn.closest('.conversion-row')?.remove();
+    });
+    $('#conversion-add').addEventListener('click', () => {
+      root.insertAdjacentHTML('beforeend', rowHtml());
+      root.lastElementChild?.querySelector('.conv-from')?.focus();
+    });
+    $('#ingredient-units-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      $('#conversion-error').textContent = '';
+      const conversions = Array.from(root.querySelectorAll('.conversion-row')).map((row) => ({
+        fromUnit: row.querySelector('.conv-from').value.trim(),
+        toUnit: row.querySelector('.conv-to').value.trim(),
+        factor: Number(row.querySelector('.conv-factor').value),
+      }));
+      try {
+        const saved = await api(`/ingredients/${item.id}/conversions`, { method: 'PUT', body: { conversions } });
+        const cat = (state.ingredients.catalog || []).find((c) => c.id === item.id);
+        if (cat) cat.conversions = saved;
+        const rcat = (state.recipes.catalog || []).find((c) => c.id === item.id);
+        if (rcat) rcat.conversions = saved;
+        closeModal();
+        toast('Đã lưu quy đổi đơn vị');
+        renderRoute();
+      } catch (err) { $('#conversion-error').textContent = err.message; }
+    });
+  });
 }
 function recipeCatalogItem(item) {
-  const catalog = state.recipes.catalog || [];
+  const catalog = state.recipes.catalog || state.ingredients.catalog || [];
   const name = String(item.ingredientName || '').trim().toLocaleLowerCase();
   return catalog.find((entry) => item.ingredientId && entry.id === item.ingredientId)
     || catalog.find((entry) => entry.name.toLocaleLowerCase() === name);
-}
-function recipeIngredientCost(item) {
-  const quantity = Number(item.quantity);
-  if (!Number.isFinite(quantity) || quantity <= 0) return { amount: null, reason: 'quantity' };
-
-  const catalogItem = recipeCatalogItem(item);
-  const unitPrice = Number(catalogItem?.latestUnitPrice);
-  if (!Number.isFinite(unitPrice) || unitPrice <= 0) return { amount: null, reason: 'price' };
-
-  const recipeUnit = String(item.unit || catalogItem?.unit || '').trim();
-  const purchaseUnit = String(catalogItem?.latestPriceUnit || '').trim();
-  const recipeKey = recipeUnitKey(recipeUnit);
-  const purchaseKey = recipeUnitKey(purchaseUnit);
-  if (!recipeKey || !purchaseKey) return { amount: null, reason: 'unit', recipeUnit, purchaseUnit };
-
-  const recipeMeasure = RECIPE_METRIC_UNITS[recipeKey];
-  const purchaseMeasure = RECIPE_METRIC_UNITS[purchaseKey];
-  if (recipeMeasure && purchaseMeasure && recipeMeasure.dimension === purchaseMeasure.dimension) {
-    return {
-      amount: quantity * unitPrice * recipeMeasure.factor / purchaseMeasure.factor,
-      reason: null,
-    };
-  }
-  if (recipeKey === purchaseKey) return { amount: quantity * unitPrice, reason: null };
-  return { amount: null, reason: 'mismatch', recipeUnit, purchaseUnit };
 }
 function recipeItemsHtml(r) {
   const items = r.items || [];
@@ -2374,19 +2315,21 @@ function recipeItemsHtml(r) {
   return `<div class="recipe-ing-list">${items.map((it) => {
     const cat = recipeCatalogItem(it);
     const st = catalogStatus(cat);
-    const cost = recipeIngredientCost(it);
-    const costLabel = cost.amount !== null
-      ? `Vốn: ${money(cost.amount)}`
-      : cost.reason === 'mismatch'
-        ? `Chưa khớp ĐVT: ${cost.recipeUnit} / ${cost.purchaseUnit}`
-        : cost.reason === 'quantity'
-          ? 'Thiếu định lượng'
-          : cost.reason === 'unit'
-            ? 'Thiếu đơn vị'
-            : 'Chưa có giá nhập';
+    const lineCost = it.lineCost != null ? Number(it.lineCost) : null;
+    const costLabel = lineCost != null
+      ? `Vốn: ${money(lineCost)}`
+      : it.costReason === 'optional'
+        ? 'Tuỳ chọn'
+        : it.costReason === 'mismatch'
+          ? `Chưa khớp ĐVT: ${it.unit || cat?.unit || ''} / ${it.costPurchaseUnit || ''}`
+          : it.costReason === 'quantity'
+            ? 'Thiếu định lượng'
+            : it.costReason === 'unit'
+              ? 'Thiếu đơn vị'
+              : 'Chưa có giá nhập';
     return `<button type="button" class="recipe-ing" data-action="goto-ingredient" data-name="${esc(it.ingredientName)}" title="Xem trong quản lý nguyên liệu">
       <span class="recipe-ing-name">${esc(it.ingredientName)}</span>
-      <span class="recipe-ing-qty"><span>${it.quantity > 0 ? num(it.quantity) : ''} ${esc(it.unit || '')}${it.note ? ` <span class="muted">(${esc(it.note)})</span>` : ''}</span><span class="recipe-ing-cost ${cost.amount !== null ? 'is-priced' : 'is-missing'}">${esc(costLabel)}</span></span>
+      <span class="recipe-ing-qty"><span>${it.quantity > 0 ? num(it.quantity) : ''} ${esc(it.unit || '')}${it.note ? ` <span class="muted">(${esc(it.note)})</span>` : ''}</span><span class="recipe-ing-cost ${lineCost != null ? 'is-priced' : 'is-missing'}">${esc(costLabel)}</span></span>
       <span class="badge ${st.cls}">${st.label}</span>
     </button>`;
   }).join('')}</div>`;
@@ -2424,26 +2367,24 @@ function recipeStepsHtml(r) {
   return `<ol class="recipe-steps">${steps.map((step) => `<li>${inlineRecipeIngredientLinks(step, names)}</li>`).join('')}</ol>`;
 }
 function recipeCostSummaryHtml(r) {
-  const items = (r.items || []).filter((item) => String(item.ingredientName || '').trim());
-  const costs = items.map(recipeIngredientCost);
-  const knownCosts = costs.filter((cost) => cost.amount !== null);
-  const missingCount = costs.length - knownCosts.length;
-  const rawCost = knownCosts.reduce((sum, cost) => sum + cost.amount, 0);
-  const complete = items.length > 0 && missingCount === 0;
+  const items = (r.items || []).filter((item) => String(item.ingredientName || '').trim() && Number(item.quantity) > 0);
+  const missingCount = Number(r.missingCostCount) || 0;
+  const knownCost = Number(r.knownCost) || 0;
+  const complete = Boolean(r.costComplete);
+  const rawCost = complete ? Number(r.totalCost ?? knownCost) : knownCost;
   const menuItem = (state.data.items || []).find((item) => item.id === r.menuItemId);
   const hasSellingPrice = menuItem && Number.isFinite(Number(menuItem.sellPrice));
   const profit = complete && hasSellingPrice ? Number(menuItem.sellPrice) - rawCost : null;
-  const rawCostLabel = complete ? 'Giá vốn / phần' : knownCosts.length ? 'Giá vốn tạm tính / phần' : 'Giá vốn / phần';
-  const rawCostValue = complete ? money(rawCost) : knownCosts.length ? `${money(rawCost)} · tạm tính` : 'Chưa đủ dữ liệu';
-
+  const rawCostLabel = complete ? 'Giá vốn / phần' : knownCost > 0 ? 'Giá vốn tạm tính / phần' : 'Giá vốn / phần';
+  const rawCostValue = complete ? money(rawCost) : knownCost > 0 ? `${money(knownCost)} · tạm tính` : 'Chưa đủ dữ liệu';
   return `<section class="recipe-cost-panel" aria-label="Chi phí công thức">
     <div class="recipe-cost-grid">
       <div class="recipe-cost-stat"><span>Giá bán / phần</span><strong>${hasSellingPrice ? money(menuItem.sellPrice) : 'Chưa gắn món bán'}</strong></div>
       <div class="recipe-cost-stat"><span>${rawCostLabel}</span><strong>${rawCostValue}</strong></div>
       <div class="recipe-cost-stat recipe-cost-profit"><span>Lợi nhuận / phần</span><strong>${profit !== null ? money(profit) : 'Chưa đủ dữ liệu'}</strong></div>
     </div>
-    <p class="recipe-cost-note">Tính theo giá nhập gần nhất; tự quy đổi g ↔ kg và ml ↔ l. Chưa gồm nhân công, hao hụt và chi phí khác.</p>
-    ${missingCount ? `<p class="recipe-cost-warning">Thiếu giá nhập hoặc đơn vị chưa khớp cho ${num(missingCount)} nguyên liệu.</p>` : ''}
+    <p class="recipe-cost-note">Tính bởi máy chủ theo giá nhập gần nhất và quy đổi đơn vị (chỉnh tại Nguyên liệu → Quy đổi). Chưa gồm nhân công, hao hụt và chi phí khác.</p>
+    ${missingCount ? `<p class="recipe-cost-warning">Thiếu giá nhập hoặc đơn vị chưa khớp cho ${num(missingCount)} nguyên liệu — mở Nguyên liệu → Quy đổi để bổ sung.</p>` : ''}
     ${!items.length ? '<p class="recipe-cost-warning">Thêm định lượng nguyên liệu để tính giá vốn.</p>' : ''}
     ${items.length && !hasSellingPrice ? '<p class="recipe-cost-warning">Gắn công thức với món bán có giá để tính lợi nhuận.</p>' : ''}
   </section>`;
@@ -2487,10 +2428,6 @@ async function renderRecipes(token) {
   $('#main').innerHTML = `
     ${pageTabsHtml('recipes', [{ id: 'list', label: 'Công thức' }, { id: 'entry', label: r ? 'Sửa công thức' : 'Thêm công thức' }], activeTab)}
     <section class="page-panel" ${activeTab === 'list' ? '' : 'hidden'}>
-      <div class="module-head card">
-        <div><div class="music-kicker">Sổ tay pha chế</div><h2>Công thức đồ uống</h2><p class="hint">${state.recipes.list.length} công thức — nguyên liệu và cách pha theo sổ tay.</p></div>
-        <button type="button" class="btn btn-primary" data-action="recipe-add">${icon('plus')} Thêm công thức</button>
-      </div>
       <div class="filter-bar card">
         <label class="field-inline grow"><span>Tìm công thức</span><input id="recipe-q" class="input" type="search" value="${esc(state.recipes.q)}" placeholder="Tìm theo tên món, nguyên liệu..."></label>
       </div>
@@ -2511,7 +2448,7 @@ function recipeFormHtml(r) {
   const rowHtml = (item = {}) => `<div class="recipe-ing-row">
     <input class="input ing-row-name" list="recipe-ing-names" autocomplete="off" placeholder="Chọn hoặc nhập nguyên liệu" value="${esc(item.ingredientName || '')}">
     <input class="input ing-row-qty" type="number" min="0" step="0.01" placeholder="SL" value="${item.quantity > 0 ? item.quantity : ''}">
-    <input class="input ing-row-unit" placeholder="ĐVT" value="${esc(item.unit || '')}">
+    <input class="input ing-row-unit" list="recipe-unit-names" placeholder="ĐVT" value="${esc(item.unit || '')}">
     <button type="button" class="icon-btn ing-row-remove" aria-label="Xoá dòng nguyên liệu">${icon('close', 'icon-sm')}</button>
   </div>`;
   const initialRows = r?.items && r.items.length ? r.items.map((it) => rowHtml(it)).join('') : rowHtml();
@@ -2527,6 +2464,7 @@ function recipeFormHtml(r) {
         <div id="recipe-ing-rows">${initialRows}</div>
         <button type="button" class="btn btn-secondary btn-sm" id="recipe-add-ing" style="margin-top:8px">${icon('plus', 'icon-sm')} Thêm nguyên liệu</button>
         <datalist id="recipe-ing-names">${catalog.map((c) => `<option value="${esc(c.name)}">${esc(c.unit || '')}</option>`).join('')}</datalist>
+        <datalist id="recipe-unit-names">${['g', 'kg', 'ml', 'l', 'gói', 'lon', 'hộp', 'chai', 'quả', 'thìa', 'muỗng', 'ly', 'chén'].map((u) => `<option value="${u}"></option>`).join('')}</datalist>
       </div>
       <div class="field"><label for="rec-steps">Cách pha (mỗi dòng một bước)</label><textarea id="rec-steps" class="input" rows="5">${esc(r?.steps || '')}</textarea></div>
       <div class="field"><label for="rec-note">Ghi chú</label><input id="rec-note" class="input" value="${esc(r?.note || '')}"></div>
@@ -2544,7 +2482,7 @@ function bindRecipeForm(r) {
   const rowHtml = () => `<div class="recipe-ing-row">
     <input class="input ing-row-name" list="recipe-ing-names" autocomplete="off" placeholder="Chọn hoặc nhập nguyên liệu">
     <input class="input ing-row-qty" type="number" min="0" step="0.01" placeholder="SL">
-    <input class="input ing-row-unit" placeholder="ĐVT">
+    <input class="input ing-row-unit" list="recipe-unit-names" placeholder="ĐVT">
     <button type="button" class="icon-btn ing-row-remove" aria-label="Xoá dòng nguyên liệu">${icon('close', 'icon-sm')}</button>
   </div>`;
   const rows = $('#recipe-ing-rows');
@@ -3350,24 +3288,6 @@ async function handleAction(action, el, event) {
     case 'print-current-receipt': if (state.lastReceiptText) printText(state.lastReceiptText); break;
     case 'print-order-receipt': await printOrderReceipt(el.dataset.id); break;
 
-    // Tables
-    case 'add-table': openTableModal(); break;
-    case 'seed-tables': await seedTables(); break;
-    case 'open-table': {
-      state.pos.serviceType = 'Dine-in';
-      state.pos.tableId = Number(el.dataset.id);
-      navigate('pos');
-      break;
-    }
-    case 'delete-table': {
-      if (!confirm('Xoá bàn này?')) break;
-      await api(`/tables/${el.dataset.id}`, { method: 'DELETE' });
-      toast('Đã xoá bàn');
-      await refreshBootstrap();
-      renderRoute();
-      break;
-    }
-
     // Orders
     case 'view-order': await openOrderDetail(el.dataset.id); break;
     case 'set-kitchen': {
@@ -3380,63 +3300,33 @@ async function handleAction(action, el, event) {
     }
 
     // Menu
-    case 'add-product':
-      state.menu.activeTab = 'entry';
-      state.menu.formType = 'product';
-      state.menu.editingId = null;
-      renderRoute();
-      break;
-    case 'edit-product':
-      state.menu.activeTab = 'entry';
-      state.menu.formType = 'product';
-      state.menu.editingId = Number(el.dataset.id);
-      renderRoute();
-      break;
     case 'delete-product': {
       if (!confirm('Xoá sản phẩm này?')) break;
       await api(`/menu-items/${el.dataset.id}`, { method: 'DELETE' });
       toast('Đã xoá sản phẩm');
       await refreshBootstrap();
-      renderRoute();
-      break;
-    }
-    case 'add-category':
-      state.menu.activeTab = 'entry';
-      state.menu.formType = 'category';
+      state.menu.activeTab = 'list';
       state.menu.editingId = null;
       renderRoute();
       break;
-    case 'edit-category':
-      state.menu.activeTab = 'entry';
-      state.menu.formType = 'category';
-      state.menu.editingId = Number(el.dataset.id);
-      renderRoute();
-      break;
+    }
     case 'delete-category': {
       if (!confirm('Xoá danh mục này?')) break;
       await api(`/categories/${el.dataset.id}`, { method: 'DELETE' });
       toast('Đã xoá danh mục');
       await refreshBootstrap();
-      renderRoute();
-      break;
-    }
-    case 'add-discount':
-      state.menu.activeTab = 'entry';
-      state.menu.formType = 'discount';
+      state.menu.activeTab = 'list';
       state.menu.editingId = null;
       renderRoute();
       break;
-    case 'edit-discount':
-      state.menu.activeTab = 'entry';
-      state.menu.formType = 'discount';
-      state.menu.editingId = Number(el.dataset.id);
-      renderRoute();
-      break;
+    }
     case 'delete-discount': {
       if (!confirm('Xoá chương trình giảm giá này?')) break;
       await api(`/discounts/${el.dataset.id}`, { method: 'DELETE' });
       toast('Đã xoá giảm giá');
       await refreshBootstrap();
+      state.menu.activeTab = 'list';
+      state.menu.editingId = null;
       renderRoute();
       break;
     }
@@ -3489,6 +3379,11 @@ async function handleAction(action, el, event) {
 
     // Ingredients
     case 'ingredient-add': openIngredientModal(); break;
+    case 'ingredient-units': {
+      const item = (state.ingredients.catalog || []).find((c) => c.id === Number(el.dataset.id));
+      if (item) ingredientUnitsModal(item);
+      break;
+    }
     case 'ingredient-edit': openIngredientModal(el.dataset.id); break;
     case 'ingredient-reset':
       state.ingredients.q = '';
@@ -3599,19 +3494,6 @@ function bindGlobalEvents() {
     }
   });
 
-  document.addEventListener('change', async (e) => {
-    const el = e.target.closest('[data-action="table-status"]');
-    if (!el) return;
-    try {
-      await api(`/tables/${el.dataset.id}/status`, { method: 'PATCH', body: { status: el.value } });
-      toast('Đã cập nhật trạng thái bàn');
-      await refreshBootstrap();
-      if (state.route === 'tables') renderRoute();
-    } catch (err) {
-      toast(err.message, 'error');
-      renderRoute();
-    }
-  });
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
