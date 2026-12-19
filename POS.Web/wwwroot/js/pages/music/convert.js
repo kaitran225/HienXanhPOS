@@ -17,6 +17,11 @@ const progressText = document.querySelector('#music-yt-progress-text');
 const progressPct = document.querySelector('#music-yt-progress-pct');
 let progressTimer = null;
 const fileInput = document.querySelector('#music-file-input');
+const renameModal = document.querySelector('#rename-modal');
+const renameForm = document.querySelector('#rename-form');
+const renameInput = document.querySelector('#rename-input');
+const renameError = document.querySelector('#rename-error');
+const renameSave = document.querySelector('#rename-save');
 const audio = new Audio();
 audio.preload = 'metadata';
 
@@ -28,6 +33,7 @@ const state = {
   volume: 0.8,
   busy: false,
   addedJobFiles: new Set(),
+  renamingId: null,
   pollTimer: null
 };
 
@@ -96,6 +102,7 @@ function renderList() {
         <div class="music-track-sub">${esc(t.isLocal ? 'YouTube MP3' : 'Tệp nhạc')}</div>
       </div>
       <span class="music-track-dur">${fmtTime(t.duration || 0)}</span>
+      ${String(t.url || '').startsWith('blob:') ? '' : `<button type="button" class="icon-btn" data-action="track-rename" data-id="${esc(t.id)}" aria-label="Đổi tên bài">${icon('edit', 'icon-sm')}</button>`}
       <button type="button" class="icon-btn" data-action="track-remove" data-id="${esc(t.id)}" aria-label="Xoá khỏi danh sách">${icon('trash', 'icon-sm')}</button>
     </div>`;
   }).join('')}</div>`;
@@ -308,7 +315,76 @@ fileInput?.addEventListener('change', () => {
   }
 });
 
+function openRename(id) {
+  const track = state.tracks.find((t) => t.id === id);
+  if (!track || String(track.url || '').startsWith('blob:')) return;
+  state.renamingId = id;
+  if (renameError) renameError.textContent = '';
+  if (renameInput) renameInput.value = track.name || '';
+  renameModal?.classList.add('open');
+  document.body.classList.add('modal-open');
+  setTimeout(() => { renameInput?.focus(); renameInput?.select(); }, 0);
+}
+
+function closeRename() {
+  state.renamingId = null;
+  renameModal?.classList.remove('open');
+  document.body.classList.remove('modal-open');
+}
+
+async function submitRename(event) {
+  event.preventDefault();
+  const track = state.tracks.find((t) => t.id === state.renamingId);
+  if (!track) { closeRename(); return; }
+  const name = (renameInput?.value || '').trim();
+  if (!name) { if (renameError) renameError.textContent = 'Nhập tên mới cho bài hát.'; return; }
+  if (renameError) renameError.textContent = '';
+  if (renameSave) renameSave.disabled = true;
+  try {
+    const token = await getCsrfToken();
+    const res = await fetch('/api/music/tracks/rename', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
+      body: JSON.stringify({ fileName: track.id, name })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`);
+    const oldId = track.id;
+    const isCurrent = state.currentId === oldId;
+    const wasPlaying = isCurrent && !audio.paused;
+    const position = isCurrent ? audio.currentTime : 0;
+    track.id = data.id;
+    track.name = data.name;
+    track.url = data.url;
+    if (isCurrent) {
+      state.currentId = data.id;
+      audio.src = data.url;
+      const restore = () => {
+        try { audio.currentTime = position; } catch { /* ignore */ }
+        if (wasPlaying) audio.play().catch(() => {});
+      };
+      audio.addEventListener('loadedmetadata', restore, { once: true });
+      try { localStorage.setItem('hx-music-current', data.id); } catch { /* ignore */ }
+    }
+    closeRename();
+    renderAll();
+  } catch (err) {
+    if (renameError) renameError.textContent = err.message;
+  } finally {
+    if (renameSave) renameSave.disabled = false;
+  }
+}
+
+renameForm?.addEventListener('submit', submitRename);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && renameModal?.classList.contains('open')) closeRename();
+});
+
 document.addEventListener('click', (event) => {
+  if (event.target.closest('[data-action="rename-cancel"]')) { closeRename(); return; }
+  const rename = event.target.closest('[data-action="track-rename"]');
+  if (rename) { openRename(rename.dataset.id); return; }
   const play = event.target.closest('[data-action="track-play"]');
   if (play) { playTrack(play.dataset.id); return; }
   if (event.target.closest('[data-action="player-toggle"]')) {

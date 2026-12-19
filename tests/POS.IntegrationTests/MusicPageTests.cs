@@ -18,6 +18,14 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
     }
 
     [Fact]
+    public void Music_file_name_sanitizes_titles()
+    {
+        Assert.Equal("Bài hát mới", MusicFileName.Sanitize("  Bài  hát/mới...  "));
+        Assert.Equal(string.Empty, MusicFileName.Sanitize(" /// "));
+        Assert.Equal("_CON", MusicFileName.Sanitize("CON"));
+    }
+
+    [Fact]
     public async Task Music_page_and_controller_validate_urls_and_auth()
     {
         using var anon = AuthTestHelper.CreateNoRedirect(_factory);

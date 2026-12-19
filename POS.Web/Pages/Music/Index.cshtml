@@ -29,7 +29,7 @@
     <div>
       <div class="music-kicker">Nhập nhạc</div>
       <h2>Thêm nhạc vào danh sách phát</h2>
-      <p class="hint">Thêm tệp MP3/WAV từ thiết bị hoặc chuyển link YouTube sang MP3. Tệp chuyển đổi được lưu trong thư mục nhạc của quán.</p>
+      <p class="hint">Thêm tệp MP3/WAV từ thiết bị hoặc chuyển link YouTube sang MP3. Tệp chuyển đổi được lưu trong thư mục nhạc của quán và đặt tên theo tiêu đề video.</p>
     </div>
     <div class="row-actions">
       <button type="button" class="btn btn-primary" id="music-add-btn">
@@ -61,6 +61,29 @@
     <div class="form-error" id="music-yt-error" role="alert"></div>
   </div>
 </section>
+<div id="rename-modal" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+  <div class="backdrop" data-action="rename-cancel"></div>
+  <form class="modal-card" id="rename-form">
+    <div class="modal-head">
+      <div>
+        <h2 id="rename-title">Đổi tên bài hát</h2>
+        <p>Đổi tên tệp nhạc đã lưu trên máy chủ.</p>
+      </div>
+      <button type="button" class="icon-btn" data-action="rename-cancel" aria-label="Đóng">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <label class="field">
+      <span>Tên mới</span>
+      <input class="input" id="rename-input" maxlength="120" autocomplete="off" required>
+    </label>
+    <div class="form-error" id="rename-error" role="alert"></div>
+    <div class="row-actions">
+      <button type="button" class="btn btn-ghost" data-action="rename-cancel">Huỷ</button>
+      <button type="submit" class="btn btn-primary" id="rename-save">Lưu tên</button>
+    </div>
+  </form>
+</div>
 <script type="application/json" id="music-data">@Html.Raw(Model.TracksJson)</script>
 @section Scripts {
   <script type="module" src="/js/pages/music/convert.js"></script>
