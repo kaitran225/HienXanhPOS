@@ -52,6 +52,9 @@
   <div class="filter-bar card ingredient-filter">
     <label class="field-inline grow"><span>Tìm nguyên liệu</span><input id="ing-cat-search" class="input" aria-label="Tìm nguyên liệu" type="search" placeholder="Tên, SKU, thương hiệu, nhóm hoặc công thức"></label>
   </div>
+  <datalist id="storage-options">
+    <option value="Kho khô"></option><option value="Ngăn mát"></option><option value="Ngăn đông"></option><option value="Nhiệt độ phòng"></option>
+  </datalist>
   <section class="ingredient-history">
     <div class="section-title"><h2>Danh mục nguyên liệu (@Model.View.Catalog.Count)</h2></div>
     <div id="ingredient-catalog-list" class="ingredient-cards">
@@ -144,9 +147,6 @@
               <div class="field"><label for="info-storage-@cat.Id">Nơi bảo quản</label><input id="info-storage-@cat.Id" name="InfoStorage" class="input" value="@cat.Storage" list="storage-options" placeholder="Kho khô, Ngăn mát, Ngăn đông" maxlength="60"></div>
               <div class="field ingredient-field-wide"><label for="info-note-@cat.Id">Ghi chú</label><textarea id="info-note-@cat.Id" name="InfoNote" class="input" rows="2" maxlength="300" placeholder="Thông tin thêm về nguyên liệu...">@cat.Note</textarea></div>
             </div>
-            <datalist id="storage-options">
-              <option value="Kho khô"></option><option value="Ngăn mát"></option><option value="Ngăn đông"></option><option value="Nhiệt độ phòng"></option>
-            </datalist>
             <div class="modal-actions">
               <button type="button" class="btn btn-ghost" data-action="close-modal">Huỷ</button>
               <button type="submit" class="btn btn-primary">Lưu thông tin</button>

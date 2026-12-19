@@ -1,0 +1,979 @@
+{
+  "generatedAt": "2026-12-19T21:43:48.702Z",
+  "pages": [
+    {
+      "name": "home",
+      "path": "/",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\home-desktop-light.png",
+            "metrics": {
+              "title": "Bảng điều khiển — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Bảng điều khiển • 20/12/2026 Hiên Xanh hôm nay Hôm nay 7 ngày Quầy bán hàng Bán hàng Doanh thu hôm nay 0 ₫ 0 đơn Đơn gần đây Xem tất cả #2 17:50 • Dine-in Hoàn "
+            },
+            "axe": []
+          },
+          "desktop-dark": {
+            "url": "http://127.0.0.1:5080/",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\home-desktop-dark.png",
+            "metrics": {
+              "title": "Bảng điều khiển — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Bảng điều khiển • 20/12/2026 Hiên Xanh hôm nay Hôm nay 7 ngày Quầy bán hàng Bán hàng Doanh thu hôm nay 0 ₫ 0 đơn Đơn gần đây Xem tất cả #2 17:50 • Dine-in Hoàn "
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\home-mobile-light.png",
+            "metrics": {
+              "title": "Bảng điều khiển — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 1210,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Bảng điều khiển • 20/12/2026 Hiên Xanh hôm nay Hôm nay 7 ngày Quầy bán hàng Bán hàng Doanh thu hôm nay 0 ₫ 0 đơn Đơn gần đây Xem tất cả #2 17:50 • Dine-in 22.00"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "pos",
+      "path": "/pos",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/pos",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\pos-desktop-light.png",
+            "metrics": {
+              "title": "Bán hàng — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 932,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Tất cảcà phêcacaomatchathức uống khác Cà phê đen 20.000 ₫ Cà phê sữa 22.000 ₫ Hết hàng Bạc xỉu 25.000 ₫ Hết hàng Cà phê muối 28.000 ₫ Hết hàng Cà phê sữa tươi 2"
+            },
+            "axe": []
+          },
+          "desktop-dark": {
+            "url": "http://127.0.0.1:5080/pos",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\pos-desktop-dark.png",
+            "metrics": {
+              "title": "Bán hàng — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 932,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Tất cảcà phêcacaomatchathức uống khác Cà phê đen 20.000 ₫ Cà phê sữa 22.000 ₫ Hết hàng Bạc xỉu 25.000 ₫ Hết hàng Cà phê muối 28.000 ₫ Hết hàng Cà phê sữa tươi 2"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/pos",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\pos-mobile-light.png",
+            "metrics": {
+              "title": "Bán hàng — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 2205,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Tất cảcà phêcacaomatchathức uống khác Cà phê đen 20.000 ₫ Cà phê sữa 22.000 ₫ Hết hàng Bạc xỉu 25.000 ₫ Hết hàng Cà phê muối 28.000 ₫ Hết hàng Cà phê sữa tươi 2"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "orders",
+      "path": "/orders",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/orders",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\orders-desktop-light.png",
+            "metrics": {
+              "title": "Đơn hàng — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Tìm Bán hàng Đơn hàng (1) Đơn #2 18/12/2026 17:50 • Dine-in • Transfer • 1 món done 22.000 ₫"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/orders",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\orders-mobile-light.png",
+            "metrics": {
+              "title": "Đơn hàng — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 844,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Tìm Bán hàng Đơn hàng (1) Đơn #2 18/12/2026 17:50 • Dine-in • Transfer • 1 món done 22.000 ₫"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "barista",
+      "path": "/barista",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/barista",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\barista-desktop-light.png",
+            "metrics": {
+              "title": "Pha chế — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Pha chế Hàng chờ pha chế Đơn mới vào chờ pha chế; bắt đầu pha rồi đánh dấu hoàn tất khi xong. Làm mới Chờ pha chế 0 Đơn mới Đang pha chế 0 Đang làm Hoàn tất hôm"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/barista",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\barista-mobile-light.png",
+            "metrics": {
+              "title": "Pha chế — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 968,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Pha chế Hàng chờ pha chế Đơn mới vào chờ pha chế; bắt đầu pha rồi đánh dấu hoàn tất khi xong. Làm mới Chờ pha chế 0 Đơn mới Đang pha chế 0 Đang làm Hoàn tất hôm"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "menu-products",
+      "path": "/menu/products",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/menu/products",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\menu-products-desktop-light.png",
+            "metrics": {
+              "title": "Thực đơn — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 1616,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Thực đơn Nhập thực đơn Danh mục Giảm giá Thực đơn Sản phẩm (15) Danh sách món, giá bán, giá vốn và ước tính nguyên liệu từ quản lý nguyên liệu. Nhập thực đơn Cà"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/menu/products",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\menu-products-mobile-light.png",
+            "metrics": {
+              "title": "Thực đơn — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 2525,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Thực đơn Nhập thực đơn Danh mục Giảm giá Thực đơn Sản phẩm (15) Danh sách món, giá bán, giá vốn và ước tính nguyên liệu từ quản lý nguyên liệu. Nhập thực đơn Cà"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "menu-entry",
+      "path": "/menu/products?tab=entry",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/menu/products?tab=entry",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\menu-entry-desktop-light.png",
+            "metrics": {
+              "title": "Thực đơn — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Thực đơn Nhập thực đơn Danh mục Giảm giá Nhập thực đơn Tên sản phẩm Danh mục cà phê cacao matcha thức uống khác Giá bán Giá vốn tuỳ chỉnh Đường dẫn ảnh Huỷ Lưu "
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "inventory",
+      "path": "/inventory",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/inventory",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\inventory-desktop-light.png",
+            "metrics": {
+              "title": "Nguyên liệu — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 3707,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Nguyên liệu Nhập nguyên liệu Nguyên liệu Theo dõi nguyên liệu Phân loại trạng thái, hạn dùng và quy đổi đơn vị để tính giá vốn. Nhập nguyên liệu Nguyên liệu 19 "
+            },
+            "axe": []
+          },
+          "desktop-dark": {
+            "url": "http://127.0.0.1:5080/inventory",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\inventory-desktop-dark.png",
+            "metrics": {
+              "title": "Nguyên liệu — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 3707,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Nguyên liệu Nhập nguyên liệu Nguyên liệu Theo dõi nguyên liệu Phân loại trạng thái, hạn dùng và quy đổi đơn vị để tính giá vốn. Nhập nguyên liệu Nguyên liệu 19 "
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/inventory",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\inventory-mobile-light.png",
+            "metrics": {
+              "title": "Nguyên liệu — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 4050,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Nguyên liệu Nhập nguyên liệu Nguyên liệu Theo dõi nguyên liệu Phân loại trạng thái, hạn dùng và quy đổi đơn vị để tính giá vốn. Nhập nguyên liệu Nguyên liệu 19 "
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "inventory-imports",
+      "path": "/inventory?tab=imports",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/inventory?tab=imports",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\inventory-imports-desktop-light.png",
+            "metrics": {
+              "title": "Nguyên liệu — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 11245,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Nguyên liệu Nhập nguyên liệu Kho Lịch sử nhập kho Thêm lần nhập mới, theo dõi hạn dùng và xoá dòng nhập. Theo dõi nguyên liệu Tổng chi nhập 1,490,000 ₫ 26 lần n"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "recipes",
+      "path": "/recipes",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/recipes",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\recipes-desktop-light.png",
+            "metrics": {
+              "title": "Công thức — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 1362,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Công thức Thêm công thức Công thức Công thức pha chế (15) Giá vốn tính bởi máy chủ theo giá nhập gần nhất và quy đổi đơn vị. Thêm công thức Cà phê đen 7,376 ₫ B"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "finance",
+      "path": "/finance",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/finance",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\finance-desktop-light.png",
+            "metrics": {
+              "title": "Thu chi — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 1163,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Sổ thu/chi Nhập thu/chi Tổng thu 5.868.000 ₫ Tổng chi 30.054.747 ₫ Cân đối -24.186.747 ₫ Bảng kê thu/chi (13) Theo dõi thu, chi và số dư theo ngày. 2026-09-30 —"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "saleslog",
+      "path": "/saleslog",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/saleslog",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\saleslog-desktop-light.png",
+            "metrics": {
+              "title": "Sổ bán hàng — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 2034,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Sổ bán hàng Nhập số liệu Sổ bán hàng Số lượng món bán theo ngày Sổ ghi tay riêng — không tự tạo từ đơn POS. Mặc định dòng trùng ngày đã có đơn POS được tự động "
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "reports",
+      "path": "/reports",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/reports",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\reports-desktop-light.png",
+            "metrics": {
+              "title": "Báo cáo — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 1014,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Hôm nay 7 ngày 30 ngày → Xem Doanh thu • 20/12/2026 → 20/12/2026 0 ₫ POS 0 ₫ · Sổ bán hàng thủ công 0 ₫ Số đơn 0 Sổ bán hàng thủ công: 0 dòng Giá trị trung bình"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/reports",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\reports-mobile-light.png",
+            "metrics": {
+              "title": "Báo cáo — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 1360,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Hôm nay 7 ngày 30 ngày → Xem Doanh thu • 20/12/2026 → 20/12/2026 0 ₫ POS 0 ₫ · Sổ bán hàng thủ công 0 ₫ Số đơn 0 Sổ bán hàng thủ công: 0 dòng Giá trị trung bình"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "customers",
+      "path": "/customers",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/customers",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\customers-desktop-light.png",
+            "metrics": {
+              "title": "Khách hàng — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Khách hàng Thêm khách hàng Tìm Thêm khách hàng Khách hàng 0 Trong danh bạ Thân thiết 0 Dưới 60 điểm Bạc 0 60 – 119 điểm Vàng 0 Từ 120 điểm Khách hàng (0) Hạng t"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/customers",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\customers-mobile-light.png",
+            "metrics": {
+              "title": "Khách hàng — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 844,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Khách hàng Thêm khách hàng Tìm Thêm khách hàng Khách hàng 0 Trong danh bạ Thân thiết 0 Dưới 60 điểm Bạc 0 60 – 119 điểm Vàng 0 Từ 120 điểm Khách hàng (0) Hạng t"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "shift",
+      "path": "/shift",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/shift",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\shift-desktop-light.png",
+            "metrics": {
+              "title": "Ca làm việc — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Ca trong ngày Mở ca Ca làm việc Ca trong ngày Chưa mở ca cho hôm nay. Mở ca Ca trong ngày (0) Chưa có ca làm việc nào hôm nay."
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "music",
+      "path": "/music",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/music",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\music-desktop-light.png",
+            "metrics": {
+              "title": "Nhạc — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Trình phát Nhập nhạc Chưa phát bài nào Chọn một bài trong danh sách phát hoặc thêm nhạc mới. Danh sách phát (0) Nhập nhạc Chưa có bài hát nào Chuyển link YouTub"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/music",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\music-mobile-light.png",
+            "metrics": {
+              "title": "Nhạc — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 844,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Trình phát Nhập nhạc Chưa phát bài nào Chọn một bài trong danh sách phát hoặc thêm nhạc mới. Danh sách phát (0) Nhập nhạc Chưa có bài hát nào Chuyển link YouTub"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "music-import",
+      "path": "/music?tab=import",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/music?tab=import",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\music-import-desktop-light.png",
+            "metrics": {
+              "title": "Nhạc — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Trình phát Nhập nhạc Nhập nhạc Thêm nhạc vào danh sách phát Thêm tệp MP3/WAV từ thiết bị hoặc chuyển link YouTube sang MP3. Tệp chuyển đổi được lưu trong thư mụ"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "admin-query",
+      "path": "/admin?tab=query",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/admin?tab=query",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\admin-query-desktop-light.png",
+            "metrics": {
+              "title": "Admin — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 1104,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Truy vấn SQL Sơ đồ ERD Bảng dữ liệu Truy vấn SQL (chỉ đọc) Chỉ cho phép một câu lệnh SELECT trên các bảng nghiệp vụ; bảng người dùng và chứng thực bị chặn. Tối "
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "admin-erd",
+      "path": "/admin?tab=erd",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/admin?tab=erd",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\admin-erd-desktop-light.png",
+            "metrics": {
+              "title": "Admin — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 940,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 2,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Truy vấn SQL Sơ đồ ERD Bảng dữ liệu Sơ đồ quan hệ dữ liệu (ERD) 21 bảng • nhấn vào bảng để chạy SELECT − 100% + Vừa khung 100% Ctrl + cuộn để phóng to • kéo nền"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "admin-data",
+      "path": "/admin?tab=data",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/admin?tab=data",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\admin-data-desktop-light.png",
+            "metrics": {
+              "title": "Admin — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 930,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Truy vấn SQL Sơ đồ ERD Bảng dữ liệu Lược đồ dữ liệu (21 bảng) Cột được tô màu là khóa ngoại Bảng Cột Các cột Khóa ngoại audit_log 7 id username action entity_ty"
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    },
+    {
+      "name": "settings",
+      "path": "/settings",
+      "runs": {
+        "desktop": {
+          "desktop-light": {
+            "url": "http://127.0.0.1:5080/settings",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\settings-desktop-light.png",
+            "metrics": {
+              "title": "Cài đặt — Hiên Xanh Coffee",
+              "scrollWidth": 1440,
+              "innerWidth": 1440,
+              "horizontalOverflow": false,
+              "pageHeight": 900,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Thông tin quán Hiên Xanh Coffee Nhân viên: Hiên Xanh • Múi giờ: Asia/Ho_Chi_Minh Thuế và tích điểm VAT: 10.0% 1 điểm mỗi 10,000 ₫ • giá trị điểm 100 ₫ Nhạc Thư "
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        },
+        "mobile": {
+          "mobile-light": {
+            "url": "http://127.0.0.1:5080/settings",
+            "status": 200,
+            "screenshot": "E:\\Development\\HienXanhPOS\\.report\\20-12-26-audit\\settings-mobile-light.png",
+            "metrics": {
+              "title": "Cài đặt — Hiên Xanh Coffee",
+              "scrollWidth": 390,
+              "innerWidth": 390,
+              "horizontalOverflow": false,
+              "pageHeight": 844,
+              "brokenImages": [],
+              "duplicateIds": [],
+              "unlabeled": [],
+              "buttonsNoName": 0,
+              "smallTouch": 0,
+              "hasMain": true,
+              "hasBottomNav": true,
+              "textSample": "Thông tin quán Hiên Xanh Coffee Nhân viên: Hiên Xanh • Múi giờ: Asia/Ho_Chi_Minh Thuế và tích điểm VAT: 10.0% 1 điểm mỗi 10,000 ₫ • giá trị điểm 100 ₫ Nhạc Thư "
+            },
+            "axe": []
+          },
+          "consoleErrors": [],
+          "pageErrors": [],
+          "failedRequests": []
+        }
+      }
+    }
+  ],
+  "interactive": {
+    "pos": {
+      "productCards": 15,
+      "clicked": true,
+      "modalOpen": 1,
+      "cartLines": 0
+    },
+    "inventoryModal": {
+      "open": 1
+    }
+  }
+}

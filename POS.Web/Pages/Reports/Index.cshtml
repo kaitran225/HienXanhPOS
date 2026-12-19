@@ -4,6 +4,7 @@
 @{
     ViewData["Title"] = "Báo cáo";
     var vn = CultureInfo.GetCultureInfo("vi-VN");
+    string VnDate(string iso) => DateTime.TryParseExact(iso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("dd/MM/yyyy") : iso;
     var r = Model.View.Report;
     var s = r.Summary;
     var maxHour = Math.Max(1, r.Hourly.DefaultIfEmpty(0).Max());
@@ -25,7 +26,7 @@
   </form>
 </div>
 <div class="kpi-grid kpi-strip">
-  <div class="kpi"><div class="kpi-label">Doanh thu • @Model.View.From → @Model.View.To</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", s.TotalRevenue)</div><div class="kpi-sub">POS @String.Format(vn, "{0:N0} ₫", s.PosRevenue) · Sổ bán hàng thủ công @String.Format(vn, "{0:N0} ₫", s.SalesLogRevenue)</div></div>
+  <div class="kpi"><div class="kpi-label">Doanh thu • @VnDate(Model.View.From) → @VnDate(Model.View.To)</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", s.TotalRevenue)</div><div class="kpi-sub">POS @String.Format(vn, "{0:N0} ₫", s.PosRevenue) · Sổ bán hàng thủ công @String.Format(vn, "{0:N0} ₫", s.SalesLogRevenue)</div></div>
   <div class="kpi"><div class="kpi-label">Số đơn</div><div class="kpi-value">@s.OrderCount</div><div class="kpi-sub">Sổ bán hàng thủ công: @s.SalesLogCount dòng</div></div>
   <div class="kpi"><div class="kpi-label">Giá trị trung bình</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", s.AverageTicket)</div><div class="kpi-sub">@(s.AverageBasis == "order" ? "Theo đơn POS" : s.AverageBasis == "saleslog" ? "Theo dòng sổ thủ công" : "Chưa có dữ liệu")</div></div>
   <div class="kpi"><div class="kpi-label">Bán chạy nhất</div><div class="kpi-value" style="font-size:17px">@(top.Count > 0 ? top[0].Name : "—")</div><div class="kpi-sub">@(top.Count > 0 ? String.Format(vn, "{0:N0} ₫", top[0].Revenue) : "Chưa có dữ liệu")</div></div>
@@ -35,7 +36,7 @@
   <p class="hint">Sổ bán hàng thủ công: bỏ qua @s.SalesLogExcludedCount dòng không tính vào báo cáo@(s.SalesLogAutoExcludedCount > 0 ? $" ({s.SalesLogAutoExcludedCount} dòng tự động bỏ qua do ngày đã có đơn POS)" : "").</p>
 }
 <section class="card">
-  <div class="section-title"><h2>Doanh thu theo giờ (@Model.View.From → @Model.View.To)</h2></div>
+  <div class="section-title"><h2>Doanh thu theo giờ (@VnDate(Model.View.From) → @VnDate(Model.View.To))</h2></div>
   <p class="hint">Từ đơn POS, theo múi giờ kinh doanh.</p>
   <div class="chart-bars">
     @for (var i = 0; i < r.Hourly.Count; i++)
