@@ -48,7 +48,18 @@ public sealed class YoutubeMp3Converter(MusicToolSettings settings) : IMusicConv
             if (info.Length <= 0 || info.Length > (long)settings.MaxFileSizeMb * 1024 * 1024)
                 return Result<ConvertedMusic>.Failure(new Error("conversion_failed", "Tệp MP3 vượt quá giới hạn cho phép."));
             var bytes = await File.ReadAllBytesAsync(full, timeoutCts.Token).ConfigureAwait(false);
-            var safeName = "youtube-" + Guid.NewGuid().ToString("N")[..8] + ".mp3";
+            var baseName = Path.GetFileNameWithoutExtension(outputFileName);
+            if (string.IsNullOrWhiteSpace(baseName) || baseName.Any(c => !char.IsLetterOrDigit(c) && c is not ('-' or '_')))
+                baseName = "youtube-" + Guid.NewGuid().ToString("N")[..8];
+            var safeName = baseName + ".mp3";
+            var target = Path.Combine(Path.GetFullPath(settings.OutputPath), safeName);
+            var suffix = 1;
+            while (File.Exists(target))
+            {
+                safeName = $"{baseName}-{suffix++}.mp3";
+                target = Path.Combine(Path.GetFullPath(settings.OutputPath), safeName);
+            }
+            await File.WriteAllBytesAsync(target, bytes, timeoutCts.Token).ConfigureAwait(false);
             return Result<ConvertedMusic>.Success(new ConvertedMusic(bytes, safeName, bytes.Length));
         }
         catch (OperationCanceledException)
