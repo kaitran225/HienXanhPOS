@@ -1,5 +1,9 @@
 @{
     var title = ViewData["Title"] as string ?? "Hiên Xanh POS";
+    var route = (ViewContext.RouteData.Values["page"] as string ?? string.Empty);
+    string Active(string prefix) => prefix == "/"
+        ? (string.Equals(route, "/Index", StringComparison.OrdinalIgnoreCase) ? "active" : "")
+        : route.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
 }
 <!DOCTYPE html>
 <html lang="vi" data-theme="light">
@@ -16,6 +20,7 @@
   <link rel="stylesheet" href="/css/base.css" asp-append-version="true">
   <link rel="stylesheet" href="/css/layout.css" asp-append-version="true">
   <link rel="stylesheet" href="/css/components.css" asp-append-version="true">
+  <link rel="stylesheet" href="/css/pages/home.css" asp-append-version="true">
   <link rel="stylesheet" href="/css/pages/pos.css" asp-append-version="true">
   <link rel="stylesheet" href="/css/pages/menu.css" asp-append-version="true">
   <link rel="stylesheet" href="/css/pages/inventory.css" asp-append-version="true">
@@ -32,38 +37,33 @@
 <body>
   <partial name="_Icons" />
   <div id="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <div class="brand-mark"><img src="/icons/brand-mark.svg" alt="Hiên Xanh Coffee"></div>
-        <div>
-          <div class="brand-name">Hiên Xanh</div>
-          <div class="brand-sub">Coffee • POS</div>
-        </div>
-        <button type="button" class="icon-btn drawer-close" data-action="close-drawer" aria-label="Đóng điều hướng">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+    <header class="app-bar">
+      <a class="app-brand" href="/" aria-label="Bảng điều khiển Hiên Xanh">
+        <span class="brand-mark"><img src="/icons/brand-mark.svg" alt="Hiên Xanh Coffee"></span>
+        <span class="app-brand-text"><strong>Hiên Xanh</strong><small>Coffee • POS</small></span>
+      </a>
+      <nav class="app-bar-actions" aria-label="Điều hướng nhanh">
+        <a class="icon-btn @Active("/")" href="/" aria-label="Bảng điều khiển" title="Bảng điều khiển">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-home"></use></svg>
+        </a>
+        <a class="btn btn-primary btn-sm app-pos-link" href="/pos">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-sell"></use></svg> Bán hàng
+        </a>
+        <button type="button" class="icon-btn" id="theme-btn" aria-label="Giao diện sáng/tối" title="Giao diện sáng/tối">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-moon"></use></svg>
         </button>
-      </div>
-      <partial name="_Nav" />
-      <div class="sidebar-foot">
-        <div class="staff-box">
-          <div class="avatar">H</div>
-          <div class="staff-meta"><strong>Hiên Xanh</strong><span>Đang làm việc</span></div>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm btn-block" id="theme-btn">Giao diện sáng/tối</button>
-      </div>
-    </aside>
+      </nav>
+    </header>
     <div class="main-wrap">
       <main id="main" tabindex="-1">
         @RenderBody()
       </main>
     </div>
   </div>
-  <div id="drawer-backdrop" class="backdrop" data-action="close-drawer"></div>
   <nav class="bottom-nav" id="bottom-nav" aria-label="Điều hướng nhanh">
-    @{
-        var route = (ViewContext.RouteData.Values["page"] as string ?? string.Empty);
-        string Active(string prefix) => route.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
-    }
+    <a class="bottom-item @Active("/")" href="/" aria-label="Trang chủ">
+      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span>Trang chủ</span>
+    </a>
     <a class="bottom-item @Active("/Pos")" href="/pos" aria-label="Bán hàng">
       <svg class="icon" aria-hidden="true"><use href="#i-sell"></use></svg><span>Bán hàng</span>
     </a>
@@ -76,9 +76,6 @@
     <a class="bottom-item @Active("/SalesLog")" href="/saleslog" aria-label="Sổ bán hàng">
       <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg><span>Sổ bán</span>
     </a>
-    <button type="button" class="bottom-item" id="bottom-more" data-action="open-drawer" aria-controls="sidebar" aria-expanded="false">
-      <svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg><span>Khác</span>
-    </button>
   </nav>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <script type="module" src="/js/shell.js" asp-append-version="true"></script>

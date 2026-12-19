@@ -175,10 +175,12 @@
 }
 
 @media (max-width: 900px) {
-  #app-shell { grid-template-columns: 1fr; }
-  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(282px, 86vw); transform: translateX(-102%); transition: transform .22s ease; z-index: 120; box-shadow: var(--shadow); }
-  .sidebar.open { transform: none; }
   .mobile-only { display: inline-grid !important; }
+  .app-bar { padding: 8px 14px; gap: 8px; }
+  .app-bar-actions { gap: 6px; }
+  .app-bar-actions .icon-btn { width: 38px; height: 38px; }
+  .app-brand-text small { display: none; }
+  .app-brand-text strong { font-size: calc(16px * var(--type-scale)); }
   main { padding: 14px 14px calc(98px + env(safe-area-inset-bottom)); }
   .topbar { padding: 4px 12px; gap: 8px; }
   .topbar .icon-btn { width: 40px; height: 40px; border-radius: 12px; }
@@ -186,7 +188,6 @@
   .topbar-kicker { display: none; }
   .topbar-title h1 { font-size: calc(16px * var(--type-scale)); line-height: 1.15; }
   .topbar-title p { display: none; }
-  .drawer-close { display: inline-grid; place-items: center; }
   .bottom-nav {
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
     position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 70;

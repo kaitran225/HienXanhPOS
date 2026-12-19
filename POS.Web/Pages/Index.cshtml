@@ -1,2 +1,68 @@
 @page "/"
 @model POS.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Bảng điều khiển";
+    string Icon(string name, string cls = "icon") => $"<svg class=\"{cls}\" aria-hidden=\"true\"><use href=\"#i-{name}\"></use></svg>";
+    var modules = new[]
+    {
+        (Href: "/inventory", Title: "Nguyên liệu", Icon: "leaf", Tint: "tint-green", Meta: $"{Model.IngredientCount} nguyên liệu"),
+        (Href: "/recipes", Title: "Công thức", Icon: "book", Tint: "tint-amber", Meta: "Định lượng & giá vốn"),
+        (Href: "/finance", Title: "Thu chi", Icon: "wallet", Tint: "tint-blue", Meta: "Sổ thu/chi theo ngày"),
+        (Href: "/saleslog", Title: "Sổ bán hàng", Icon: "orders", Tint: "tint-rose", Meta: "Bảng kê bán thủ công"),
+        (Href: "/reports", Title: "Báo cáo", Icon: "reports", Tint: "tint-violet", Meta: "Doanh thu & biểu đồ"),
+        (Href: "/customers", Title: "Khách hàng", Icon: "customers", Tint: "tint-teal", Meta: "Tích điểm & liên hệ"),
+        (Href: "/shift", Title: "Ca làm việc", Icon: "shift", Tint: "tint-amber", Meta: "Mở ca & đối soát"),
+        (Href: "/music", Title: "Nhạc", Icon: "music", Tint: "tint-rose", Meta: "Trình phát & nhập nhạc"),
+        (Href: "/admin", Title: "Admin", Icon: "admin", Tint: "tint-blue", Meta: "SQL & sơ đồ ERD"),
+        (Href: "/settings", Title: "Cài đặt", Icon: "settings", Tint: "tint-green", Meta: "Thông tin quán & hoá đơn")
+    };
+}
+<section class="bento-hero">
+  <div>
+    <div class="music-kicker">Bảng điều khiển</div>
+    <h1>Hiên Xanh hôm nay</h1>
+    <p class="hint">@Model.TodayLabel • Chọn nhanh khu vực bạn muốn làm việc.</p>
+  </div>
+  <div class="bento-hero-actions">
+    <a class="btn btn-primary" href="/pos">@Html.Raw(Icon("sell", "icon icon-sm")) Bán hàng</a>
+    <a class="btn btn-secondary" href="/reports">@Html.Raw(Icon("reports", "icon icon-sm")) Báo cáo</a>
+  </div>
+</section>
+
+<div class="bento-grid">
+  <a class="bento-tile bento-pos bento-span-2 bento-tall" href="/pos">
+    <span class="bento-icon">@Html.Raw(Icon("sell"))</span>
+    <span class="bento-kicker">Quầy bán hàng</span>
+    <h2>Bán hàng</h2>
+    <p>Tạo đơn, chọn món, thu tiền và in hoá đơn nhanh.</p>
+    <span class="bento-arrow">@Html.Raw(Icon("chevron", "icon icon-sm"))</span>
+  </a>
+
+  <a class="bento-tile bento-money bento-span-2" href="/reports">
+    <span class="bento-kicker">Doanh thu hôm nay</span>
+    <strong class="bento-big">@String.Format("{0:N0} ₫", Model.TodayRevenue)</strong>
+    <span class="bento-meta">@Model.TodayOrders đơn hàng@(Model.TopItem is null ? "" : $" • Bán chạy: {Model.TopItem.Name}")</span>
+  </a>
+
+  <a class="bento-tile bento-span-2 tint-amber" href="/menu">
+    <span class="bento-icon">@Html.Raw(Icon("menu"))</span>
+    <h3>Thực đơn</h3>
+    <span class="bento-meta">@Model.MenuCount món • danh mục, giá bán & ước tính nguyên liệu</span>
+  </a>
+
+  <a class="bento-tile bento-span-2 tint-teal" href="/orders">
+    <span class="bento-icon">@Html.Raw(Icon("orders"))</span>
+    <h3>Đơn hàng</h3>
+    <span class="bento-meta">@Model.TodayOrders đơn hôm nay • xem lịch sử & trạng thái</span>
+  </a>
+
+  @foreach (var item in modules)
+  {
+    <a class="bento-tile @item.Tint" href="@item.Href">
+      <span class="bento-icon">@Html.Raw(Icon(item.Icon))</span>
+      <h3>@item.Title</h3>
+      <span class="bento-meta">@item.Meta</span>
+      <span class="bento-arrow">@Html.Raw(Icon("chevron", "icon icon-sm"))</span>
+    </a>
+  }
+</div>
