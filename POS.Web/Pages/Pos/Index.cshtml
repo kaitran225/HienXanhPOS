@@ -17,7 +17,18 @@
     <div class="pos-category-row">
       <div class="category-chips" id="category-chips"></div>
     </div>
-    <div class="product-grid" id="product-grid"></div>
+    <div class="product-grid" id="product-grid" aria-busy="true">
+      @for (var i = 0; i < 8; i++)
+      {
+        <div class="product-card skeleton-card" aria-hidden="true">
+          <div class="product-thumb skeleton"></div>
+          <div class="product-body">
+            <span class="skeleton skeleton-line w-70"></span>
+            <span class="skeleton skeleton-line w-40"></span>
+          </div>
+        </div>
+      }
+    </div>
   </section>
   <aside class="cart-panel" id="cart-panel" aria-label="Giỏ hàng"></aside>
 </div>
