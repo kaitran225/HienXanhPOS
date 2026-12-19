@@ -44,6 +44,10 @@ the three app projects.
 - Migrations: new files in `POS.Data/Migrations` named strictly
   `V<number>__description.sql` (parsed by `DatabaseMigrationRunner`).
 
+## File-size rule
+- Every hand-written `.cs`, `.cshtml`, `.js`, `.css`, `.sql` file must stay at or below 500 physical lines.
+- Run `node scripts/check-file-lines.mjs` before committing. Legacy oversized files are tracked in `scripts/legacy-large-files.json`; never raise a baseline, and prune entries as files shrink or are removed.
+
 ## Docs
 
 - `docs/README.md` — documentation index.
