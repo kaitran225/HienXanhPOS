@@ -1,5 +1,5 @@
 @model IReadOnlyList<POS.Web.ViewModels.PageTabItem>
-<nav class="page-tabs" aria-label="Mục trong trang">
+<nav class="segmented page-tabs" aria-label="Mục trong trang">
   @foreach (var tab in Model)
   {
       <a class="page-tab @(tab.Active ? "active" : "")" href="@tab.Href" role="tab" aria-selected="@(tab.Active ? "true" : "false")">@tab.Label</a>
