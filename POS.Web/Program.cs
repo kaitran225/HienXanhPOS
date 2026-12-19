@@ -13,6 +13,7 @@ using POS.Web.Services;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 var logDir = Path.Combine(builder.Environment.ContentRootPath, "logs");
 Directory.CreateDirectory(logDir);
@@ -72,6 +73,7 @@ app.Services.GetRequiredService<InitialAdminSeeder>().SeedAsync().GetAwaiter().G
 
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseSerilogRequestLogging();
 
 app.UseDefaultFiles();
