@@ -1,8 +1,10 @@
 namespace POS.Core.Services;
 
 /// <summary>
-/// Single standardised measurement enum: mass in mg/g/kg and volume in ml/l.
-/// No alias table: every measurement unit is one of these canonical codes.
+/// Single standardised unit catalog for the whole app: measurement units use the
+/// fixed metric enum (mg/g/kg/ml/l) and packaging units use fixed codes.
+/// No free-text units and no alias table: legacy spellings are mapped once by migration
+/// and accepted here only while standardising input.
 /// </summary>
 public static class StandardMeasurement
 {
@@ -15,7 +17,34 @@ public static class StandardMeasurement
         L
     }
 
-    public static readonly IReadOnlyList<string> Units = ["mg", "g", "kg", "ml", "l"];
+    public enum UnitKind
+    {
+        Measurement,
+        Packaging
+    }
+
+    public sealed record UnitDefinition(string Code, UnitKind Kind);
+
+    private static readonly UnitDefinition[] CatalogItems =
+    [
+        new("mg", UnitKind.Measurement),
+        new("g", UnitKind.Measurement),
+        new("kg", UnitKind.Measurement),
+        new("ml", UnitKind.Measurement),
+        new("l", UnitKind.Measurement),
+        new("gói", UnitKind.Packaging),
+        new("hộp", UnitKind.Packaging),
+        new("chai", UnitKind.Packaging),
+        new("lon", UnitKind.Packaging),
+        new("cái", UnitKind.Packaging),
+        new("quả", UnitKind.Packaging),
+        new("thìa", UnitKind.Packaging)
+    ];
+
+    public static readonly IReadOnlyList<UnitDefinition> Catalog = CatalogItems;
+    public static readonly IReadOnlyList<string> Units = CatalogItems.Where(u => u.Kind == UnitKind.Measurement).Select(u => u.Code).ToArray();
+    public static readonly IReadOnlyList<string> PackagingUnits = CatalogItems.Where(u => u.Kind == UnitKind.Packaging).Select(u => u.Code).ToArray();
+    public static readonly IReadOnlyList<string> AllUnits = CatalogItems.Select(u => u.Code).ToArray();
 
     private static readonly Dictionary<string, (Unit Unit, decimal ToBase, string Dimension)> Map = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -24,6 +53,33 @@ public static class StandardMeasurement
         ["kg"] = (Unit.Kg, 1000m, "mass"),
         ["ml"] = (Unit.Ml, 1m, "volume"),
         ["l"] = (Unit.L, 1000m, "volume")
+    };
+
+    private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["gram"] = "g",
+        ["grams"] = "g",
+        ["gam"] = "g",
+        ["gr"] = "g",
+        ["kilogram"] = "kg",
+        ["kilograms"] = "kg",
+        ["kilogam"] = "kg",
+        ["kilôgam"] = "kg",
+        ["ký"] = "kg",
+        ["kí"] = "kg",
+        ["milliliter"] = "ml",
+        ["milliliters"] = "ml",
+        ["mililit"] = "ml",
+        ["liter"] = "l",
+        ["liters"] = "l",
+        ["litre"] = "l",
+        ["litres"] = "l",
+        ["lit"] = "l",
+        ["lít"] = "l",
+        ["muỗng"] = "thìa",
+        ["muỗngcanh"] = "thìa",
+        ["muỗngcàphê"] = "thìa",
+        ["muỗngcafe"] = "thìa"
     };
 
     public static string Normalize(string? unit) => (unit ?? string.Empty).Trim().ToLowerInvariant();
@@ -49,6 +105,22 @@ public static class StandardMeasurement
         Unit.L => "l",
         _ => "g"
     };
+
+    /// <summary>Standardises a unit into its canonical catalog code (case-insensitive, legacy aliases mapped).</summary>
+    public static bool TryStandardize(string? unit, out string code)
+    {
+        var key = Normalize(unit);
+        if (Aliases.TryGetValue(key, out var mapped)) key = mapped;
+        if (key.Length > 0 && CatalogItems.Any(u => string.Equals(u.Code, key, StringComparison.OrdinalIgnoreCase)))
+        {
+            code = key;
+            return true;
+        }
+        code = string.Empty;
+        return false;
+    }
+
+    public static bool IsKnown(string? unit) => TryStandardize(unit, out _);
 
     /// <summary>Factor converting a value in <paramref name="fromUnit"/> to <paramref name="toUnit"/> within the same dimension.</summary>
     public static decimal? Factor(string? fromUnit, string? toUnit)

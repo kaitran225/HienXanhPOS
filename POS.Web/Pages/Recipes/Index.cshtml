@@ -49,11 +49,31 @@
           <div class="recipe-item-row">
             <input name="Items[@i].IngredientName" class="input" value="@Model.Items[i].IngredientName" placeholder="Nguyên liệu" aria-label="Nguyên liệu">
             <input name="Items[@i].Quantity" type="number" step="0.01" min="0.01" class="input" value="@Model.Items[i].Quantity" placeholder="SL" aria-label="Số lượng">
-            <input name="Items[@i].Unit" class="input" value="@Model.Items[i].Unit" placeholder="Đơn vị" aria-label="Đơn vị">
+            <select name="Items[@i].Unit" class="input" aria-label="Đơn vị">
+              <option value="">— Đơn vị —</option>
+              @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
+              {
+                <option value="@unit.Code" selected="@(string.Equals(Model.Items[i].Unit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
+              }
+            </select>
             <input name="Items[@i].Note" class="input" value="@Model.Items[i].Note" placeholder="Ghi chú" aria-label="Ghi chú">
           </div>
         }
       </div>
+      <template id="recipe-item-template">
+        <div class="recipe-item-row">
+          <input name="Items[__index__].IngredientName" class="input" placeholder="Nguyên liệu" aria-label="Nguyên liệu">
+          <input name="Items[__index__].Quantity" type="number" step="0.01" min="0.01" class="input" value="1" placeholder="SL" aria-label="Số lượng">
+          <select name="Items[__index__].Unit" class="input" aria-label="Đơn vị">
+            <option value="">— Đơn vị —</option>
+            @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
+            {
+              <option value="@unit.Code">@unit.Code</option>
+            }
+          </select>
+          <input name="Items[__index__].Note" class="input" placeholder="Ghi chú" aria-label="Ghi chú">
+        </div>
+      </template>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" data-action="recipe-add-item">Thêm dòng</button>
         <a class="btn btn-secondary" href="/recipes?tab=list">Huỷ</a>
