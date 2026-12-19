@@ -1,0 +1,25 @@
+.conversion-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 14px 92px minmax(0, 1fr) 34px; gap: 6px; align-items: center; margin-bottom: 8px; }
+.conversion-row > span { color: var(--muted); text-align: center; font-weight: 650; }
+.conversion-row .icon-btn { width: 34px; height: 34px; border-radius: 10px; background: transparent; }
+#conversion-rows + .btn { margin-top: 2px; }
+.ingredient-panel-hint { margin: 0 0 12px; }
+.ingredient-monitor-filter { padding: 10px 14px; }
+.module-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.module-head h2 { font-size: calc(19px * var(--type-scale)); }
+.module-head .hint { margin-top: 4px; max-width: 620px; }
+.ingredient-module-head { align-items: center; }
+.ingredient-header-copy { min-width: 0; }
+.ingredient-module-head .btn { flex: none; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 14px; padding: 12px 14px; }
+.ingredient-filter { margin-bottom: 14px; }
+.field-inline { display: flex; flex-direction: column; gap: 4px; font-size: calc(11px * var(--type-scale)); font-weight: 650; color: var(--muted); }
+.field-inline.grow { flex: 1; min-width: 200px; }
+.field-inline .input { min-height: 38px; padding: 7px 10px; font-size: calc(13px * var(--type-scale)); width: auto; min-width: 140px; }
+.field-inline.grow .input { width: 100%; min-width: 0; }
+.form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 10px; }
+.ledger-head, .ledger-row { display: grid; grid-template-columns: 100px minmax(0, 1fr) 120px 120px 120px 78px; gap: 10px; align-items: center; }
+.ledger-head { padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--muted); font-size: calc(11.5px * var(--type-scale)); font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+.ledger-row { padding: 11px 0; border-bottom: 1px solid var(--border); }
+.ledger-row:last-child { border-bottom: 0; }
+.ledger-date { font-size: calc(12.5px * var(--type-scale)); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ledger-desc { display: flex; flex-direction: column; min-width: 0; }

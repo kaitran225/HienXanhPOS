@@ -1,0 +1,25 @@
+.ledger-desc strong { font-size: calc(13.5px * var(--type-scale)); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledger-desc span { font-size: calc(11.5px * var(--type-scale)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledger-row .icon-btn { width: 34px; height: 34px; border-radius: 10px; background: transparent; }
+.amount.income { color: var(--success); font-weight: 650; }
+.amount.expense { color: var(--error); font-weight: 650; }
+.balance { font-weight: 700; }
+.ingredient-history #ingredients-list,
+.ingredient-history #ingredient-catalog-list { display: grid; gap: 10px; }
+.ingredient-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); }
+.ingredient-main { min-width: 0; flex: 1; display: grid; gap: 6px; }
+.ingredient-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ingredient-title strong { font-size: calc(16px * var(--type-scale)); }
+.ingredient-title .badge { padding: 4px 10px; font-size: calc(12.5px * var(--type-scale)); }
+.ingredient-meta { font-size: calc(14px * var(--type-scale)); color: var(--text); line-height: 1.55; }
+.ingredient-meta strong { color: var(--accent); }
+.ingredient-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.ingredient-fact { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.ingredient-fact > span { color: var(--muted); font-size: calc(12.5px * var(--type-scale)); font-weight: 650; }
+.ingredient-fact > strong { color: var(--text); font-size: calc(14px * var(--type-scale)); font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.ingredient-fact-wide { grid-column: 1 / -1; }
+.ingredient-fact-total > strong { color: var(--accent); }
+.ingredient-dates { font-size: calc(13.5px * var(--type-scale)); color: var(--text); line-height: 1.6; }
+.ingredient-note { color: var(--text); font-size: calc(13.5px * var(--type-scale)); line-height: 1.5; }
+.ingredient-row .row-actions .icon-btn { width: 36px; height: 36px; border-radius: 10px; background: transparent; }
+.recipe-estimate { margin-bottom: 14px; }

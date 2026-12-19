@@ -1,0 +1,15 @@
+@page "/Error"
+@model POS.Web.Pages.ErrorModel
+@{
+    ViewData["Title"] = "Có lỗi xảy ra";
+}
+<section class="card empty-state">
+  <div class="empty-icon">!</div>
+  <h3>Có lỗi xảy ra</h3>
+  <p class="muted">Yêu cầu không thể xử lý. Vui lòng thử lại.</p>
+  @if (!string.IsNullOrEmpty(Model.RequestId))
+  {
+    <p class="hint">Mã tham chiếu: <code>@Model.RequestId</code></p>
+  }
+  <a class="btn btn-primary" href="/pos">Về trang bán hàng</a>
+</section>

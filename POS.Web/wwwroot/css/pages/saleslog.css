@@ -1,0 +1,25 @@
+.recipe-ing-cost.is-missing { color: var(--warning); }
+.recipe-ingredients-disclosure > summary { display: flex; align-items: center; gap: 8px; min-height: 34px; cursor: pointer; list-style: none; }
+.recipe-ingredients-disclosure > summary::-webkit-details-marker { display: none; }
+.recipe-ingredients-summary > .label { margin: 0; }
+.recipe-disclosure-count { color: var(--muted); font-size: calc(11.5px * var(--type-scale)); }
+.recipe-ingredients-disclosure > summary::after { content: ''; width: 7px; height: 7px; margin-left: auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+.recipe-ingredients-disclosure[open] > summary { margin-bottom: 6px; }
+.recipe-ingredients-disclosure[open] > summary::after { transform: rotate(225deg); }
+.recipe-cost-panel { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.recipe-cost-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.recipe-cost-stat { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.recipe-cost-stat > span { color: var(--muted); font-size: calc(11.5px * var(--type-scale)); }
+.recipe-cost-stat > strong { font-size: calc(13.5px * var(--type-scale)); overflow-wrap: anywhere; }
+.recipe-cost-profit > strong { color: var(--accent); }
+.recipe-cost-note, .recipe-cost-warning { margin: 8px 0 0; font-size: calc(11.5px * var(--type-scale)); line-height: 1.45; }
+.recipe-cost-note { color: var(--muted); }
+.recipe-cost-warning { color: var(--warning); }
+.recipe-steps { display: grid; gap: 8px; margin: 0; padding-left: 1.55em; }
+.recipe-steps li { padding-left: 4px; font-size: calc(13px * var(--type-scale)); line-height: 1.6; }
+.recipe-steps li::marker { color: var(--accent); font-weight: 700; }
+.recipe-inline-ingredient-link { display: inline; padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 650; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; cursor: pointer; }
+.recipe-inline-ingredient-link:hover { color: var(--primary); }
+.recipe-inline-ingredient-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.recipe-ing-row { display: grid; grid-template-columns: minmax(0, 1fr) 78px 74px 36px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.recipe-ing-row .input { min-height: 38px; padding: 7px 9px; font-size: calc(13px * var(--type-scale)); }

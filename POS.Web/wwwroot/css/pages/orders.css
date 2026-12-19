@@ -1,0 +1,25 @@
+  .ingredient-kpis .kpi:first-child { grid-column: 1 / -1; }
+  .recipe-cost-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recipe-cost-profit { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .ledger-head { display: none; }
+  .ledger-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "date actions" "desc desc" "income expense" "balance balance";
+    row-gap: 5px;
+  }
+  .ledger-date { grid-area: date; }
+  .ledger-desc { grid-area: desc; }
+  .ledger-row .amount.income { grid-area: income; text-align: left; }
+  .ledger-row .amount.expense { grid-area: expense; text-align: right; }
+  .ledger-row .balance { grid-area: balance; justify-self: end; font-size: calc(13px * var(--type-scale)); }
+  .ledger-row .row-actions { grid-area: actions; justify-content: flex-end; }
+  .sales-row { gap: 6px; padding: 8px 10px; }
+  .sales-total { min-width: 0; }
+  .ingredient-row { flex-direction: column; }
+  .ingredient-row .ingredient-main { flex: none; width: 100%; }
+  .ingredient-row .row-actions { align-self: flex-end; }
+  .estimate-row { grid-template-columns: 1fr; gap: 3px; }
+  .estimate-row > span { text-align: left; }
+}

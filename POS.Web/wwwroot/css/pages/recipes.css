@@ -1,0 +1,25 @@
+.ingredient-estimate-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.ingredient-estimate-summary::-webkit-details-marker { display: none; }
+.ingredient-estimate-summary > span { display: grid; gap: 3px; min-width: 0; }
+.ingredient-estimate-summary strong { font-size: calc(15px * var(--type-scale)); }
+.ingredient-estimate-summary small { color: var(--muted); font-size: calc(12px * var(--type-scale)); }
+.ingredient-estimate-summary::after { content: ''; width: 8px; height: 8px; margin-right: 3px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; flex: none; }
+.ingredient-estimate[open] > .ingredient-estimate-summary { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.ingredient-estimate[open] > .ingredient-estimate-summary::after { transform: rotate(225deg); }
+.ingredient-estimate .estimate-head { justify-content: flex-end; margin-bottom: 8px; }
+.estimate-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.estimate-head h2 { font-size: calc(16px * var(--type-scale)); }
+.estimate-head .hint { margin-top: 4px; }
+.estimate-controls { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.estimate-controls .field-inline.grow { flex: 1; min-width: min(240px, 100%); }
+.estimate-controls .field-inline:not(.grow) { min-width: 150px; }
+.estimate-context { margin-bottom: 8px; color: var(--muted); font-size: calc(12px * var(--type-scale)); }
+.estimate-context strong { color: var(--text); }
+.estimate-list { display: grid; }
+.estimate-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); font-size: calc(13px * var(--type-scale)); }
+.estimate-row > span { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.estimate-row > span strong { color: var(--text); }
+.estimate-validation { margin: 0; color: var(--warning); font-size: calc(12px * var(--type-scale)); }
+.sales-days { display: grid; gap: 12px; }
+.sales-day { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.sales-day-head { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: calc(13px * var(--type-scale)); }

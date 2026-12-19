@@ -20,5 +20,6 @@ public static class PageAuthorizationConvention
         conventions.AuthorizeFolder("/Reports", ManagerPolicy);
         conventions.AllowAnonymousToPage("/Account/Login");
         conventions.AllowAnonymousToPage("/Account/AccessDenied");
+        conventions.AllowAnonymousToPage("/Error");
     }
 }

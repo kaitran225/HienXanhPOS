@@ -1,0 +1,26 @@
+@{
+    var page = ViewContext.RouteData.Values["page"] as string ?? string.Empty;
+    var items = new[]
+    {
+        ("/pos", "Pos", "Bán hàng"),
+        ("/orders", "Orders", "Đơn hàng"),
+        ("/menu", "Menu", "Thực đơn"),
+        ("/inventory", "Inventory", "Nguyên liệu"),
+        ("/recipes", "Recipes", "Công thức"),
+        ("/finance", "Finance", "Thu chi"),
+        ("/saleslog", "SalesLog", "Sổ bán hàng"),
+        ("/reports", "Reports", "Báo cáo"),
+        ("/customers", "Customers", "Khách hàng"),
+        ("/shift", "Shift", "Ca làm việc"),
+        ("/music", "Music", "Nhạc"),
+        ("/admin", "Admin", "Admin"),
+        ("/settings", "Settings", "Cài đặt")
+    };
+}
+<nav id="side-nav" aria-label="Điều hướng chính">
+  @foreach (var (href, key, label) in items)
+  {
+      var active = page.StartsWith("/" + key, StringComparison.OrdinalIgnoreCase);
+      <a class="nav-item @(active ? "active" : "")" href="@href" data-route="@key.ToLowerInvariant()">@label</a>
+  }
+</nav>

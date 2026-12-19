@@ -1,0 +1,44 @@
+@{
+    var title = ViewData["Title"] as string ?? "Hiên Xanh POS";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@title — Hiên Xanh Coffee</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script src="/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+  @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+  <div id="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">HX</span>
+        <div><strong>Hiên Xanh</strong><small>POS</small></div>
+      </div>
+      <partial name="_Nav" />
+    </aside>
+    <div class="main-wrap">
+      <header class="topbar">
+        <button type="button" class="icon-btn" id="sidebar-toggle" aria-label="Mở menu">☰</button>
+        <div id="page-title" class="page-title">@title</div>
+        <form method="post" action="/Account/Logout" class="topbar-actions">
+          <button type="submit" class="btn btn-secondary btn-sm">Đăng xuất</button>
+        </form>
+      </header>
+      <main id="main">
+        @RenderBody()
+      </main>
+    </div>
+  </div>
+  <div id="toast-root" aria-live="polite"></div>
+  <script type="module" src="/js/app-shell.js"></script>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

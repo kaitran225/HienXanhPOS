@@ -1,0 +1,25 @@
+  .payment-methods { grid-template-columns: 1fr 1fr; }
+}
+
+/* Notebook modules */
+.ingredient-tabs { width: 100%; margin-bottom: 14px; }
+.sql-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+.sql-schema { position: sticky; top: 12px; max-height: calc(100dvh - 32px); overflow: auto; }
+.sql-schema-list { display: grid; gap: 6px; }
+.sql-table-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.sql-table-btn:hover { border-color: var(--primary); background: var(--surface); }
+.sql-table-btn strong { font-size: calc(12.5px * var(--type-scale)); word-break: break-word; }
+.sql-table-btn span { font-size: calc(11px * var(--type-scale)); color: var(--muted); }
+.sql-editor { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 13px; line-height: 1.5; resize: vertical; min-height: 130px; }
+.sql-result-wrap { overflow: auto; max-height: 560px; border: 1px solid var(--border); border-radius: 12px; }
+.sql-result-table { width: 100%; border-collapse: collapse; font-size: calc(12.5px * var(--type-scale)); }
+.sql-result-table th, .sql-result-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+.sql-result-table th { position: sticky; top: 0; background: var(--surface-2); color: var(--muted); font-weight: 700; z-index: 1; }
+.sql-result-table tr:last-child td { border-bottom: 0; }
+@media (max-width: 900px) { .sql-layout { grid-template-columns: 1fr; } .sql-schema { position: static; max-height: 240px; } }
+.page-tabs { width: 100%; margin-bottom: 14px; }
+.sub-tabs { width: 100%; max-width: 380px; margin-bottom: 14px; }
+.page-panel[hidden] { display: none; }
+.form-card { max-width: 720px; }
+.form-card .modal-actions .btn { flex: 0 1 180px; }
+.conversion-help { font-size: calc(12px * var(--type-scale)); color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
