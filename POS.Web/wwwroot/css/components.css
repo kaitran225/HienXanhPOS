@@ -117,14 +117,14 @@
 /* Reports chart */
 .chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 190px; padding-top: 12px; }
 .chart-bar-wrap { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; min-width: 0; }
-.chart-bar { width: 100%; max-width: 22px; background: var(--primary); border-radius: 4px 4px 0 0; min-height: 2px; opacity: .85; transition: opacity .15s; }
-.chart-bar:hover { opacity: 1; }
+.chart-bar { width: 100%; max-width: 22px; background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--primary) 55%, var(--surface))); border-radius: 8px 8px 3px 3px; min-height: 2px; opacity: .9; transition: opacity .15s, transform .15s; }
+.chart-bar:hover { opacity: 1; transform: scaleX(1.12); }
 .chart-label { font-size: calc(10.5px * var(--type-scale)); color: var(--muted); white-space: nowrap; }
 .top-list { display: grid; gap: 10px; }
 .top-item { display: grid; gap: 5px; }
 .top-item-head { display: flex; justify-content: space-between; gap: 10px; font-size: calc(13px * var(--type-scale)); }
 .top-track { height: 8px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
-.top-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--info)); border-radius: inherit; }
+.top-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #3D9A72); border-radius: inherit; }
 
 /* Modal */
 .modal-root { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; padding: 16px; }

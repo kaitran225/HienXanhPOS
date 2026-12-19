@@ -1,0 +1,100 @@
+@page "/barista"
+@model POS.Web.Pages.Barista.IndexModel
+@{
+    ViewData["Title"] = "Pha chế";
+    var totalOpen = Model.Pending.Count + Model.Sent.Count;
+}
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+<div class="module-head card">
+  <div>
+    <div class="music-kicker">Pha chế</div>
+    <h2>Hàng chờ pha chế</h2>
+    <p class="hint">Đơn mới vào chờ pha chế; bắt đầu pha rồi đánh dấu hoàn tất khi xong.</p>
+  </div>
+  <a class="btn btn-secondary" href="/barista">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"></use></svg> Làm mới
+  </a>
+</div>
+<div class="kpi-grid barista-kpis">
+  <div class="kpi"><div class="kpi-label">Chờ pha chế</div><div class="kpi-value" style="color:var(--warning)">@Model.Pending.Count</div><div class="kpi-sub">Đơn mới</div></div>
+  <div class="kpi"><div class="kpi-label">Đang pha chế</div><div class="kpi-value" style="color:var(--info)">@Model.Sent.Count</div><div class="kpi-sub">Đang làm</div></div>
+  <div class="kpi"><div class="kpi-label">Hoàn tất hôm nay</div><div class="kpi-value" style="color:var(--success)">@Model.DoneToday</div><div class="kpi-sub">Đơn đã xong</div></div>
+</div>
+<div class="barista-cols">
+  <section class="barista-col">
+    <div class="section-title"><h2>Chờ pha chế (@Model.Pending.Count)</h2></div>
+    @if (Model.Pending.Count == 0)
+    {
+      <p class="hint card barista-empty">Không có đơn chờ pha chế.</p>
+    }
+    @foreach (var item in Model.Pending)
+    {
+      var o = item.Summary;
+      <article class="ticket-card pending">
+        <header class="ticket-head">
+          <div><strong>Đơn #@o.Id</strong> <span class="badge badge-warning">Chờ pha chế</span></div>
+          <span class="ticket-time">@o.CreatedAt.ToString("HH:mm")</span>
+        </header>
+        <div class="ticket-meta">@o.ServiceType@(o.TableName is null ? "" : $" • {o.TableName}") • @o.PaymentMethod</div>
+        <ul class="ticket-lines">
+          @foreach (var line in item.Lines)
+          {
+            <li>
+              <span><strong>@line.Quantity×</strong> @line.ItemName</span>
+              @if (line.Options.Count > 0)
+              {
+                <small>@string.Join(", ", line.Options.Select(x => $"{x.Label}: {x.Value}"))</small>
+              }
+              @if (!string.IsNullOrWhiteSpace(line.Note)) { <small class="ticket-note">Ghi chú: @line.Note</small> }
+            </li>
+          }
+        </ul>
+        <form method="post" asp-page-handler="Status" class="ticket-action">
+          <input type="hidden" name="id" value="@o.Id" />
+          <input type="hidden" name="status" value="sent" />
+          <button type="submit" class="btn btn-primary btn-block">Bắt đầu pha chế</button>
+        </form>
+      </article>
+    }
+  </section>
+  <section class="barista-col">
+    <div class="section-title"><h2>Đang pha chế (@Model.Sent.Count)</h2></div>
+    @if (Model.Sent.Count == 0)
+    {
+      <p class="hint card barista-empty">Không có đơn đang pha chế.</p>
+    }
+    @foreach (var item in Model.Sent)
+    {
+      var o = item.Summary;
+      <article class="ticket-card preparing">
+        <header class="ticket-head">
+          <div><strong>Đơn #@o.Id</strong> <span class="badge badge-info">Đang pha chế</span></div>
+          <span class="ticket-time">@o.CreatedAt.ToString("HH:mm")</span>
+        </header>
+        <div class="ticket-meta">@o.ServiceType@(o.TableName is null ? "" : $" • {o.TableName}") • @o.PaymentMethod</div>
+        <ul class="ticket-lines">
+          @foreach (var line in item.Lines)
+          {
+            <li>
+              <span><strong>@line.Quantity×</strong> @line.ItemName</span>
+              @if (line.Options.Count > 0)
+              {
+                <small>@string.Join(", ", line.Options.Select(x => $"{x.Label}: {x.Value}"))</small>
+              }
+              @if (!string.IsNullOrWhiteSpace(line.Note)) { <small class="ticket-note">Ghi chú: @line.Note</small> }
+            </li>
+          }
+        </ul>
+        <form method="post" asp-page-handler="Status" class="ticket-action">
+          <input type="hidden" name="id" value="@o.Id" />
+          <input type="hidden" name="status" value="done" />
+          <button type="submit" class="btn btn-primary btn-block">Hoàn tất</button>
+        </form>
+      </article>
+    }
+  </section>
+</div>
+@if (totalOpen == 0)
+{
+  <p class="hint barista-all-clear">Tất cả đơn đã được xử lý.</p>
+}

@@ -15,6 +15,14 @@
     <div><div class="music-kicker">Ca làm việc</div><h2>Ca trong ngày</h2><p class="hint">@(Model.Current is null ? "Chưa mở ca cho hôm nay." : $"Ca hiện tại đang mở cho {Model.Current.Username}.")</p></div>
     <a class="btn btn-primary" href="/shift?tab=entry">@(Model.Current is null ? "Mở ca" : "Kết thúc ca")</a>
   </div>
+  @if (Model.Current is not null && Model.Reconciliation.TryGetValue(Model.Current.Id, out var currentRec))
+  {
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Doanh thu ca hiện tại</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", currentRec.CashSales + currentRec.NonCashSales)</div><div class="kpi-sub">@currentRec.OrderCount đơn • tiền mặt @String.Format(vn, "{0:N0} ₫", currentRec.CashSales)</div></div>
+      <div class="kpi"><div class="kpi-label">Tiền mặt dự kiến</div><div class="kpi-value" style="color:var(--primary)">@String.Format(vn, "{0:N0} ₫", currentRec.ExpectedCash)</div><div class="kpi-sub">Đầu ca @String.Format(vn, "{0:N0} ₫", Model.Current.OpeningCash) + thu tiền mặt</div></div>
+      <div class="kpi"><div class="kpi-label">Không tiền mặt</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", currentRec.NonCashSales)</div><div class="kpi-sub">Chuyển khoản / thẻ / QR</div></div>
+    </div>
+  }
   <section class="card">
     <div class="section-title"><h2>Ca trong ngày (@Model.TodayShifts.Count)</h2></div>
     @if (Model.TodayShifts.Count == 0) { <p class="hint">Chưa có ca làm việc nào hôm nay.</p> }
@@ -23,8 +31,19 @@
       <div class="data-list">
         @foreach (var s in Model.TodayShifts)
         {
+          var rec = Model.Reconciliation.TryGetValue(s.Id, out var found) ? found : null;
+          var varianceClass = rec?.Variance is > 0 ? "badge-success" : rec?.Variance is < 0 ? "badge-error" : "badge-muted";
+          var varianceLabel = rec?.Variance is null ? "Chưa đối soát" : rec.Variance == 0 ? "Khớp" : rec.Variance > 0 ? $"Thừa {String.Format(vn, "{0:N0} ₫", rec.Variance.Value)}" : $"Thiếu {String.Format(vn, "{0:N0} ₫", -rec.Variance.Value)}";
           <div class="data-row">
-            <div><strong>@s.Username</strong> <span class="badge @(s.EndAt.HasValue ? "badge-muted" : "badge-success")">@(s.EndAt.HasValue ? "Đã kết thúc" : "Đang mở")</span><div class="muted">@s.StartAt.ToString("HH:mm") → @(s.EndAt.HasValue ? s.EndAt.Value.ToString("HH:mm") : "...") • đầu @String.Format(vn, "{0:N0} ₫", s.OpeningCash)@(s.ClosingCash.HasValue ? $" • cuối {String.Format(vn, "{0:N0} ₫", s.ClosingCash.Value)}" : "")</div></div>
+            <div>
+              <strong>@s.Username</strong> <span class="badge @(s.EndAt.HasValue ? "badge-muted" : "badge-success")">@(s.EndAt.HasValue ? "Đã kết thúc" : "Đang mở")</span>
+              <div class="muted">@s.StartAt.ToString("HH:mm") → @(s.EndAt.HasValue ? s.EndAt.Value.ToString("HH:mm") : "...") • đầu @String.Format(vn, "{0:N0} ₫", s.OpeningCash)@(s.ClosingCash.HasValue ? $" • cuối {String.Format(vn, "{0:N0} ₫", s.ClosingCash.Value)}" : "")</div>
+              @if (rec is not null)
+              {
+                <div class="muted shift-stats">@rec.OrderCount đơn • thu tiền mặt @String.Format(vn, "{0:N0} ₫", rec.CashSales) • không tiền mặt @String.Format(vn, "{0:N0} ₫", rec.NonCashSales) • dự kiến @String.Format(vn, "{0:N0} ₫", rec.ExpectedCash)</div>
+              }
+            </div>
+            <span class="badge @varianceClass">@varianceLabel</span>
           </div>
         }
       </div>
@@ -45,6 +64,10 @@
     else
     {
       <p><strong>@Model.Current.Username</strong> — mở lúc @Model.Current.StartAt.ToString("dd/MM/yyyy HH:mm") • đầu ca @String.Format(vn, "{0:N0} ₫", Model.Current.OpeningCash)</p>
+      @if (Model.Reconciliation.TryGetValue(Model.Current.Id, out var closeRec))
+      {
+        <p class="hint">Dự kiến tiền mặt cuối ca: <strong>@String.Format(vn, "{0:N0} ₫", closeRec.ExpectedCash)</strong> (@closeRec.OrderCount đơn, thu tiền mặt @String.Format(vn, "{0:N0} ₫", closeRec.CashSales)).</p>
+      }
       <form method="post" asp-page-handler="End" asp-route-id="@Model.Current.Id" class="toolbar-row">
         <div class="field"><label for="closing">Tiền mặt cuối ca</label><input id="closing" name="ClosingCash" type="number" min="0" step="1000" class="input" value="@Model.Current.OpeningCash"></div>
         <button type="submit" class="btn btn-primary">Đóng ca</button>

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Abstractions;
 using POS.Application.Features.Shifts;
 using POS.Core.Contracts;
 
@@ -9,11 +10,15 @@ public sealed class IndexModel(
     GetCurrentShiftHandler currentHandler,
     StartShiftHandler startHandler,
     EndShiftHandler endHandler,
-    IShiftSessionRepository repo) : PageModel
+    IShiftSessionRepository repo,
+    IOrderRepository orders,
+    IBusinessClock clock) : PageModel
 {
+    public sealed record ShiftReconciliation(int ShiftId, int OrderCount, decimal CashSales, decimal NonCashSales, decimal ExpectedCash, decimal? Variance);
     public POS.Core.Models.ShiftSession? Current { get; private set; }
     public IReadOnlyList<POS.Core.Models.ShiftSession> TodayShifts { get; private set; } = Array.Empty<POS.Core.Models.ShiftSession>();
     public string ActiveTab { get; private set; } = "list";
+    public IReadOnlyDictionary<int, ShiftReconciliation> Reconciliation { get; private set; } = new Dictionary<int, ShiftReconciliation>();
     [BindProperty] public decimal OpeningCash { get; set; }
     [BindProperty] public decimal ClosingCash { get; set; }
     [TempData] public string? Toast { get; set; }
@@ -25,6 +30,21 @@ public sealed class IndexModel(
         var username = User.Identity?.Name ?? "Staff";
         Current = (await currentHandler.HandleAsync(username, ct)).Value;
         TodayShifts = await repo.GetByDateAsync(DateTime.Today, ct);
+        var allOrders = await orders.GetAllAsync(ct).ConfigureAwait(false);
+        var now = clock.UtcNow;
+        var map = new Dictionary<int, ShiftReconciliation>();
+        foreach (var shift in TodayShifts)
+        {
+            var end = shift.EndAt ?? now;
+            var scoped = allOrders.Where(o => o.CreatedAt >= shift.StartAt && o.CreatedAt <= end).ToList();
+            var cash = scoped.Where(o => string.Equals(o.PaymentMethod, "Cash", StringComparison.OrdinalIgnoreCase)).Sum(o => o.TotalPrice);
+            var nonCash = scoped.Where(o => !string.Equals(o.PaymentMethod, "Cash", StringComparison.OrdinalIgnoreCase)).Sum(o => o.TotalPrice);
+            var expected = shift.OpeningCash + cash;
+            map[shift.Id] = new ShiftReconciliation(
+                shift.Id, scoped.Count, cash, nonCash, expected,
+                shift.ClosingCash.HasValue ? shift.ClosingCash.Value - expected : null);
+        }
+        Reconciliation = map;
     }
 
     public async Task<IActionResult> OnPostStartAsync(CancellationToken ct)

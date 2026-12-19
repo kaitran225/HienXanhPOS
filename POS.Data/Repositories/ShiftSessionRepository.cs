@@ -51,12 +51,30 @@ public sealed class ShiftSessionRepository : IShiftSessionRepository
         return null;
     }
 
+    public async Task<ShiftSession?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        await using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var cmd = conn.CreateTextCommand("SELECT id, username, start_at, end_at, opening_cash, closing_cash FROM shift_sessions WHERE id = @Id");
+        cmd.Parameters.AddWithValue("@Id", id);
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return null;
+        return new ShiftSession
+        {
+            Id = reader.GetInt32(0),
+            Username = reader.GetString(1),
+            StartAt = reader.ReadDateTime(2),
+            EndAt = reader.IsDBNull(3) ? null : reader.ReadDateTime(3),
+            OpeningCash = reader.GetDecimal(4),
+            ClosingCash = reader.IsDBNull(5) ? null : reader.GetDecimal(5)
+        };
+    }
     public async Task<IReadOnlyList<ShiftSession>> GetByDateAsync(DateTime date, CancellationToken cancellationToken = default)
     {
         var list = new List<ShiftSession>();
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("SELECT id, username, start_at, end_at, opening_cash, closing_cash FROM shift_sessions WHERE date(start_at) = date(@Day) ORDER BY start_at");
+        await using var cmd = conn.CreateTextCommand("SELECT id, username, start_at, end_at, opening_cash, closing_cash FROM shift_sessions WHERE date(start_at, 'localtime') = date(@Day) ORDER BY start_at");
         cmd.Parameters.AddWithValue("@Day", date.Date.ToString("yyyy-MM-dd"));
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))

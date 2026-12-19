@@ -3,6 +3,10 @@
 @{
     ViewData["Title"] = "Khách hàng";
     var isList = Model.ActiveTab == "list";
+    (string Label, string Cls) Tier(int points) => points >= 120 ? ("Vàng", "tier-gold") : points >= 60 ? ("Bạc", "tier-silver") : ("Thân thiết", "tier-member");
+    var gold = Model.Customers.Count(c => c.Point >= 120);
+    var silver = Model.Customers.Count(c => c.Point >= 60 && c.Point < 120);
+    var member = Model.Customers.Count(c => c.Point < 60);
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
@@ -17,18 +21,35 @@
     </form>
     <a class="btn btn-primary" href="/customers?tab=entry">Thêm khách hàng</a>
   </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Khách hàng</div><div class="kpi-value">@Model.Customers.Count</div><div class="kpi-sub">Trong danh bạ</div></div>
+    <div class="kpi"><div class="kpi-label">Thân thiết</div><div class="kpi-value">@member</div><div class="kpi-sub">Dưới 60 điểm</div></div>
+    <div class="kpi"><div class="kpi-label">Bạc</div><div class="kpi-value" style="color:var(--info)">@silver</div><div class="kpi-sub">60 – 119 điểm</div></div>
+    <div class="kpi"><div class="kpi-label">Vàng</div><div class="kpi-value" style="color:var(--warning)">@gold</div><div class="kpi-sub">Từ 120 điểm</div></div>
+  </div>
   <section class="card">
-    <div class="section-title"><h2>Khách hàng (@Model.Customers.Count)</h2></div>
-    <div class="data-list">
+    <div class="section-title"><h2>Khách hàng (@Model.Customers.Count)</h2><span class="hint">Hạng tự tính theo điểm tích luỹ</span></div>
+    <div class="customer-list">
       @foreach (var c in Model.Customers)
       {
-        <div class="data-row">
-          <div><strong>@(string.IsNullOrWhiteSpace(c.Name) ? "(chưa có tên)" : c.Name)</strong> <span class="muted">@c.PhoneNumber • @c.Point điểm</span></div>
+        var tier = Tier(c.Point);
+        var name = string.IsNullOrWhiteSpace(c.Name) ? "(chưa có tên)" : c.Name;
+        var initial = name.Trim().Length > 0 ? name.Trim()[..1].ToUpperInvariant() : "?";
+        var nextTier = c.Point < 60 ? $"còn {60 - c.Point} điểm lên Bạc" : c.Point < 120 ? $"còn {120 - c.Point} điểm lên Vàng" : "Hạng cao nhất";
+        <article class="customer-card">
+          <div class="customer-avatar @tier.Cls">@initial</div>
+          <div class="customer-main">
+            <div class="customer-name"><strong>@name</strong><span class="badge @tier.Cls">@tier.Label</span></div>
+            <div class="customer-meta">@c.PhoneNumber@(string.IsNullOrWhiteSpace(c.Email) ? "" : $" • {c.Email}")</div>
+            <div class="customer-points"><strong>@c.Point</strong> điểm <span class="muted">• @nextTier</span></div>
+          </div>
           <div class="row-actions">
             <a class="btn btn-secondary btn-sm" href="/customers?tab=entry&editPhone=@Uri.EscapeDataString(c.PhoneNumber)">Sửa</a>
-            <form method="post" asp-page-handler="Delete" asp-route-phoneNumber="@c.PhoneNumber"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+            <form method="post" asp-page-handler="Delete" asp-route-phoneNumber="@c.PhoneNumber"><button type="submit" class="btn btn-ghost btn-sm customer-delete" aria-label="Xoá khách hàng">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá
+            </button></form>
           </div>
-        </div>
+        </article>
       }
     </div>
   </section>
