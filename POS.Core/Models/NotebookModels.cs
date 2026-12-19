@@ -46,12 +46,7 @@ public sealed class DailySaleEntry
     /// <summary>Ngày bán có ít nhất một đơn POS (tính lúc đọc số liệu).</summary>
     public bool HasPosOrders { get; set; }
     public decimal LineTotal => Quantity * UnitPrice;
-    public bool CountsInReport() => ReportMode switch
-    {
-        "exclude" => false,
-        "include" => true,
-        _ => !HasPosOrders
-    };
+    public bool CountsInReport() => POS.Core.Services.SalesLogPolicy.Counts(ReportMode, HasPosOrders);
 }
 
 public sealed class NotebookRecipe

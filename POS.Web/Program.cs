@@ -5,6 +5,7 @@ using POS.Application.Features.Finance;
 using POS.Application.Features.Inventory;
 using POS.Application.Features.Menu;
 using POS.Application.Features.Recipes;
+using POS.Application.Features.SalesLog;
 using POS.Core.Contracts;
 using POS.Data;
 using POS.Data.Repositories;
@@ -72,6 +73,9 @@ builder.Services.AddSingleton<DeleteRecipeHandler>();
 builder.Services.AddSingleton<GetFinanceHandler>();
 builder.Services.AddSingleton<SaveFinanceHandler>();
 builder.Services.AddSingleton<DeleteFinanceHandler>();
+builder.Services.AddSingleton<GetSalesLogHandler>();
+builder.Services.AddSingleton<SaveSalesLogHandler>();
+builder.Services.AddSingleton<DeleteSalesLogHandler>();
 
 var app = builder.Build();
 
