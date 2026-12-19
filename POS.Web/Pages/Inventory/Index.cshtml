@@ -86,10 +86,6 @@
                 @if (!string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span>HSD gần nhất @cat.ExpiryDate</span> }
               </div>
             }
-            @if (cat.Conversions.Count > 0)
-            {
-              <div class="ingredient-dates">Quy đổi: @string.Join(" • ", cat.Conversions.Select(c => $"1 {c.FromUnit} = {c.Factor:0.##} {c.ToUnit}"))</div>
-            }
             @if (cat.RecipeTitles.Count > 0)
             {
               <details class="ingredient-recipes">
