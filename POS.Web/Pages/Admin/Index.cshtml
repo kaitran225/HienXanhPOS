@@ -53,23 +53,44 @@
       <h2>Lược đồ dữ liệu (@Model.Tables.Count bảng)</h2>
       <span class="hint">Cột được tô màu là khóa ngoại</span>
     </div>
-    <div class="admin-table-list">
-      @foreach (var table in Model.Tables)
-      {
-        var fkColumns = new HashSet<string>((table.ForeignKeys ?? Array.Empty<POS.Application.Features.Admin.AdminForeignKey>()).Select(f => f.FromColumn), StringComparer.OrdinalIgnoreCase);
-        <details class="schema-card">
-          <summary>
-            <span class="schema-name">@table.Name</span>
-            <span class="schema-count">@table.Columns.Count cột</span>
-          </summary>
-          <div class="schema-cols">
-            @foreach (var col in table.Columns)
-            {
-              <span class="schema-col @(fkColumns.Contains(col) ? "schema-col-fk" : "")">@col</span>
-            }
-          </div>
-        </details>
-      }
+    <div class="schema-table-wrap">
+      <table class="schema-table">
+        <thead>
+          <tr><th>Bảng</th><th class="num">Cột</th><th>Các cột</th><th>Khóa ngoại</th></tr>
+        </thead>
+        <tbody>
+          @foreach (var table in Model.Tables)
+          {
+            var fks = table.ForeignKeys ?? Array.Empty<POS.Application.Features.Admin.AdminForeignKey>();
+            var fkColumns = new HashSet<string>(fks.Select(f => f.FromColumn), StringComparer.OrdinalIgnoreCase);
+            <tr>
+              <td class="schema-table-name">@table.Name</td>
+              <td class="schema-table-count">@table.Columns.Count</td>
+              <td>
+                <div class="schema-cols">
+                  @foreach (var col in table.Columns)
+                  {
+                    <span class="schema-col @(fkColumns.Contains(col) ? "schema-col-fk" : "")">@col</span>
+                  }
+                </div>
+              </td>
+              <td class="schema-table-fks">
+                @if (fks.Count == 0)
+                {
+                  <span class="muted">—</span>
+                }
+                else
+                {
+                  foreach (var fk in fks)
+                  {
+                    <span class="schema-fk">@fk.FromColumn → @fk.ToTable.@fk.ToColumn</span>
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
