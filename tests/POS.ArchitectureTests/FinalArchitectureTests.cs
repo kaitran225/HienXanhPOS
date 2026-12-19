@@ -39,7 +39,7 @@ public sealed class FinalArchitectureTests
     {
         var sw = File.ReadAllText(Path.Combine(Root(), "POS.Web", "wwwroot", "sw.js"));
         Assert.DoesNotContain("cache.put('/index.html'", sw);
-        Assert.Contains("hienxanh-pos-v64", sw);
+        Assert.Contains("hienxanh-pos-v65", sw);
         Assert.Contains("url.pathname.startsWith('/api/')", sw);
     }
 
