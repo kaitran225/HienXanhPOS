@@ -13,12 +13,20 @@ UI copy is Vietnamese, sentence case. Money `{0:N0} ₫`, dates `dd/MM/yyyy`.
 
 ```bash
 dotnet build HienXanh.sln
-dotnet run --project POS.Web          # http://localhost:5080, binds 0.0.0.0 for LAN phones
+dotnet run --project POS.Web          # dev: http://localhost:5088, binds 0.0.0.0
+
 node --check POS.Web/wwwroot/app.js   # JS syntax gate
 ```
 
-There is no test project and no test/lint command — the solution contains only
-the three app projects.
+Tests live under `tests/` (`dotnet test HienXanh.sln`).
+
+Ports:
+- `5088` — dev instance from `dotnet run --project POS.Web` (Debug build, repo DB).
+- `5080` — staging instance for testing, run from the published copy in
+  `staging/app` (gitignored) with its own DB copy in `staging/app/data`; keep it
+  alive while developing — rebuild/publish to `staging/app` and restart only
+  when promoting a staging build.
+- `5090` — Download Hub (`E:\Development\DownloadHub`).
 
 ## Dev environment
 
