@@ -94,46 +94,38 @@
         var batches = Model.View.BatchesByIngredient.GetValueOrDefault(cat.Id) ?? Array.Empty<POS.Core.Models.IngredientEntry>();
         var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {cat.Category} {cat.Storage} {cat.Note} {string.Join(' ', cat.RecipeTitles)} {string.Join(' ', batches.Select(b => $"{b.PurchaseDate} {b.ExpiryDate} {b.Supplier}"))}";
         var catCountdown = ExpiryCountdown(cat.ExpiryDate, null);
-        var theme = status.Cls switch
-        {
-            "badge-success" => "ok",
-            "badge-warning" => "soon",
-            "badge-error" => "expired",
-            "badge-info" => "info",
-            _ => "untracked"
-        };
-        var summaryDetails = new List<string>();
-        if (!string.IsNullOrWhiteSpace(cat.Brand)) summaryDetails.Add($"Thương hiệu {cat.Brand}");
-        if (!string.IsNullOrWhiteSpace(cat.Sku)) summaryDetails.Add($"SKU {cat.Sku}");
-        if (!string.IsNullOrWhiteSpace(cat.Category)) summaryDetails.Add($"Nhóm {cat.Category}");
-        if (!string.IsNullOrWhiteSpace(cat.Storage)) summaryDetails.Add($"Bảo quản {cat.Storage}");
-        if (cat.MinStock > 0) summaryDetails.Add($"Tối thiểu {cat.MinStock.ToString("0.##")} {cat.Unit}");
-        <details class="master-board" data-master-board data-search="@searchText" data-theme="@theme" open>
+        <details class="master-board" data-master-board data-search="@searchText" open>
           <summary class="master-board-head">
-            <span class="mb-info">
-              <span class="mb-line"><span class="mb-dot" aria-hidden="true"></span>@status.Label@(catCountdown is not null ? $" — {catCountdown.Value.Label}" : "")</span>
-              <span class="mb-line"><span class="mb-dot" aria-hidden="true"></span><strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong> • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")@(cat.OpenedCount > 0 ? $" • Đã mở {cat.OpenedCount}" : "")</span>
-              <span class="mb-line"><span class="mb-dot" aria-hidden="true"></span>@(batches.Count > 0 ? $"{batches.Count} lô" : "Chưa có lô")@(!string.IsNullOrWhiteSpace(cat.ExpiryDate) ? $" • HSD {cat.ExpiryDate}" : "")@(!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) ? $" • Nhập {cat.LastPurchaseDate}" : "")</span>
-              <span class="mb-actions">
-                <button type="button" class="mb-edit" data-action="open-modal" data-target="info-modal-@cat.Id">
+            <span class="ingredient-title">
+              <strong>@cat.Name</strong>
+              <span class="badge @status.Cls">@status.Label</span>
+              @if (cat.OpenedCount > 0) { <span class="badge badge-info">Đã mở @cat.OpenedCount</span> }
+              @if (catCountdown is not null) { <span class="badge @catCountdown.Value.Cls">@catCountdown.Value.Label</span> }
+              @if (!string.IsNullOrWhiteSpace(cat.Sku)) { <span class="badge badge-info ingredient-sku">@cat.Sku</span> }
+              @if (!string.IsNullOrWhiteSpace(cat.Brand)) { <span class="ingredient-brand">@cat.Brand</span> }
+              @if (!string.IsNullOrWhiteSpace(cat.Category)) { <span class="ingredient-cat">@cat.Category</span> }
+              <span class="ingredient-title-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
                 </button>
+                <svg class="master-board-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
               </span>
             </span>
-            <span class="mb-hero">
-              <span class="mb-eyebrow">@status.Label</span>
-              <strong class="mb-title">@cat.Name</strong>
-            </span>
-            <svg class="master-board-caret" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            <span class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}")@(string.IsNullOrWhiteSpace(cat.Category) ? "" : $" • Nhóm: {cat.Category}")@(string.IsNullOrWhiteSpace(cat.Storage) ? "" : $" • Bảo quản: {cat.Storage}")@(cat.MinStock > 0 ? $" • Tối thiểu {cat.MinStock:0.##} {cat.Unit}" : "") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập") • @(batches.Count > 0 ? $"{batches.Count} lô" : "Chưa có lô")</span>
+            @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) || !string.IsNullOrWhiteSpace(cat.ExpiryDate))
+            {
+              <span class="ingredient-dates">
+                @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate)) { <span>Nhập gần nhất @cat.LastPurchaseDate</span> }
+                @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) && !string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span> • </span> }
+                @if (!string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span>HSD gần nhất @cat.ExpiryDate</span> }
+              </span>
+            }
+            @if (!string.IsNullOrWhiteSpace(cat.Note))
+            {
+              <span class="ingredient-note">@cat.Note</span>
+            }
           </summary>
           <div class="master-board-body">
-          @if (summaryDetails.Count > 0 || !string.IsNullOrWhiteSpace(cat.Note))
-          {
-            <div class="master-board-details">
-              @foreach (var detail in summaryDetails) { <span class="ingredient-pill">@detail</span> }
-              @if (!string.IsNullOrWhiteSpace(cat.Note)) { <span class="ingredient-note">@cat.Note</span> }
-            </div>
-          }
           @if (cat.RecipeTitles.Count > 0)
           {
             <details class="ingredient-recipes">
