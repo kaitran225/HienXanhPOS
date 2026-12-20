@@ -158,3 +158,12 @@
   .master-kanban { display: flex; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
   .master-kanban-col { flex: 0 0 190px; scroll-snap-align: start; }
 }
+
+/* Collapsible master ingredient boards */
+.master-board-head { list-style: none; cursor: pointer; }
+.master-board-head::-webkit-details-marker { display: none; }
+.master-board-head .ingredient-meta, .master-board-head .ingredient-dates, .master-board-head .ingredient-note { display: block; }
+.master-board-caret { flex: none; margin: 0 2px; color: var(--muted); transition: transform .15s ease, color .15s ease; }
+details.master-board[open] .master-board-caret { transform: rotate(180deg); color: var(--text); }
+.master-board-body { display: grid; gap: 12px; }
+.master-board-head:hover .ingredient-title strong { color: var(--primary); }

@@ -1,4 +1,7 @@
 // Ingredient detail modal, search filters, packaging sub-unit conversion and total sync.
+document.addEventListener('click', (event) => {
+  if (event.target.closest('summary [data-action="open-modal"], summary a')) event.preventDefault();
+}, true);
 
 function openModal(modal) {
   if (!modal) return;
