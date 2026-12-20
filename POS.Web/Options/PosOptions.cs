@@ -63,6 +63,8 @@ public sealed class OperatingCostItem
 }
 public sealed class CostOptions
 {
+    public string VatName { get; set; } = "VAT";
+    public decimal VatRate { get; set; } = 0.1m;
     public decimal DaysPerMonth { get; set; } = 30m;
     public decimal CupsPerDay { get; set; } = 30m;
     public decimal DailyLabor { get; set; } = 300000m;

@@ -90,11 +90,11 @@ builder.Services.AddSingleton<DeleteCustomerHandler>();
 builder.Services.AddSingleton<GetCurrentShiftHandler>();
 builder.Services.AddSingleton<StartShiftHandler>();
 builder.Services.AddSingleton<EndShiftHandler>();
-builder.Services.AddSingleton(sp =>
+builder.Services.AddSingleton<Func<CheckoutPricingSettings>>(sp => () =>
 {
-    var tax = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.TaxOptions>>().Value;
+    var cost = sp.GetRequiredService<CostConfigStore>().Get();
     var loyalty = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.LoyaltyOptions>>().Value;
-    return new CheckoutPricingSettings(tax.Rate, loyalty.ValuePerPoint, loyalty.EarnPerAmount, loyalty.EarnPoints);
+    return new CheckoutPricingSettings(cost.VatRate, loyalty.ValuePerPoint, loyalty.EarnPerAmount, loyalty.EarnPoints);
 });
 builder.Services.AddSingleton(sp =>
 {

@@ -20,7 +20,7 @@ public static class OptionsRegistration
         services.AddOptions<MusicOptions>().Bind(configuration.GetSection("Music"))
             .Validate(o => o.TimeoutSeconds >= 0 && o.MaxFileSizeMb >= 0 && o.MaxOutputBytes > 0, "Music options are invalid").ValidateOnStart();
         services.AddOptions<CostOptions>().Bind(configuration.GetSection("Cost"))
-            .Validate(o => o.DaysPerMonth > 0m && o.CupsPerDay > 0m && o.DailyLabor >= 0m &&
+            .Validate(o => o.VatRate >= 0m && o.VatRate <= 1m && o.DaysPerMonth > 0m && o.CupsPerDay > 0m && o.DailyLabor >= 0m &&
                 (o.Supplies ?? new()).All(x => x.PackPrice >= 0m && x.PackQuantity > 0m && x.PerCup >= 0m) &&
                 (o.Operating ?? new()).All(x => x.MonthlyAmount >= 0m), "Cost options are invalid").ValidateOnStart();
         return services;

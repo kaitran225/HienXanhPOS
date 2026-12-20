@@ -11,7 +11,7 @@
 </section>
 <section class="card">
   <div class="section-title"><h2 data-i18n="taxLoyalty">Thuế và tích điểm</h2></div>
-  <p class="muted">@Model.Tax.Name: @(Model.Tax.Rate * 100)%</p>
+  <p class="muted">@Model.TaxName: @(Model.TaxRate * 100)%</p>
   <p class="muted">@Model.Loyalty.EarnPoints điểm mỗi @String.Format("{0:N0} ₫", Model.Loyalty.EarnPerAmount) • giá trị điểm @String.Format("{0:N0} ₫", Model.Loyalty.ValuePerPoint)</p>
 </section>
 <section class="card">

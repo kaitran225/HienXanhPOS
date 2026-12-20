@@ -33,6 +33,14 @@
     </div>
   </section>
   <section class="card">
+    <div class="section-title"><h2>Thuế VAT</h2></div>
+    <div class="form-grid">
+      <div class="field"><label for="vat-name">Tên thuế</label><input id="vat-name" name="VatName" class="input" value="@Model.VatName" placeholder="VAT" maxlength="40"></div>
+      <div class="field"><label for="vat-rate">Thuế suất (%)</label><input id="vat-rate" name="VatRatePercent" type="number" step="0.1" min="0" max="100" class="input" value="@Model.VatRatePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" required></div>
+    </div>
+    <p class="hint">Áp dụng khi tính thuế ở trang Bán hàng (ví dụ 8% hoặc 10%).</p>
+  </section>
+  <section class="card">
     <div class="section-title">
       <h2>Chi phí vận hành hàng tháng</h2>
       <button type="button" class="btn btn-secondary btn-sm" data-action="add-cost-row" data-kind="operating">

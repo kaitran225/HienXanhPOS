@@ -16,7 +16,7 @@ public sealed class SqliteCheckoutStore(
     IDbConnectionFactory factory,
     ICheckoutPlanner planner,
     IBusinessClock clock,
-    CheckoutPricingSettings pricingSettings,
+    Func<CheckoutPricingSettings> pricingSettingsProvider,
     CheckoutReceiptSettings receiptSettings,
     IMenuStockEstimator stockEstimator) : ICheckoutStore
 {
@@ -68,7 +68,7 @@ public sealed class SqliteCheckoutStore(
             if (customer is not null) request.CustomerId ??= customer.Id;
             var context = new CheckoutPricingContext(
                 items, linkMap, optionGroups, discounts, customer, stock, tableNames,
-                clock.BusinessToday().ToDateTime(TimeOnly.MinValue), pricingSettings);
+                clock.BusinessToday().ToDateTime(TimeOnly.MinValue), pricingSettingsProvider());
             var plan = planner.Plan(request, actorUsername, context);
             if (!plan.IsSuccess) return Result<CheckoutExecutionResult>.Failure(plan.Error!);
             var totals = plan.Value!;

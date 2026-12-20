@@ -64,6 +64,7 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
             var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
             var post = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/costs", new Dictionary<string, string>
             {
+                ["VatName"] = "VAT", ["VatRatePercent"] = "8",
                 ["DaysPerMonth"] = "30", ["CupsPerDay"] = "10", ["DailyLabor"] = "200000",
                 ["Operating[0].Name"] = "Điện", ["Operating[0].MonthlyAmount"] = "1000000",
                 ["Supplies[0].Name"] = "Ly", ["Supplies[0].PackPrice"] = "40000", ["Supplies[0].PackQuantity"] = "50", ["Supplies[0].PerCup"] = "1",
@@ -74,8 +75,15 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
             Assert.Equal(800m, service.SuppliesPerCup);
             Assert.Equal(1000000m / 30m / 10m, service.OperatingPerCup);
             Assert.Equal(20000m, service.LaborPerCup);
+            Assert.Equal(0.08m, service.Options.VatRate);
             var saved = await client.GetStringAsync("/costs");
             Assert.Contains("value=\"10\"", saved);
+            Assert.Contains("value=\"8\"", saved);
+            var settings = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/settings"));
+            Assert.Contains("VAT: 8", settings);
+            var pos = await client.GetStringAsync("/pos");
+            Assert.Contains("\"taxRate\":0.08", pos);
+            Assert.Contains("\"taxName\":\"VAT\"", pos);
         }
         finally
         {

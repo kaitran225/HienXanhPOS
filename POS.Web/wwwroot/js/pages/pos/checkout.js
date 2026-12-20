@@ -7,7 +7,7 @@ import { closeModal, openCustomizer, productOptionGroups } from './customizer.js
 const dataEl = document.querySelector('#pos-data');
 const catalog = dataEl ? JSON.parse(dataEl.textContent || '{}') : { items: [], categories: [], optionGroups: [] };
 const cart = createCart();
-const state = { search: '', categoryId: 'all', taxRate: Number(catalog.taxRate || 0), checkout: null };
+const state = { search: '', categoryId: 'all', taxRate: Number(catalog.taxRate || 0), taxName: catalog.taxName || 'VAT', checkout: null };
 let requestKey = null;
 let requestSignature = null;
 let splitCount = 2;
@@ -40,7 +40,7 @@ function renderProducts() {
 }
 function renderCart() {
   const t = totals();
-  if (panel) panel.innerHTML = cartHtml(cart, t, state.taxRate, heldTabs().length);
+  if (panel) panel.innerHTML = cartHtml(cart, t, state.taxRate, heldTabs().length, state.taxName);
   if (cartBar) cartBar.innerHTML = mobileCartBarHtml(cart, t);
 }
 function renderAll() { renderProducts(); renderCart(); }
