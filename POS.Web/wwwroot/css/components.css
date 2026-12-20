@@ -189,7 +189,7 @@
   .brand-logo { width: 36px; height: 36px; border-radius: 11px; }
   .brand-text { height: 20px; }
   .app-brand { gap: 8px; }
-  main { padding: 14px 14px calc(98px + env(safe-area-inset-bottom)); }
+  main { padding: calc(14px + env(safe-area-inset-top)) 14px calc(98px + env(safe-area-inset-bottom)); }
   .topbar { padding: 4px 12px; gap: 8px; }
   .topbar .icon-btn { width: 40px; height: 40px; border-radius: 12px; }
   #install-btn-top { display: none !important; }

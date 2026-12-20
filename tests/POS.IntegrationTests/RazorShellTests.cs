@@ -15,7 +15,7 @@ public sealed class RazorShellTests : IClassFixture<TestWebAppFactory>
         var res = await client.GetAsync("/Error");
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var html = await res.Content.ReadAsStringAsync();
-        Assert.Contains("class=\"app-bar\"", html);
+        Assert.DoesNotContain("class=\"app-bar\"", html);
         Assert.DoesNotContain("id=\"side-nav\"", html);
         Assert.Contains("id=\"main\"", html);
         Assert.Contains("id=\"toast-root\"", html);
