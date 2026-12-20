@@ -55,6 +55,9 @@ public sealed class RecipesPageTests : IClassFixture<TestWebAppFactory>
         Assert.False(invalid.IsSuccess);
         Assert.Equal("validation", invalid.Error!.Code);
 
+        var duplicate = await handler.HandleAsync(new SaveRecipeRequest(null, "Test Recipe", null, "", null, new[] { new RecipeItemInput { IngredientName = "Bột cà phê", Quantity = 10, Unit = "g" } }));
+        Assert.False(duplicate.IsSuccess);
+        Assert.Equal("conflict", duplicate.Error!.Code);
         var delete = await handler.HandleAsync(new SaveRecipeRequest(999999, "Missing", null, "", null, Array.Empty<RecipeItemInput>()));
         Assert.False(delete.IsSuccess);
         Assert.Equal("not_found", delete.Error!.Code);

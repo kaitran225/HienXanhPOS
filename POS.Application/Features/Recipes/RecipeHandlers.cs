@@ -63,6 +63,11 @@ public sealed class SaveRecipeHandler(IRecipeRepository repo, IRecipeCostService
     {
         if (string.IsNullOrWhiteSpace(request.Title))
             return Result<int>.Failure(new Error("validation", "Tên công thức không được trống."));
+        var title = request.Title.Trim();
+        var currentId = request.Id ?? 0;
+        var existingRecipes = await repo.GetRecipesAsync(ct).ConfigureAwait(false);
+        if (existingRecipes.Any(r => r.Id != currentId && string.Equals(r.Title.Trim(), title, StringComparison.OrdinalIgnoreCase)))
+            return Result<int>.Failure(new Error("conflict", "Đã có công thức với tên này."));
         var catalog = await ingredients.GetIngredientCatalogAsync(ct).ConfigureAwait(false);
         var byId = catalog.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
         var byName = catalog.GroupBy(c => c.Name.Trim(), StringComparer.OrdinalIgnoreCase)
@@ -105,7 +110,7 @@ public sealed class SaveRecipeHandler(IRecipeRepository repo, IRecipeCostService
         var recipe = new NotebookRecipe
         {
             Id = request.Id ?? 0,
-            Title = request.Title.Trim(),
+            Title = title,
             MenuItemId = request.MenuItemId,
             Steps = request.Steps ?? string.Empty,
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
