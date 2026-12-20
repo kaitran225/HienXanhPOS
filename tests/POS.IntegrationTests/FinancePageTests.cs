@@ -30,6 +30,7 @@ public sealed class FinancePageTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Khoản chi", afterHtml);
         var incomePage = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance?tab=entry&type=income"));
         Assert.Contains("Thêm khoản thu", incomePage);
+        Assert.Contains("name=\"EditId\"", incomePage);
         var expensePage = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance?tab=entry&type=expense"));
         Assert.Contains("Thêm khoản chi", expensePage);
 
