@@ -15,14 +15,14 @@
   <p class="muted">@Model.Loyalty.EarnPoints điểm mỗi @String.Format("{0:N0} ₫", Model.Loyalty.EarnPerAmount) • giá trị điểm @String.Format("{0:N0} ₫", Model.Loyalty.ValuePerPoint)</p>
 </section>
 <section class="card">
-  <div class="section-title"><h2>Chi phí vận hành & nhân công</h2></div>
+  <div class="section-title"><h2>Chi phí vận hành & nhân công</h2><a class="btn btn-secondary btn-sm" href="/settings/costs">Cấu hình chi phí</a></div>
   @{
     string Vnd(decimal v) => String.Format("{0:N0} ₫", v);
   }
   <p class="muted">Vật tư/ly: @Vnd(Model.Costs.SuppliesPerCup) (@string.Join(" + ", Model.CostSettings.Supplies.Select(s => $"{s.Name} {s.PackPrice / (s.PackQuantity > 0 ? s.PackQuantity : 1m) * s.PerCup:N0} ₫")))</p>
   <p class="muted">Vận hành/ly: @Vnd(Model.Costs.OperatingPerCup) (@string.Join(" + ", Model.CostSettings.Operating.Select(o => $"{o.Name} {o.MonthlyAmount:N0} ₫")) / tháng ÷ @Model.CostSettings.DaysPerMonth ngày ÷ @Model.CostSettings.CupsPerDay ly/ngày)</p>
   <p class="muted">Nhân công/ly: @Vnd(Model.Costs.LaborPerCup) (@Vnd(Model.CostSettings.DailyLabor)/ngày ÷ @Model.CostSettings.CupsPerDay ly/ngày)</p>
-  <p class="hint">Chỉnh trong mục Cost của appsettings.json.</p>
+  <p class="hint">Thay đổi các thông số này trong trang Cấu hình chi phí.</p>
 </section>
 <section class="card">
   <div class="section-title"><h2 data-i18n="music">Nhạc</h2></div>

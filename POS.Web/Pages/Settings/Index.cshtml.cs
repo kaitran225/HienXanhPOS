@@ -12,7 +12,6 @@ public sealed class IndexModel(
     IOptions<StaffOptions> staff,
     IOptions<BusinessOptions> business,
     IOptions<MusicOptions> music,
-    IOptions<CostOptions> cost,
     CostBreakdownService costBreakdown) : PageModel
 {
     public ReceiptOptions Receipt => receipt.Value;
@@ -21,7 +20,7 @@ public sealed class IndexModel(
     public StaffOptions Staff => staff.Value;
     public BusinessOptions Business => business.Value;
     public MusicOptions MusicSettings => music.Value;
-    public CostOptions CostSettings => cost.Value;
+    public CostOptions CostSettings => costBreakdown.Options;
     public CostBreakdownService Costs => costBreakdown;
 
     public void OnGet()

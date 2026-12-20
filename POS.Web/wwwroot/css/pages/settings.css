@@ -26,3 +26,23 @@ body.has-player main { padding-bottom: 104px; }
 .settings-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .settings-actions .btn { gap: 6px; }
 #backup-status { color: var(--success); font-weight: 600; }
+
+/* Cost configuration page */
+.cost-kpis { margin-bottom: 0; }
+.cost-row { display: grid; gap: 8px; align-items: center; margin-bottom: 8px; }
+.cost-row-operating { grid-template-columns: minmax(0, 1fr) 170px 38px; }
+.cost-row-supply { grid-template-columns: minmax(0, 1.5fr) 120px 100px 96px 104px 38px; }
+.cost-row .input { min-width: 0; width: 100%; }
+.cost-row .icon-btn { width: 36px; height: 36px; border-radius: 10px; }
+.cost-row-total { font-family: var(--font-mono); font-size: calc(12.5px * var(--type-scale)); color: var(--muted); text-align: right; white-space: nowrap; }
+.cost-rows:empty::after { content: 'Chưa có khoản nào.'; display: block; padding: 6px 0 10px; color: var(--muted); font-size: calc(12.5px * var(--type-scale)); }
+.cost-save-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 20; }
+.cost-save-bar .btn { flex: none; }
+@media (max-width: 760px) {
+  .cost-row-supply { grid-template-columns: 1fr 1fr; }
+  .cost-row-supply .input[name$=".Name"] { grid-column: 1 / -1; }
+  .cost-row-supply .cost-row-total { text-align: left; }
+  .cost-row-operating { grid-template-columns: minmax(0, 1fr) 130px 38px; }
+  .cost-save-bar { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 761px) { .cost-save-bar { bottom: 16px; } }
