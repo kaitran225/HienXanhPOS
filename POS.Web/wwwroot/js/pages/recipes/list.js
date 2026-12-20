@@ -1,4 +1,7 @@
 // Recipes browser: filterable drink grid on the left, single selected recipe on the right.
+if (document.querySelector('.page-panel:not([hidden]) .recipe-browser')) {
+  document.body.classList.add('recipes-fixed-page');
+}
 const search = document.querySelector('#recipe-search');
 const filterButtons = Array.from(document.querySelectorAll('[data-recipe-filter]'));
 const tiles = Array.from(document.querySelectorAll('[data-recipe-tile]'));
