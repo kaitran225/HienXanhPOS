@@ -1,5 +1,6 @@
 @page "/recipes"
 @model POS.Web.Pages.Recipes.IndexModel
+@using POS.Web.Services
 @{
     ViewData["Title"] = "Công thức";
     var isList = Model.ActiveTab == "list";
@@ -17,26 +18,61 @@
     </div>
     <a class="btn btn-primary" href="/recipes?tab=entry">Thêm công thức</a>
   </div>
-  <section class="card">
-    <div class="data-list">
-      @foreach (var r in Model.View.Recipes)
-      {
-        <div class="data-row">
-          <div>
-            <strong>@r.Title</strong>
-            <div class="muted">@string.Join(" • ", r.Items.Select(i => $"{i.IngredientName} {i.Quantity:0.##}{i.Unit}"))</div>
-            @if (!string.IsNullOrWhiteSpace(r.Steps))
-            {
-              <div class="muted recipe-steps-preview">@r.Steps</div>
-            }
+  <section class="recipe-bento" aria-label="Danh sách công thức">
+    @foreach (var r in Model.View.Recipes)
+    {
+      var steps = RecipeMarkdown.RenderSteps(r.Steps);
+      var linkedName = r.MenuItemId.HasValue ? Model.MenuItems.FirstOrDefault(m => m.Id == r.MenuItemId.Value)?.Name : null;
+      <article class="recipe-bento-card">
+        <header class="recipe-bento-head">
+          <div class="recipe-bento-title">
+            <h3>@r.Title</h3>
+            @if (!string.IsNullOrWhiteSpace(linkedName)) { <span class="badge badge-info">@linkedName</span> }
           </div>
           <div class="row-actions">
             <a class="btn btn-secondary btn-sm" href="/recipes?tab=entry&editId=@r.Id">Sửa</a>
             <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
           </div>
+        </header>
+        <div class="recipe-bento-section">
+          <span class="recipe-bento-label">Nguyên liệu</span>
+          <div class="recipe-ing-chips">
+            @foreach (var i in r.Items)
+            {
+              <span class="recipe-ing-chip">@i.IngredientName <strong>@i.Quantity.ToString("0.##")@i.Unit</strong></span>
+            }
+          </div>
         </div>
-      }
-    </div>
+        @if (steps.Count > 0)
+        {
+          <div class="recipe-bento-section">
+            <span class="recipe-bento-label">Các bước</span>
+            <ol class="recipe-step-cards">
+              @{ var stepNo = 0; }
+              @foreach (var step in steps)
+              {
+                stepNo++;
+                <li class="recipe-step-card">
+                  <span class="recipe-step-no">@stepNo</span>
+                  <div class="recipe-step-text">@Html.Raw(step)</div>
+                </li>
+              }
+            </ol>
+          </div>
+        }
+        else
+        {
+          <p class="hint">Chưa có các bước pha chế.</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(r.Note))
+        {
+          <div class="recipe-bento-note">
+            <span class="recipe-bento-label">Ghi chú</span>
+            <div class="recipe-step-text">@Html.Raw(RecipeMarkdown.Inline(r.Note.Trim()))</div>
+          </div>
+        }
+      </article>
+    }
   </section>
 </section>
 
@@ -55,7 +91,10 @@
             }
           </select>
         </div>
-        <div class="field field-wide"><label for="r-steps">Cách làm</label><input id="r-steps" name="Steps" class="input" value="@Model.Steps"></div>
+        <div class="field field-wide">
+          <label for="r-steps">Các bước (hỗ trợ markdown)</label>
+          <textarea id="r-steps" name="Steps" class="input" rows="4" placeholder="Mỗi dòng là một bước. Hỗ trợ **đậm**, *nghiêng*, `code`, - danh sách.">@Model.Steps</textarea>
+        </div>
       </div>
       <div class="field"><label for="r-note">Ghi chú</label><input id="r-note" name="Note" class="input" value="@Model.Note"></div>
       <h3>Nguyên liệu</h3>

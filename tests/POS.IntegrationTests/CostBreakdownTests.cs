@@ -26,6 +26,8 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         var recipes = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/recipes"));
         Assert.DoesNotContain("Nhân công ", recipes);
         Assert.DoesNotContain("Vật tư ", recipes);
+        Assert.Contains("recipe-bento-card", recipes);
+        Assert.Contains("recipe-step-card", recipes);
         var finance = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance"));
         Assert.Contains("Giá vốn & chi phí mỗi ly", finance);
         Assert.Contains("Vật tư", finance);
@@ -75,6 +77,18 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
             store.Save(original);
         }
         Assert.Equal(original.CupsPerDay, service.Options.CupsPerDay);
+    }
+
+    [Fact]
+    public void Recipe_markdown_renders_safe_step_cards()
+    {
+        var steps = RecipeMarkdown.RenderSteps("**Đậm** <script>x</script>\n- Bước 2 `code`\n1. Bước 3");
+        Assert.Equal(3, steps.Count);
+        Assert.Contains("<strong>Đậm</strong>", steps[0]);
+        Assert.DoesNotContain("<script>", steps[0]);
+        Assert.Contains("Bước 2", steps[1]);
+        Assert.Contains("<code>code</code>", steps[1]);
+        Assert.Contains("Bước 3", steps[2]);
     }
 
     [Fact]

@@ -32,3 +32,26 @@
 }
 
 .recipe-steps-preview { font-size: calc(12px * var(--type-scale)); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Recipes bento list + markdown step cards */
+.recipe-bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.recipe-bento-card { display: grid; gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; box-shadow: none; }
+.recipe-bento-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.recipe-bento-title { display: grid; gap: 5px; min-width: 0; }
+.recipe-bento-title h3 { font-size: calc(16px * var(--type-scale)); line-height: 1.25; }
+.recipe-bento-title .badge { justify-self: start; }
+.recipe-bento-section { display: grid; gap: 7px; }
+.recipe-bento-label { font-size: calc(11px * var(--type-scale)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.recipe-ing-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.recipe-ing-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: calc(12px * var(--type-scale)); color: var(--text); }
+.recipe-ing-chip strong { font-family: var(--font-mono); font-size: calc(11.5px * var(--type-scale)); font-weight: 600; color: var(--muted); }
+.recipe-step-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.recipe-step-card { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.recipe-step-no { flex: none; width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: calc(11px * var(--type-scale)); font-weight: 700; }
+.recipe-step-text { min-width: 0; font-size: calc(13px * var(--type-scale)); line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.recipe-step-text strong { font-weight: 700; }
+.recipe-step-text em { font-style: italic; }
+.recipe-step-text code { font-family: var(--font-mono); font-size: calc(12px * var(--type-scale)); padding: 1px 4px; border-radius: 5px; background: var(--surface-3); }
+.recipe-step-text a { color: var(--primary); text-decoration: underline; }
+.recipe-bento-note { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); }
+@media (max-width: 820px) { .recipe-bento { grid-template-columns: 1fr; } }
