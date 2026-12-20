@@ -42,6 +42,9 @@ public sealed class SettingsBackupService(IDbConnectionFactory factory)
     {
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("tables", out var tablesEl) || tablesEl.ValueKind != JsonValueKind.Object)
             return (false, "Tệp sao lưu không hợp lệ.");
+        if (!root.TryGetProperty("app", out var appEl) || !string.Equals(appEl.GetString(), "hienxanh-pos", StringComparison.Ordinal) ||
+            !tablesEl.TryGetProperty("categories", out _) || !tablesEl.TryGetProperty("menu_items", out _))
+            return (false, "Tệp sao lưu không đúng định dạng Hiên Xanh POS.");
         await using var conn = factory.CreateConnection();
         await conn.OpenAsync(ct).ConfigureAwait(false);
         await using (var fk = conn.CreateCommand())

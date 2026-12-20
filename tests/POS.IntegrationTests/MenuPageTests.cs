@@ -45,6 +45,7 @@ public sealed class MenuPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
         var created = (await items.GetAllAsync()).First(i => i.Name == "Test Product");
         Assert.Equal(12000m, created.CostOverride);
+        Assert.True(created.IsAvailable);
 
         // Update without cost override must not wipe cached recipe cost_price.
         var existing = (await items.GetAllAsync()).First(i => i.CostPrice.HasValue);
