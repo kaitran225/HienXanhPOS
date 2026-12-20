@@ -103,3 +103,20 @@
   .bulk-import-row .input[data-bulk-name] { grid-column: 1 / -1; }
   .bulk-import-row .icon-btn { justify-self: end; }
 }
+
+/* Imports history: master ingredient tables with independent batch sub-cards */
+.ingredient-groups { display: grid; gap: 14px; }
+.ingredient-group { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: none; }
+.ingredient-group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.ingredient-group-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.ingredient-group-title h3 { margin: 0; font-size: calc(15px * var(--type-scale)); font-weight: 700; }
+.ingredient-group-meta { font-size: calc(12px * var(--type-scale)); color: var(--muted); }
+.ingredient-group-head .kanban-count { width: auto; }
+.ingredient-batch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; align-items: start; }
+.ingredient-batch-card { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; border-radius: 16px; background: var(--surface-2); box-shadow: none; }
+.ingredient-batch-card .ingredient-title strong { font-size: calc(13.5px * var(--type-scale)); }
+.ingredient-batch-card .ingredient-facts { display: flex; flex-wrap: wrap; gap: 3px 12px; }
+.ingredient-batch-card .ingredient-fact { font-size: calc(12px * var(--type-scale)); }
+.ingredient-batch-card .row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ingredient-batch-card .row-actions form { margin: 0; }
+@media (max-width: 560px) { .ingredient-group { padding: 10px; border-radius: 16px; } .ingredient-batch-grid { grid-template-columns: 1fr; } }

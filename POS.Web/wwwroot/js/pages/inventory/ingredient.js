@@ -22,6 +22,15 @@ function syncKanban() {
     if (empty) empty.hidden = shown > 0;
   });
 }
+function syncImportGroups() {
+  document.querySelectorAll('#ingredients-list [data-ingredient-group]').forEach((group) => {
+    const cards = Array.from(group.querySelectorAll('[data-search]'));
+    const shown = cards.filter((card) => !card.hidden).length;
+    group.hidden = shown === 0;
+    const count = group.querySelector('[data-batch-count]');
+    if (count) count.textContent = `${shown} lô`;
+  });
+}
 function filterList(input, listSelector) {
   if (!input) return;
   const list = document.querySelector(listSelector);
@@ -31,6 +40,7 @@ function filterList(input, listSelector) {
     row.hidden = q.length > 0 && !String(row.dataset.search || '').toLocaleLowerCase().includes(q);
   });
   if (list.id === 'ingredient-catalog-list') syncKanban();
+  if (list.id === 'ingredients-list') syncImportGroups();
 }
 
 const UNIT_RANKS = {

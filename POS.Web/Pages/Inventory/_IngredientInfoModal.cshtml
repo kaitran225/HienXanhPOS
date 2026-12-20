@@ -1,0 +1,116 @@
+@model POS.Core.Models.IngredientCatalogItem
+@{
+    var cat = Model;
+    var existingConv = cat.Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, cat.Unit, StringComparison.OrdinalIgnoreCase));
+    var isPackagingUnit = POS.Core.Services.StandardMeasurement.IsPackaging(cat.Unit);
+}
+        <div id="info-modal-@cat.Id" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="info-title-@cat.Id">
+          <div class="backdrop" data-action="close-modal"></div>
+          <form class="modal-card" method="post" asp-page-handler="Info">
+            <input type="hidden" name="InfoId" value="@cat.Id" />
+            <div class="modal-head">
+              <div>
+                <h2 id="info-title-@cat.Id">Thông tin nguyên liệu</h2>
+                <p>SKU, thương hiệu, nhóm, bảo quản và ghi chú của @cat.Name.</p>
+              </div>
+              <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+              </button>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="info-name-@cat.Id">Tên nguyên liệu</label><input id="info-name-@cat.Id" name="InfoName" class="input" value="@cat.Name" required></div>
+              <div class="field"><label for="info-sku-@cat.Id">SKU</label><input id="info-sku-@cat.Id" name="InfoSku" class="input" value="@cat.Sku" placeholder="VD: CF-001" maxlength="60"></div>
+              <div class="field"><label for="info-brand-@cat.Id">Thương hiệu</label><input id="info-brand-@cat.Id" name="InfoBrand" class="input" value="@cat.Brand" placeholder="VD: Trung Nguyên" maxlength="120"></div>
+              <div class="field"><label for="info-cat-@cat.Id">Nhóm nguyên liệu</label><input id="info-cat-@cat.Id" name="InfoCategory" class="input" value="@cat.Category" placeholder="VD: Cà phê, Trà, Sữa, Bao bì" maxlength="60"></div>
+              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label>
+                <select id="info-unit-@cat.Id" name="InfoUnit" class="input" data-unit-select="true">
+                  <option value="">— Chọn đơn vị —</option>
+                  @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
+                  {
+                    <option value="@unit.Code" selected="@(string.Equals(cat.Unit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
+                  }
+                </select>
+              </div>
+              <div class="field"><label for="info-minstock-@cat.Id">Ngưỡng tồn tối thiểu (@cat.Unit)</label><input id="info-minstock-@cat.Id" name="InfoMinStock" type="number" step="0.01" min="0" class="input" value="@cat.MinStock.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"></div>
+              <div class="field"><label for="info-open-days-@cat.Id">Hạn sau khi mở (ngày)</label><input id="info-open-days-@cat.Id" name="InfoOpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@cat.OpenedShelfLifeDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" placeholder="VD: 7"></div>
+              <div class="field subunit-field ingredient-field-wide" hidden="@(isPackagingUnit ? null : "hidden")">
+                <label for="info-sub-unit-@cat.Id">Quy đổi đơn vị đóng gói <span class="unit-required">*</span></label>
+                <div class="subunit-row">
+                  <span>1 <strong data-subunit-from>@cat.Unit</strong> =</span>
+                  <input id="info-sub-factor-@cat.Id" name="InfoSubFactor" type="number" step="0.01" min="0.01" class="input" value="@((existingConv?.Factor ?? 1m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" disabled="@(isPackagingUnit ? null : "disabled")" required="@(isPackagingUnit ? "required" : null)" aria-label="Số lượng quy đổi">
+                  <select id="info-sub-unit-@cat.Id" name="InfoSubUnit" class="input" disabled="@(isPackagingUnit ? null : "disabled")" required="@(isPackagingUnit ? "required" : null)" aria-label="Đơn vị nhỏ hơn">
+                    <option value="">— Chọn đơn vị nhỏ hơn —</option>
+                    @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
+                    {
+                      <option value="@unit.Code" selected="@(string.Equals(existingConv?.ToUnit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
+                    }
+                  </select>
+                </div>
+                <p class="hint">Đơn vị đóng gói bắt buộc quy đổi sang đơn vị nhỏ hơn (VD: gói → g/kg, thùng → chai/lon).</p>
+              </div>
+              @{
+                var extraConvs = cat.Conversions.Where(c => !isPackagingUnit || existingConv is null || c.Id != existingConv.Id).ToList();
+              }
+              <div class="field field-wide ingredient-field-wide">
+                <label>Quy đổi đơn vị khác</label>
+                <input type="hidden" name="InfoConversionsEdited" value="true" />
+                <div class="unit-conv-list" data-conversion-rows>
+                  @for (var ci = 0; ci < extraConvs.Count; ci++)
+                  {
+                    var conv = extraConvs[ci];
+                    <div class="unit-conv-row">
+                      <select name="InfoConversions[@ci].FromUnit" class="input" aria-label="Từ đơn vị">
+                        @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
+                        {
+                          <option value="@u.Code" selected="@(string.Equals(conv.FromUnit, u.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@u.Code</option>
+                        }
+                      </select>
+                      <span>=</span>
+                      <input name="InfoConversions[@ci].Factor" type="number" step="0.01" min="0.01" class="input" value="@conv.Factor.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)" aria-label="Hệ số quy đổi">
+                      <select name="InfoConversions[@ci].ToUnit" class="input" aria-label="Sang đơn vị">
+                        @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
+                        {
+                          <option value="@u.Code" selected="@(string.Equals(conv.ToUnit, u.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@u.Code</option>
+                        }
+                      </select>
+                      <button type="button" class="icon-btn" data-action="remove-conversion" aria-label="Xoá quy đổi">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+                      </button>
+                    </div>
+                  }
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="add-conversion" data-template="unit-conv-template-@cat.Id">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm quy đổi
+                </button>
+                <p class="hint">Quy đổi thêm ngoài đơn vị đóng gói, ví dụ 1 kg = 400 ml hoặc 1 kg = 15 quả.</p>
+                <template id="unit-conv-template-@cat.Id">
+                  <div class="unit-conv-row">
+                    <select name="InfoConversions[__index__].FromUnit" class="input" aria-label="Từ đơn vị">
+                      @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
+                      {
+                        <option value="@u.Code">@u.Code</option>
+                      }
+                    </select>
+                    <span>=</span>
+                    <input name="InfoConversions[__index__].Factor" type="number" step="0.01" min="0.01" class="input" value="1" aria-label="Hệ số quy đổi">
+                    <select name="InfoConversions[__index__].ToUnit" class="input" aria-label="Sang đơn vị">
+                      @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
+                      {
+                        <option value="@u.Code">@u.Code</option>
+                      }
+                    </select>
+                    <button type="button" class="icon-btn" data-action="remove-conversion" aria-label="Xoá quy đổi">
+                      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+                    </button>
+                  </div>
+                </template>
+              </div>
+              <div class="field"><label for="info-storage-@cat.Id">Nơi bảo quản</label><input id="info-storage-@cat.Id" name="InfoStorage" class="input" value="@cat.Storage" list="storage-options" placeholder="Kho khô, Ngăn mát, Ngăn đông" maxlength="60"></div>
+              <div class="field ingredient-field-wide"><label for="info-note-@cat.Id">Ghi chú</label><textarea id="info-note-@cat.Id" name="InfoNote" class="input" rows="2" maxlength="300" placeholder="Thông tin thêm về nguyên liệu...">@cat.Note</textarea></div>
+            </div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-ghost" data-action="close-modal">Huỷ</button>
+              <button type="submit" class="btn btn-primary">Lưu thông tin</button>
+            </div>
+          </form>
+        </div>

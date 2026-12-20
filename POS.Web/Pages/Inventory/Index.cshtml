@@ -143,116 +143,7 @@
             }
           </div>
         </article>
-        <div id="info-modal-@cat.Id" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="info-title-@cat.Id">
-          <div class="backdrop" data-action="close-modal"></div>
-          <form class="modal-card" method="post" asp-page-handler="Info">
-            <input type="hidden" name="InfoId" value="@cat.Id" />
-            <div class="modal-head">
-              <div>
-                <h2 id="info-title-@cat.Id">Thông tin nguyên liệu</h2>
-                <p>SKU, thương hiệu, nhóm, bảo quản và ghi chú của @cat.Name.</p>
-              </div>
-              <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
-              </button>
-            </div>
-            <div class="form-grid">
-              <div class="field"><label for="info-name-@cat.Id">Tên nguyên liệu</label><input id="info-name-@cat.Id" name="InfoName" class="input" value="@cat.Name" required></div>
-              <div class="field"><label for="info-sku-@cat.Id">SKU</label><input id="info-sku-@cat.Id" name="InfoSku" class="input" value="@cat.Sku" placeholder="VD: CF-001" maxlength="60"></div>
-              <div class="field"><label for="info-brand-@cat.Id">Thương hiệu</label><input id="info-brand-@cat.Id" name="InfoBrand" class="input" value="@cat.Brand" placeholder="VD: Trung Nguyên" maxlength="120"></div>
-              <div class="field"><label for="info-cat-@cat.Id">Nhóm nguyên liệu</label><input id="info-cat-@cat.Id" name="InfoCategory" class="input" value="@cat.Category" placeholder="VD: Cà phê, Trà, Sữa, Bao bì" maxlength="60"></div>
-              <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label>
-                <select id="info-unit-@cat.Id" name="InfoUnit" class="input" data-unit-select="true">
-                  <option value="">— Chọn đơn vị —</option>
-                  @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
-                  {
-                    <option value="@unit.Code" selected="@(string.Equals(cat.Unit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
-                  }
-                </select>
-              </div>
-              <div class="field"><label for="info-minstock-@cat.Id">Ngưỡng tồn tối thiểu (@cat.Unit)</label><input id="info-minstock-@cat.Id" name="InfoMinStock" type="number" step="0.01" min="0" class="input" value="@cat.MinStock.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"></div>
-              <div class="field"><label for="info-open-days-@cat.Id">Hạn sau khi mở (ngày)</label><input id="info-open-days-@cat.Id" name="InfoOpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@cat.OpenedShelfLifeDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" placeholder="VD: 7"></div>
-              <div class="field subunit-field ingredient-field-wide" hidden="@(isPackagingUnit ? null : "hidden")">
-                <label for="info-sub-unit-@cat.Id">Quy đổi đơn vị đóng gói <span class="unit-required">*</span></label>
-                <div class="subunit-row">
-                  <span>1 <strong data-subunit-from>@cat.Unit</strong> =</span>
-                  <input id="info-sub-factor-@cat.Id" name="InfoSubFactor" type="number" step="0.01" min="0.01" class="input" value="@((existingConv?.Factor ?? 1m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" disabled="@(isPackagingUnit ? null : "disabled")" required="@(isPackagingUnit ? "required" : null)" aria-label="Số lượng quy đổi">
-                  <select id="info-sub-unit-@cat.Id" name="InfoSubUnit" class="input" disabled="@(isPackagingUnit ? null : "disabled")" required="@(isPackagingUnit ? "required" : null)" aria-label="Đơn vị nhỏ hơn">
-                    <option value="">— Chọn đơn vị nhỏ hơn —</option>
-                    @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
-                    {
-                      <option value="@unit.Code" selected="@(string.Equals(existingConv?.ToUnit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
-                    }
-                  </select>
-                </div>
-                <p class="hint">Đơn vị đóng gói bắt buộc quy đổi sang đơn vị nhỏ hơn (VD: gói → g/kg, thùng → chai/lon).</p>
-              </div>
-              @{
-                var extraConvs = cat.Conversions.Where(c => !isPackagingUnit || existingConv is null || c.Id != existingConv.Id).ToList();
-              }
-              <div class="field field-wide ingredient-field-wide">
-                <label>Quy đổi đơn vị khác</label>
-                <input type="hidden" name="InfoConversionsEdited" value="true" />
-                <div class="unit-conv-list" data-conversion-rows>
-                  @for (var ci = 0; ci < extraConvs.Count; ci++)
-                  {
-                    var conv = extraConvs[ci];
-                    <div class="unit-conv-row">
-                      <select name="InfoConversions[@ci].FromUnit" class="input" aria-label="Từ đơn vị">
-                        @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
-                        {
-                          <option value="@u.Code" selected="@(string.Equals(conv.FromUnit, u.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@u.Code</option>
-                        }
-                      </select>
-                      <span>=</span>
-                      <input name="InfoConversions[@ci].Factor" type="number" step="0.01" min="0.01" class="input" value="@conv.Factor.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)" aria-label="Hệ số quy đổi">
-                      <select name="InfoConversions[@ci].ToUnit" class="input" aria-label="Sang đơn vị">
-                        @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
-                        {
-                          <option value="@u.Code" selected="@(string.Equals(conv.ToUnit, u.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@u.Code</option>
-                        }
-                      </select>
-                      <button type="button" class="icon-btn" data-action="remove-conversion" aria-label="Xoá quy đổi">
-                        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
-                      </button>
-                    </div>
-                  }
-                </div>
-                <button type="button" class="btn btn-secondary btn-sm" data-action="add-conversion" data-template="unit-conv-template-@cat.Id">
-                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm quy đổi
-                </button>
-                <p class="hint">Quy đổi thêm ngoài đơn vị đóng gói, ví dụ 1 kg = 400 ml hoặc 1 kg = 15 quả.</p>
-                <template id="unit-conv-template-@cat.Id">
-                  <div class="unit-conv-row">
-                    <select name="InfoConversions[__index__].FromUnit" class="input" aria-label="Từ đơn vị">
-                      @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
-                      {
-                        <option value="@u.Code">@u.Code</option>
-                      }
-                    </select>
-                    <span>=</span>
-                    <input name="InfoConversions[__index__].Factor" type="number" step="0.01" min="0.01" class="input" value="1" aria-label="Hệ số quy đổi">
-                    <select name="InfoConversions[__index__].ToUnit" class="input" aria-label="Sang đơn vị">
-                      @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
-                      {
-                        <option value="@u.Code">@u.Code</option>
-                      }
-                    </select>
-                    <button type="button" class="icon-btn" data-action="remove-conversion" aria-label="Xoá quy đổi">
-                      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
-                    </button>
-                  </div>
-                </template>
-              </div>
-              <div class="field"><label for="info-storage-@cat.Id">Nơi bảo quản</label><input id="info-storage-@cat.Id" name="InfoStorage" class="input" value="@cat.Storage" list="storage-options" placeholder="Kho khô, Ngăn mát, Ngăn đông" maxlength="60"></div>
-              <div class="field ingredient-field-wide"><label for="info-note-@cat.Id">Ghi chú</label><textarea id="info-note-@cat.Id" name="InfoNote" class="input" rows="2" maxlength="300" placeholder="Thông tin thêm về nguyên liệu...">@cat.Note</textarea></div>
-            </div>
-            <div class="modal-actions">
-              <button type="button" class="btn btn-ghost" data-action="close-modal">Huỷ</button>
-              <button type="submit" class="btn btn-primary">Lưu thông tin</button>
-            </div>
-          </form>
-        </div>
+        <partial name="_IngredientInfoModal" model="cat" />
       }
             <p class="hint kanban-empty" data-kanban-empty hidden="@(colItems.Count > 0 ? null : "hidden")">Không có nguyên liệu.</p>
           </div>
@@ -355,175 +246,103 @@
     }
     else
     {
-      <div id="ingredients-list" class="ingredient-cards">
-        @foreach (var item in Model.View.Ingredients)
+        var catalogNames = Model.View.Catalog.ToDictionary(c => c.Id, c => c.Name);
+        string MasterName(POS.Core.Models.IngredientEntry i) =>
+          i.IngredientId.HasValue && catalogNames.TryGetValue(i.IngredientId.Value, out var masterName)
+            ? masterName
+            : string.IsNullOrWhiteSpace(i.ItemName) ? "Khác" : i.ItemName.Trim();
+        var groups = Model.View.Ingredients
+          .GroupBy(MasterName, StringComparer.OrdinalIgnoreCase)
+          .Select(g => new
+          {
+            Name = g.Key,
+            Unit = g.First().Unit,
+            Items = g.OrderByDescending(x => x.PurchaseDate, StringComparer.Ordinal).ThenByDescending(x => x.Id).ToList()
+          })
+          .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+          .ToList();
+      <div id="ingredients-list" class="ingredient-groups">
+        @foreach (var group in groups)
         {
-          var status = ExpiryState(item.ExpiryDate, item.FinishedDate);
-          var searchText = $"{item.ItemName} {item.Unit} {item.Supplier} {item.Note} {item.UseReason}";
-          <article class="ingredient-row" data-search="@searchText">
-            <div class="ingredient-main">
-              <div class="ingredient-title">
-                <strong>@item.ItemName</strong>
-                <span class="badge @status.Cls">@status.Label</span>
-                @if (!string.IsNullOrWhiteSpace(item.OpenedDate)) { <span class="badge badge-info">Đã mở</span> }
-                @{ var itemCountdown = ExpiryCountdown(item.ExpiryDate, item.FinishedDate); }
-                @if (itemCountdown is not null) { <span class="badge @itemCountdown.Value.Cls">@itemCountdown.Value.Label</span> }
+          var totalRemaining = group.Items.Sum(i => i.RemainingQty ?? i.Quantity);
+          var openedCount = group.Items.Count(i => !string.IsNullOrWhiteSpace(i.OpenedDate) && string.IsNullOrWhiteSpace(i.FinishedDate));
+          var groupCountdowns = group.Items.Select(i => ExpiryCountdown(i.ExpiryDate, i.FinishedDate)).Where(c => c is not null).Select(c => c!.Value).ToList();
+          var nearest = groupCountdowns.OrderBy(c => c.Cls == "badge-error" ? 0 : c.Cls == "badge-warning" ? 1 : 2).FirstOrDefault();
+          <section class="ingredient-group" data-ingredient-group>
+            <header class="ingredient-group-head">
+              <div class="ingredient-group-title">
+                <h3>@group.Name</h3>
+                <span class="ingredient-group-meta">@totalRemaining.ToString("0.##") @group.Unit còn lại • @group.Items.Count lô</span>
+                @if (openedCount > 0) { <span class="badge badge-info">Đã mở @openedCount</span> }
+                @if (nearest.Label is not null) { <span class="badge @nearest.Cls">@nearest.Label</span> }
               </div>
-              <div class="ingredient-facts">
-                <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
-                <div class="ingredient-fact"><span>Số lượng</span><strong>@item.Quantity.ToString("0.##") @item.Unit</strong></div>
-                <div class="ingredient-fact"><span>Còn lại</span><strong>@((item.RemainingQty ?? item.Quantity).ToString("0.##")) @item.Unit</strong></div>
-                <div class="ingredient-fact"><span>Đơn giá</span><strong>@String.Format("{0:N0} ₫", item.UnitPrice)</strong></div>
-                <div class="ingredient-fact ingredient-fact-total"><span>Thành tiền</span><strong>@String.Format("{0:N0} ₫", item.TotalPrice)</strong></div>
-                @if (!string.IsNullOrWhiteSpace(item.Supplier))
-                {
-                  <div class="ingredient-fact ingredient-fact-wide"><span>Nhà cung cấp</span><strong>@item.Supplier</strong></div>
-                }
-              </div>
-              <div class="ingredient-facts ingredient-facts-dates">
-                <div class="ingredient-fact"><span>Hạn sử dụng</span><strong>@(item.ExpiryDate ?? "—")</strong></div>
-                <div class="ingredient-fact"><span>Ngày sản xuất</span><strong>@(item.ProductionDate ?? "—")</strong></div>
-                <div class="ingredient-fact"><span>Mở bao bì</span><strong>@(item.OpenedDate ?? "—")</strong></div>
-                <div class="ingredient-fact"><span>Ngày dùng</span><strong>@(item.UsedDate ?? "—")</strong></div>
-                <div class="ingredient-fact"><span>Dùng hết</span><strong>@(item.FinishedDate ?? "—")</strong></div>
-                <div class="ingredient-fact"><span>Hạn sau mở</span><strong>@(item.OpenedShelfLifeDays > 0 ? $"{item.OpenedShelfLifeDays:0.##} ngày" : "—")</strong></div>
-                @{ var remainingLabel = ExpiryCountdown(item.ExpiryDate, item.FinishedDate)?.Label; }
-                @if (!string.IsNullOrWhiteSpace(remainingLabel))
-                {
-                  <div class="ingredient-fact"><span>Còn lại</span><strong>@remainingLabel</strong></div>
-                }
-                @if (!string.IsNullOrWhiteSpace(item.UseReason))
-                {
-                  <div class="ingredient-fact"><span>Lý do dùng</span><strong>@item.UseReason</strong></div>
-                }
-              </div>
-              @if (!string.IsNullOrWhiteSpace(item.Note) && !string.Equals(item.Note, status.Label, StringComparison.OrdinalIgnoreCase))
+              <span class="kanban-count" data-batch-count>@group.Items.Count lô</span>
+            </header>
+            <div class="ingredient-batch-grid">
+              @foreach (var item in group.Items)
               {
-                <div class="ingredient-note">@item.Note</div>
+                var status = ExpiryState(item.ExpiryDate, item.FinishedDate);
+                var searchText = $"{group.Name} {item.ItemName} {item.Unit} {item.Supplier} {item.Note} {item.UseReason} {item.PurchaseDate} {item.ExpiryDate} {item.OpenedDate}";
+                <article class="ingredient-row ingredient-batch-card" data-search="@searchText">
+                  <div class="ingredient-main">
+                    <div class="ingredient-title">
+                      <strong>@((item.RemainingQty ?? item.Quantity).ToString("0.##")) @item.Unit còn lại</strong>
+                      @if (!string.Equals(item.ItemName, group.Name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(item.ItemName))
+                      {
+                        <span class="ingredient-group-meta">@item.ItemName</span>
+                      }
+                      <span class="badge @status.Cls">@status.Label</span>
+                      @if (!string.IsNullOrWhiteSpace(item.OpenedDate)) { <span class="badge badge-info">Đã mở</span> }
+                      @{ var itemCountdown = ExpiryCountdown(item.ExpiryDate, item.FinishedDate); }
+                      @if (itemCountdown is not null) { <span class="badge @itemCountdown.Value.Cls">@itemCountdown.Value.Label</span> }
+                    </div>
+                    <div class="ingredient-facts">
+                      <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
+                      <div class="ingredient-fact"><span>Số lượng</span><strong>@item.Quantity.ToString("0.##") @item.Unit</strong></div>
+                      <div class="ingredient-fact"><span>Đơn giá</span><strong>@String.Format("{0:N0} ₫", item.UnitPrice)</strong></div>
+                      <div class="ingredient-fact"><span>Thành tiền</span><strong>@String.Format("{0:N0} ₫", item.TotalPrice)</strong></div>
+                      <div class="ingredient-fact"><span>Hạn sử dụng</span><strong>@(item.ExpiryDate ?? "—")</strong></div>
+                      <div class="ingredient-fact"><span>Mở bao bì</span><strong>@(item.OpenedDate ?? "—")</strong></div>
+                      @if (item.OpenedShelfLifeDays > 0)
+                      {
+                        <div class="ingredient-fact"><span>Hạn sau mở</span><strong>@item.OpenedShelfLifeDays.ToString("0.##") ngày</strong></div>
+                      }
+                      @if (!string.IsNullOrWhiteSpace(item.Supplier))
+                      {
+                        <div class="ingredient-fact"><span>Nhà cung cấp</span><strong>@item.Supplier</strong></div>
+                      }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(item.Note) && !string.Equals(item.Note, status.Label, StringComparison.OrdinalIgnoreCase))
+                    {
+                      <div class="ingredient-note">@item.Note</div>
+                    }
+                  </div>
+                  <div class="row-actions">
+                    @if (string.IsNullOrWhiteSpace(item.OpenedDate) && (item.RemainingQty ?? item.Quantity) > 0m)
+                    {
+                      var catalogItem = item.IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == item.IngredientId.Value) : null;
+                      var defaultDays = item.OpenedShelfLifeDays > 0m ? item.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
+                      var available = item.RemainingQty ?? item.Quantity;
+                      <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
+                    }
+                    <a class="btn btn-secondary btn-sm" href="/inventory?tab=imports&editId=@item.Id">Sửa</a>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id">
+                      <button type="submit" class="icon-btn ingredient-delete" aria-label="Xoá lần nhập">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+                      </button>
+                    </form>
+                  </div>
+                </article>
               }
             </div>
-            <div class="row-actions">
-              @if (string.IsNullOrWhiteSpace(item.OpenedDate) && (item.RemainingQty ?? item.Quantity) > 0m)
-              {
-                var catalogItem = item.IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == item.IngredientId.Value) : null;
-                var defaultDays = item.OpenedShelfLifeDays > 0m ? item.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
-                var available = item.RemainingQty ?? item.Quantity;
-                <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
-              }
-              <a class="btn btn-secondary btn-sm" href="/inventory?tab=imports&editId=@item.Id">Sửa</a>
-              <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id">
-                <button type="submit" class="icon-btn ingredient-delete" aria-label="Xoá lần nhập">
-                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>
-                </button>
-              </form>
-            </div>
-          </article>
+          </section>
         }
       </div>
     }
   </section>
 </section>
-<div id="open-batch-modal" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="open-batch-title">
-  <div class="backdrop" data-action="close-modal"></div>
-  <form class="modal-card" method="post" asp-page-handler="Open">
-    <input type="hidden" name="id" id="open-batch-id" />
-    <div class="modal-head">
-      <div>
-        <h2 id="open-batch-title">Mở bao bì</h2>
-        <p id="open-batch-desc" class="hint">Tách phần đã mở thành thẻ riêng; phần còn lại giữ nguyên là bao bì mới.</p>
-      </div>
-      <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
-      </button>
-    </div>
-    <div class="form-grid">
-      <div class="field"><label for="open-qty">Số lượng mở (<span id="open-unit-label">—</span>)</label><input id="open-qty" name="openQty" type="number" step="0.01" min="0.01" class="input" value="1" required></div>
-      <div class="field"><label for="open-shelf-days">Hạn sau khi mở (ngày)</label><input id="open-shelf-days" name="openedShelfLifeDays" type="number" step="1" min="0" class="input" value="0"></div>
-      <div class="field"><label for="open-date">Ngày mở</label><input id="open-date" name="openedDate" type="date" class="input" value="@Model.Today" required></div>
-      <div class="field"><label>Hạn sử dụng sau khi mở</label><div class="input open-batch-preview" id="open-expiry-preview">—</div></div>
-    </div>
-    <p class="hint">Nhập số ngày hạn sau khi mở để tự tính hạn sử dụng từ ngày mở. Mỗi thẻ (đã mở / chưa mở) được sửa hoặc xoá riêng.</p>
-    <div class="modal-actions">
-      <button type="button" class="btn btn-ghost" data-action="close-modal">Huỷ</button>
-      <button type="submit" class="btn btn-primary">Mở bao bì</button>
-    </div>
-  </form>
-</div>
-<section class="page-panel" hidden="@(Model.ActiveTab == "bulk" ? null : "hidden")">
-  <div class="module-head card">
-    <div><div class="music-kicker">Kho</div><h2>Nhập hàng loạt</h2><p class="hint">Thêm nhiều nguyên liệu trong một lần nhập. Mỗi dòng được lưu thành một thẻ riêng, sửa / mở bao bì / xoá độc lập.</p></div>
-    <a class="btn btn-secondary" href="/inventory?tab=imports">Lịch sử nhập</a>
-  </div>
-  <section class="card">
-    <form method="post" asp-page-handler="BulkImport">
-      <div class="form-grid">
-        <div class="field"><label for="bulk-date">Ngày nhập</label><input id="bulk-date" name="BulkPurchaseDate" type="date" class="input" value="@(Model.BulkPurchaseDate ?? Model.Today)"></div>
-        <div class="field"><label for="bulk-supplier">Nhà cung cấp</label><input id="bulk-supplier" name="BulkSupplier" class="input" value="@Model.BulkSupplier" placeholder="Dùng chung cho các dòng"></div>
-      </div>
-      <datalist id="bulk-ingredient-list">
-        @foreach (var c in Model.View.Catalog)
-        {
-          <option value="@c.Name" data-unit="@c.Unit">@c.Unit</option>
-        }
-      </datalist>
-      <div class="bulk-import-head" aria-hidden="true">
-        <span>Nguyên liệu</span><span>ĐVT</span><span>SL</span><span>Đơn giá</span><span>Thành tiền</span><span>Hạn sử dụng</span><span>Ghi chú</span><span></span>
-      </div>
-      <div id="bulk-import-rows" class="bulk-import-rows">
-        @for (var i = 0; i < Model.BulkRows.Count; i++)
-        {
-          var row = Model.BulkRows[i];
-          <div class="bulk-import-row">
-            <input name="BulkRows[@i].ItemName" class="input" list="bulk-ingredient-list" value="@row.ItemName" placeholder="Tên nguyên liệu" aria-label="Tên nguyên liệu" data-bulk-name>
-            <select name="BulkRows[@i].Unit" class="input" aria-label="Đơn vị" data-bulk-unit>
-              <option value="">— ĐVT —</option>
-              @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
-              {
-                <option value="@u.Code" selected="@(string.Equals(row.Unit, u.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@u.Code</option>
-              }
-            </select>
-            <input name="BulkRows[@i].Quantity" type="number" step="0.01" min="0" class="input" value="@(row.Quantity > 0 ? row.Quantity.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="SL" aria-label="Số lượng" data-bulk-qty>
-            <input name="BulkRows[@i].UnitPrice" type="number" step="1000" min="0" class="input" value="@(row.UnitPrice > 0 ? row.UnitPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="Giá" aria-label="Đơn giá" data-bulk-price>
-            <input name="BulkRows[@i].TotalPrice" type="number" step="1000" min="0" class="input" value="@(row.TotalPrice > 0 ? row.TotalPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="Tổng" aria-label="Thành tiền" data-bulk-total>
-            <input name="BulkRows[@i].ExpiryDate" type="date" class="input" value="@row.ExpiryDate" aria-label="Hạn sử dụng">
-            <input name="BulkRows[@i].Note" class="input" value="@row.Note" placeholder="Ghi chú" aria-label="Ghi chú">
-            <button type="button" class="icon-btn" data-action="remove-bulk-row" aria-label="Xoá dòng">
-              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
-            </button>
-          </div>
-        }
-      </div>
-      <button type="button" class="btn btn-secondary btn-sm" data-action="add-bulk-row" style="margin-top:8px">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm dòng
-      </button>
-      <p class="hint" style="margin-top:6px">Mỗi dòng tạo một thẻ nguyên liệu độc lập trong lịch sử nhập; đơn vị đóng gói tự lấy quy đổi đã cấu hình.</p>
-      <div class="modal-actions">
-        <a class="btn btn-secondary" href="/inventory?tab=imports">Huỷ</a>
-        <button type="submit" class="btn btn-primary">Nhập tất cả</button>
-      </div>
-    </form>
-  </section>
-  <template id="bulk-row-template">
-    <div class="bulk-import-row">
-      <input name="BulkRows[__index__].ItemName" class="input" list="bulk-ingredient-list" placeholder="Tên nguyên liệu" aria-label="Tên nguyên liệu" data-bulk-name>
-      <select name="BulkRows[__index__].Unit" class="input" aria-label="Đơn vị" data-bulk-unit>
-        <option value="">— ĐVT —</option>
-        @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
-        {
-          <option value="@u.Code">@u.Code</option>
-        }
-      </select>
-      <input name="BulkRows[__index__].Quantity" type="number" step="0.01" min="0" class="input" placeholder="SL" aria-label="Số lượng" data-bulk-qty>
-      <input name="BulkRows[__index__].UnitPrice" type="number" step="1000" min="0" class="input" placeholder="Giá" aria-label="Đơn giá" data-bulk-price>
-      <input name="BulkRows[__index__].TotalPrice" type="number" step="1000" min="0" class="input" placeholder="Tổng" aria-label="Thành tiền" data-bulk-total>
-      <input name="BulkRows[__index__].ExpiryDate" type="date" class="input" aria-label="Hạn sử dụng">
-      <input name="BulkRows[__index__].Note" class="input" placeholder="Ghi chú" aria-label="Ghi chú">
-      <button type="button" class="icon-btn" data-action="remove-bulk-row" aria-label="Xoá dòng">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
-      </button>
-    </div>
-  </template>
-</section>
+<partial name="_OpenBatchModal" model="Model" />
+<partial name="_BulkImport" model="Model" />
 @section Scripts {
   <script type="module" src="/js/pages/inventory/ingredient.js" asp-append-version="true"></script>
   <script type="module" src="/js/pages/inventory/bulk-import.js" asp-append-version="true"></script>
