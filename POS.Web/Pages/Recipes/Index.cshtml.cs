@@ -31,7 +31,7 @@ public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler s
             if (r is not null)
             {
                 EditId = r.Id; Title = r.Title; MenuItemId = r.MenuItemId; Steps = r.Steps; Note = r.Note;
-                Items = r.Items.Select(i => new RecipeItemInput { IngredientId = i.IngredientId, IngredientName = i.IngredientName, Quantity = i.Quantity, Unit = i.Unit, Note = i.Note }).ToList();
+                Items = r.Items.Select(i => new RecipeItemInput { IngredientId = i.IngredientId, IngredientName = i.IngredientName, Quantity = i.Quantity, Unit = i.Unit, AltQuantity = i.AltQuantity, AltUnit = i.AltUnit, Note = i.Note }).ToList();
             }
         }
         if (Items.Count == 0) Items.Add(new RecipeItemInput());

@@ -4,7 +4,6 @@
 @{
     ViewData["Title"] = "Công thức";
     var isList = Model.ActiveTab == "list";
-    string ConvData(POS.Core.Models.IngredientCatalogItem c) => string.Join(';', c.Conversions.Select(v => $"{v.FromUnit}>{v.ToUnit}:{v.Factor.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
@@ -49,7 +48,7 @@
           {
             var cat = recipeCategories.GetValueOrDefault(r.Id, (Id: 0, Name: "Chưa phân loại"));
             var linked = r.MenuItemId.HasValue ? Model.MenuItems.FirstOrDefault(m => m.Id == r.MenuItemId.Value) : null;
-            var searchText = $"{r.Title} {linked?.Name} {cat.Name} {string.Join(' ', r.Items.Select(i => $"{i.IngredientName} {i.Quantity:0.##}{i.Unit}"))} {r.Steps} {r.Note}";
+            var searchText = $"{r.Title} {linked?.Name} {cat.Name} {string.Join(' ', r.Items.Select(i => $"{i.IngredientName} {i.Quantity:0.##}{i.Unit} {(i.AltQuantity is > 0 ? $"hoặc {i.AltQuantity:0.##}{i.AltUnit}" : "")}"))} {r.Steps} {r.Note}";
             <button type="button" class="recipe-drink-tile @(r.Id == firstRecipeId ? "active" : "")" data-recipe-tile data-recipe-id="@r.Id" data-category="@cat.Id" data-category-name="@cat.Name" data-search="@searchText" aria-pressed="@(r.Id == firstRecipeId ? "true" : "false")">
               <strong>@r.Title</strong>
               <span>@cat.Name</span>
@@ -91,7 +90,7 @@
               <div class="recipe-ing-chips">
                 @foreach (var i in r.Items)
                 {
-                  <span class="recipe-ing-chip">@i.IngredientName <strong>@i.Quantity.ToString("0.##")@i.Unit</strong></span>
+                  <span class="recipe-ing-chip">@i.IngredientName <strong>@i.Quantity.ToString("0.##")@i.Unit</strong>@if (i.AltQuantity is > 0 && !string.IsNullOrWhiteSpace(i.AltUnit)) { <span class="recipe-alt-measure">hoặc @i.AltQuantity.Value.ToString("0.##")@i.AltUnit</span> }</span>
                 }
               </div>
             </div>
@@ -163,15 +162,24 @@
               <option value="">— Chọn nguyên liệu —</option>
               @foreach (var c in Model.View.Catalog)
               {
-                <option value="@c.Id" data-unit="@c.Unit" data-conversions="@ConvData(c)" selected="@(selectedIngredientId == c.Id ? "selected" : null)">@c.Name</option>
+                <option value="@c.Id" data-unit="@c.Unit" selected="@(selectedIngredientId == c.Id ? "selected" : null)">@c.Name</option>
               }
             </select>
             <input name="Items[@i].Quantity" type="number" step="0.01" min="0.01" class="input" value="@item.Quantity" placeholder="SL" aria-label="Số lượng">
             <select name="Items[@i].Unit" class="input" aria-label="Đơn vị">
-              <option value="">— Đơn vị —</option>
+              <option value="">Đơn vị</option>
               @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
               {
                 <option value="@unit.Code" selected="@(string.Equals(item.Unit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
+              }
+            </select>
+            <span class="recipe-or" aria-hidden="true">hoặc</span>
+            <input name="Items[@i].AltQuantity" type="number" step="0.01" min="0.01" class="input" value="@(item.AltQuantity is > 0 ? item.AltQuantity.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : null)" placeholder="SL phụ" aria-label="Số lượng phụ">
+            <select name="Items[@i].AltUnit" class="input" aria-label="Đơn vị phụ">
+              <option value="">Đơn vị phụ</option>
+              @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
+              {
+                <option value="@unit.Code" selected="@(string.Equals(item.AltUnit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
               }
             </select>
             <input name="Items[@i].Note" class="input" value="@item.Note" placeholder="Ghi chú" aria-label="Ghi chú">
@@ -184,12 +192,21 @@
             <option value="">— Chọn nguyên liệu —</option>
             @foreach (var c in Model.View.Catalog)
             {
-              <option value="@c.Id" data-unit="@c.Unit" data-conversions="@ConvData(c)">@c.Name</option>
+              <option value="@c.Id" data-unit="@c.Unit">@c.Name</option>
             }
           </select>
           <input name="Items[__index__].Quantity" type="number" step="0.01" min="0.01" class="input" value="1" placeholder="SL" aria-label="Số lượng">
           <select name="Items[__index__].Unit" class="input" aria-label="Đơn vị">
-            <option value="">— Đơn vị —</option>
+            <option value="">Đơn vị</option>
+            @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
+            {
+              <option value="@unit.Code">@unit.Code</option>
+            }
+          </select>
+          <span class="recipe-or" aria-hidden="true">hoặc</span>
+          <input name="Items[__index__].AltQuantity" type="number" step="0.01" min="0.01" class="input" placeholder="SL phụ" aria-label="Số lượng phụ">
+          <select name="Items[__index__].AltUnit" class="input" aria-label="Đơn vị phụ">
+            <option value="">Đơn vị phụ</option>
             @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
             {
               <option value="@unit.Code">@unit.Code</option>

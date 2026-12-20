@@ -74,6 +74,8 @@ public sealed class RecipeIngredient
     public string IngredientName { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
     public string Unit { get; set; } = string.Empty;
+    public decimal? AltQuantity { get; set; }
+    public string? AltUnit { get; set; }
     public string? Note { get; set; }
     public decimal? LineCost { get; set; }
     public string? CostReason { get; set; }
