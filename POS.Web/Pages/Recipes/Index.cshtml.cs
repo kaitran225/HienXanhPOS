@@ -11,6 +11,7 @@ public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler s
     public RecipeCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.NotebookRecipe>(), Array.Empty<POS.Core.Models.IngredientCatalogItem>());
     public string ActiveTab { get; private set; } = "list";
     public IReadOnlyList<MenuItem> MenuItems { get; private set; } = Array.Empty<MenuItem>();
+    public IReadOnlyList<Category> Categories { get; private set; } = Array.Empty<Category>();
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string Title { get; set; } = string.Empty;
     [BindProperty] public int? MenuItemId { get; set; }
@@ -57,6 +58,10 @@ public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler s
         var result = await getHandler.HandleAsync(ct);
         if (result.Value is not null) View = result.Value;
         var menu = await menuHandler.HandleAsync(ct);
-        if (menu.Value is not null) MenuItems = menu.Value.Products;
+        if (menu.Value is not null)
+        {
+            MenuItems = menu.Value.Products;
+            Categories = menu.Value.Categories;
+        }
     }
 }

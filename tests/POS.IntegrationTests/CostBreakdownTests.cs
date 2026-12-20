@@ -28,6 +28,9 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         Assert.DoesNotContain("Vật tư ", recipes);
         Assert.Contains("recipe-bento-card", recipes);
         Assert.Contains("recipe-step-card", recipes);
+        Assert.Contains("data-recipe-cat=", recipes);
+        Assert.Contains("id=\"recipe-search\"", recipes);
+        Assert.Contains("/js/pages/recipes/list.js", recipes);
         var finance = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance"));
         Assert.Contains("Giá vốn & chi phí mỗi ly", finance);
         Assert.Contains("Vật tư", finance);
