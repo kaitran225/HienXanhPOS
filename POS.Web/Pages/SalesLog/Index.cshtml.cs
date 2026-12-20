@@ -1,14 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Features.Menu;
 using POS.Application.Features.SalesLog;
 
 namespace POS.Web.Pages.SalesLog;
 
-public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandler saveHandler, DeleteSalesLogHandler deleteHandler) : PageModel
+public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandler saveHandler, DeleteSalesLogHandler deleteHandler, GetMenuCatalogHandler menuHandler) : PageModel
 {
     public SalesLogPageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.DailySaleEntry>(),
         new SalesLogSummary(0m, 0m, 0, 0, 0, 0, 0, 0));
     public string ActiveTab { get; private set; } = "list";
+    public IReadOnlyList<POS.Core.Models.MenuItem> MenuItems { get; private set; } = Array.Empty<POS.Core.Models.MenuItem>();
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string? SaleDate { get; set; }
     [BindProperty] public string? ItemName { get; set; }
@@ -63,5 +65,7 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
     {
         var result = await getHandler.HandleAsync(null, null, ct);
         if (result.Value is not null) View = result.Value;
+        var menu = await menuHandler.HandleAsync(ct);
+        if (menu.Value is not null) MenuItems = menu.Value.Products;
     }
 }
