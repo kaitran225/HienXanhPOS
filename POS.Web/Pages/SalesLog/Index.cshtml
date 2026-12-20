@@ -52,6 +52,7 @@
     <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa số liệu" : "Thêm số liệu bán")</h2></div>
     <p class="hint">Số liệu nhập tay được tính vào báo cáo doanh thu; chỉ chọn Không tính cho từng dòng khi muốn loại trừ.</p>
     <form method="post" asp-page-handler="Save">
+      <input type="hidden" name="EditId" value="@Model.EditId" />
       <div class="form-grid">
         <div class="field"><label for="s-date">Ngày bán</label><input id="s-date" name="SaleDate" type="date" class="input" value="@Model.SaleDate"></div>
         <div class="field"><label for="s-item">Tên món</label>

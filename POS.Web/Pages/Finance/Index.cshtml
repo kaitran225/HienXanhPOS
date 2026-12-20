@@ -113,6 +113,7 @@
   <section class="card">
     <div class="section-title"><h2>@(Model.EditId.HasValue ? (isExpense ? "Sửa khoản chi" : "Sửa khoản thu") : (isExpense ? "Thêm khoản chi" : "Thêm khoản thu"))</h2></div>
     <form method="post" asp-page-handler="Save">
+      <input type="hidden" name="EditId" value="@Model.EditId" />
       <input type="hidden" name="EntryType" value="@(isExpense ? "expense" : "income")" />
       <div class="form-grid">
         <div class="field"><label for="f-date">Ngày</label><input id="f-date" name="EntryDate" type="date" class="input" value="@Model.EntryDate"></div>

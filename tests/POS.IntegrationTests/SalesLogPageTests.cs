@@ -21,6 +21,8 @@ public sealed class SalesLogPageTests : IClassFixture<TestWebAppFactory>
     {
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/saleslog")).StatusCode);
+        var entryPage = await client.GetStringAsync("/saleslog?tab=entry");
+        Assert.Contains("name=\"EditId\"", entryPage);
 
         var clock = _factory.Services.GetRequiredService<IBusinessClock>();
         var today = clock.BusinessToday();
