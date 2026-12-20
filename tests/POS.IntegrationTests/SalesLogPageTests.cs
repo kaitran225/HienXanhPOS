@@ -43,15 +43,16 @@ public sealed class SalesLogPageTests : IClassFixture<TestWebAppFactory>
         var reportService = _factory.Services.GetRequiredService<ISalesReportService>();
         var day = today.ToDateTime(TimeOnly.MinValue);
         var autoReport = await reportService.GetReportAsync(day, day);
-        Assert.Equal(0m, autoReport.Summary.SalesLogRevenue);
-        Assert.Equal(1, autoReport.Summary.SalesLogExcludedCount);
+        Assert.Equal(20000m, autoReport.Summary.SalesLogRevenue);
+        Assert.Equal(1, autoReport.Summary.SalesLogCount);
+        Assert.Equal(0, autoReport.Summary.SalesLogExcludedCount);
 
         var update = await _factory.Services.GetRequiredService<SaveSalesLogHandler>().HandleAsync(
-            new SaveSalesLogRequest(save.Value, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Cà phê đen", 1, 20000m, null, "include"));
+            new SaveSalesLogRequest(save.Value, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Cà phê đen", 1, 20000m, null, "exclude"));
         Assert.True(update.IsSuccess);
-        var incReport = await reportService.GetReportAsync(day, day);
-        Assert.Equal(20000m, incReport.Summary.SalesLogRevenue);
-        Assert.Equal(1, incReport.Summary.SalesLogCount);
+        var excludedReport = await reportService.GetReportAsync(day, day);
+        Assert.Equal(0m, excludedReport.Summary.SalesLogRevenue);
+        Assert.Equal(1, excludedReport.Summary.SalesLogExcludedCount);
 
         var handler = _factory.Services.GetRequiredService<SaveSalesLogHandler>();
         var invalid = await handler.HandleAsync(new SaveSalesLogRequest(null, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "X", 1, 1000m, null, "bogus"));

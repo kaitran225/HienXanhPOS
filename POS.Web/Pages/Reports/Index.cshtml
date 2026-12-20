@@ -10,6 +10,12 @@
     var maxHour = Math.Max(1, r.Hourly.DefaultIfEmpty(0).Max());
     var top = r.TopSelling;
     var maxTop = Math.Max(1, top.DefaultIfEmpty(new POS.Core.Models.SalesReportTopItem()).Max(t => t.Revenue));
+    var maxDaily = Math.Max(1m, r.Daily.DefaultIfEmpty(new POS.Core.Models.SalesDailyRevenue()).Max(d => d.TotalRevenue));
+    var dailyLabelStep = Math.Max(1, (int)Math.Ceiling(r.Daily.Count / 10.0));
+    var maxPayment = Math.Max(1m, r.PaymentMethods.DefaultIfEmpty(new POS.Core.Models.SalesReportBreakdown()).Max(x => x.Revenue));
+    var maxService = Math.Max(1m, r.ServiceTypes.DefaultIfEmpty(new POS.Core.Models.SalesReportBreakdown()).Max(x => x.Revenue));
+    var maxCategory = Math.Max(1m, r.Categories.DefaultIfEmpty(new POS.Core.Models.SalesReportCategory()).Max(x => x.Revenue));
+    string Vnd(decimal value) => String.Format(vn, "{0:N0} ₫", value);
 }
 <div class="toolbar-row reports-toolbar">
   <div class="segmented reports-range">
@@ -33,8 +39,80 @@
 </div>
 @if (s.SalesLogExcludedCount > 0)
 {
-  <p class="hint">Sổ bán hàng thủ công: bỏ qua @s.SalesLogExcludedCount dòng không tính vào báo cáo@(s.SalesLogAutoExcludedCount > 0 ? $" ({s.SalesLogAutoExcludedCount} dòng tự động bỏ qua do ngày đã có đơn POS)" : "").</p>
+  @if (s.SalesLogExcludedCount > 0)
+  {
+    <p class="hint">Sổ bán hàng thủ công: bỏ qua @s.SalesLogExcludedCount dòng được đánh dấu không tính vào báo cáo.</p>
+  }
 }
+<section class="card">
+  <div class="section-title"><h2>Hiệu quả kinh doanh</h2></div>
+  <div class="kpi-grid report-kpi-grid">
+    <div class="kpi"><div class="kpi-label">Tổng ly đã bán</div><div class="kpi-value">@s.TotalQuantity</div><div class="kpi-sub">POS @s.PosQuantity ly • Sổ tay @s.SalesLogQuantity ly</div></div>
+    <div class="kpi"><div class="kpi-label">Giá vốn ước tính</div><div class="kpi-value">@Vnd(Model.View.EstimatedCost)</div><div class="kpi-sub">Nguyên liệu + vật tư + vận hành + nhân công</div></div>
+    <div class="kpi"><div class="kpi-label">Lợi nhuận ước tính</div><div class="kpi-value" style="color:var(--accent)">@Vnd(Model.View.EstimatedProfit)</div><div class="kpi-sub">@(Model.View.ProfitMarginPercent.HasValue ? $"Biên lợi nhuận {Model.View.ProfitMarginPercent.Value:0.0}%" : "Chưa có doanh thu")</div></div>
+    <div class="kpi"><div class="kpi-label">Tỷ lệ giá vốn</div><div class="kpi-value">@(Model.View.CostRatioPercent.HasValue ? $"{Model.View.CostRatioPercent.Value:0.0}%" : "—")</div><div class="kpi-sub">@(Model.View.MissingCostItems > 0 ? $"{Model.View.MissingCostItems} món chưa đủ giá vốn" : "Đã tính đủ giá vốn")</div></div>
+  </div>
+  <p class="hint">Giá vốn ước tính theo cấu hình chi phí hiện tại (trang Cấu hình chi phí) nhân với số lượng từng món đã bán.</p>
+</section>
+<section class="card">
+  <div class="section-title"><h2>Doanh thu theo ngày</h2></div>
+  <p class="hint">POS và sổ bán hàng thủ công cộng lại theo từng ngày.</p>
+  <div class="chart-bars report-daily" role="img" aria-label="Doanh thu theo ngày">
+    @for (var i = 0; i < r.Daily.Count; i++)
+    {
+      var d = r.Daily[i];
+      var height = Math.Max(2, (int)Math.Round(d.TotalRevenue / maxDaily * 100m));
+      <div class="chart-bar-wrap" title="@VnDate(d.Date): @Vnd(d.TotalRevenue) (POS @Vnd(d.PosRevenue) • sổ tay @Vnd(d.SalesLogRevenue))">
+        <div class="chart-bar" style="height:@(height)%"></div>
+        <span class="chart-label">@((i % dailyLabelStep == 0 || i == r.Daily.Count - 1) ? VnDate(d.Date)[..5] : "")</span>
+      </div>
+    }
+  </div>
+</section>
+<div class="report-split">
+  <section class="card">
+    <div class="section-title"><h2>Phương thức thanh toán</h2></div>
+    @if (r.PaymentMethods.Count == 0) { <p class="hint">Chưa có dữ liệu thanh toán.</p> }
+    else
+    {
+      @foreach (var p in r.PaymentMethods)
+      {
+        <div class="top-item">
+          <div class="top-item-head"><strong>@p.Name <span class="muted">(@p.Count đơn)</span></strong><span>@Vnd(p.Revenue)</span></div>
+          <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(p.Revenue / maxPayment * 100)))%"></div></div>
+        </div>
+      }
+    }
+  </section>
+  <section class="card">
+    <div class="section-title"><h2>Hình thức phục vụ</h2></div>
+    @if (r.ServiceTypes.Count == 0) { <p class="hint">Chưa có dữ liệu phục vụ.</p> }
+    else
+    {
+      @foreach (var st in r.ServiceTypes)
+      {
+        <div class="top-item">
+          <div class="top-item-head"><strong>@st.Name <span class="muted">(@st.Count đơn)</span></strong><span>@Vnd(st.Revenue)</span></div>
+          <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(st.Revenue / maxService * 100)))%"></div></div>
+        </div>
+      }
+    }
+  </section>
+</div>
+<section class="card">
+  <div class="section-title"><h2>Doanh thu theo nhóm món</h2></div>
+  @if (r.Categories.Count == 0) { <p class="hint">Chưa có dữ liệu bán hàng.</p> }
+  else
+  {
+    @foreach (var c in r.Categories)
+    {
+      <div class="top-item">
+        <div class="top-item-head"><strong>@c.Name <span class="muted">(@c.Quantity.ToString("0.##") ly)</span></strong><span>@Vnd(c.Revenue)</span></div>
+        <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(c.Revenue / maxCategory * 100)))%"></div></div>
+      </div>
+    }
+  }
+</section>
 <section class="card">
   <div class="section-title"><h2>Doanh thu theo giờ (@VnDate(Model.View.From) → @VnDate(Model.View.To))</h2></div>
   <p class="hint">Từ đơn POS, theo múi giờ kinh doanh.</p>
@@ -57,7 +135,7 @@
     @foreach (var t in top)
     {
       <div class="top-item">
-        <div class="top-item-head"><strong>@t.Name</strong><span>@String.Format(vn, "{0:N0} ₫", t.Revenue)</span></div>
+        <div class="top-item-head"><strong>@t.Name <span class="muted">(@t.Quantity ly)</span></strong><span>@String.Format(vn, "{0:N0} ₫", t.Revenue)</span></div>
         <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(t.Revenue / maxTop * 100)))%"></div></div>
       </div>
     }

@@ -18,13 +18,20 @@ public sealed class FinancePageTests : IClassFixture<TestWebAppFactory>
         var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
         var save = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/finance?handler=Save", new Dictionary<string, string>
         {
-            ["EntryDate"] = "2026-12-19", ["Description"] = "Test finance", ["Income"] = "30000", ["Expense"] = "5000",
+            ["EntryDate"] = "2026-12-19", ["Description"] = "Test finance", ["EntryType"] = "income", ["Amount"] = "30000",
             ["__RequestVerificationToken"] = token
         }));
         Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
 
         var after = await client.GetAsync("/finance");
-        Assert.Contains("Test finance", System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync()));
+        var afterHtml = System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync());
+        Assert.Contains("Test finance", afterHtml);
+        Assert.Contains("Khoản thu", afterHtml);
+        Assert.Contains("Khoản chi", afterHtml);
+        var incomePage = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance?tab=entry&type=income"));
+        Assert.Contains("Thêm khoản thu", incomePage);
+        var expensePage = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance?tab=entry&type=expense"));
+        Assert.Contains("Thêm khoản chi", expensePage);
 
         var handler = _factory.Services.GetRequiredService<SaveFinanceHandler>();
         var invalid = await handler.HandleAsync(new SaveFinanceRequest(null, "2026-12-19", "Zero", 0m, 0m, null));

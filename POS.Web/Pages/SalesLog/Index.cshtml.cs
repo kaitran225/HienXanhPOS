@@ -56,8 +56,7 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
     public string ModeBadge(POS.Core.Models.DailySaleEntry e)
     {
         if (e.ReportMode == "exclude") return "badge-muted|Không tính";
-        if (e.ReportMode == "include" && e.HasPosOrders) return "badge-warning|Tính (có POS)";
-        if (e.HasPosOrders) return "badge-warning|Bỏ qua (có POS)";
+        if (e.ReportMode == "include") return "badge-success|Luôn tính";
         return "badge-success|Tính vào BC";
     }
 

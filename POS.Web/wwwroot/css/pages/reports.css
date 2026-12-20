@@ -54,3 +54,17 @@
   .report-date-filter .input { flex: 1 1 120px; width: auto; min-width: 0; }
   .report-date-filter .btn { margin-left: auto; }
 }
+
+/* Advanced reports */
+.report-kpi-grid { margin-bottom: 8px; }
+.report-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin-bottom: 16px; }
+.report-split .card + .card { margin-top: 0; }
+.report-split .top-item + .top-item { margin-top: 8px; }
+.report-daily { overflow-x: auto; padding-bottom: 4px; }
+.report-daily .chart-bar-wrap { min-width: 26px; }
+.report-daily .chart-label { font-size: calc(10px * var(--type-scale)); }
+.top-item-head .muted { font-weight: 500; font-size: calc(12px * var(--type-scale)); }
+@media (max-width: 760px) {
+  .report-split { grid-template-columns: 1fr; }
+  .report-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

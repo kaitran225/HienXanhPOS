@@ -18,7 +18,6 @@ public static class SalesLogPolicy
     public static bool Counts(string reportMode, bool hasPosOrders) => NormalizeReportMode(reportMode) switch
     {
         "exclude" => false,
-        "include" => true,
-        _ => !hasPosOrders
+        _ => true
     };
 }
