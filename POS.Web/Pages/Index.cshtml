@@ -19,6 +19,7 @@
         (Href: "/shift", Title: "Ca làm việc", Icon: "shift", Tint: "tint-amber", Meta: "Mở/đóng ca"),
         (Href: "/music", Title: "Nhạc", Icon: "music", Tint: "tint-rose", Meta: "Trình phát"),
         (Href: "/admin", Title: "Admin", Icon: "admin", Tint: "tint-blue", Meta: "SQL & ERD"),
+        (Href: "/settings/costs", Title: "Cấu hình chi phí", Icon: "wallet", Tint: "tint-teal", Meta: $"Cộng thêm {String.Format(vn, "{0:N0} ₫", Model.CostExtraPerCup)}/ly"),
         (Href: "/settings", Title: "Cài đặt", Icon: "settings", Tint: "tint-green", Meta: "Cấu hình quán")
     };
 }
@@ -80,18 +81,6 @@
     }
   </section>
 
-  <a class="bento-tile bento-cost bento-span-2 tint-green" href="/settings/costs">
-    <div class="bento-tile-head">
-      <span class="bento-icon">@Html.Raw(Icon("wallet"))</span>
-      <h3>Cấu hình chi phí</h3>
-    </div>
-    <div class="bento-cost-values">
-      <span><small>Vật tư</small><strong>@String.Format(vn, "{0:N0} ₫", Model.CostSuppliesPerCup)</strong></span>
-      <span><small>Vận hành</small><strong>@String.Format(vn, "{0:N0} ₫", Model.CostOperatingPerCup)</strong></span>
-      <span><small>Nhân công</small><strong>@String.Format(vn, "{0:N0} ₫", Model.CostLaborPerCup)</strong></span>
-    </div>
-    <span class="bento-meta">Cộng thêm @String.Format(vn, "{0:N0} ₫", Model.CostExtraPerCup)/ly • Chạm để cấu hình vận hành & nhân công</span>
-  </a>
   @foreach (var item in modules)
   {
     <a class="bento-tile @item.Tint" href="@item.Href">

@@ -32,10 +32,6 @@
 .bento-pos h2 { font-size: calc(17px * var(--type-scale)); letter-spacing: -.02em; }
 .bento-tile-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bento-money { justify-content: center; gap: 2px; background: var(--surface); }
-.bento-cost-values { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.bento-cost-values span { display: grid; gap: 2px; min-width: 62px; }
-.bento-cost-values small { font-size: calc(11px * var(--type-scale)); color: var(--muted); }
-.bento-cost-values strong { font-family: var(--font-mono); font-size: calc(13px * var(--type-scale)); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .bento-big { font-size: calc(26px * var(--type-scale)); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .bento-money .bento-meta { margin-top: 2px; }
 .bento-tile.tint-green .bento-icon { background: var(--success-bg); color: var(--success); }

@@ -19,9 +19,9 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Tổng CP", menu);
         Assert.Contains("Tỷ lệ", menu);
         Assert.Contains("Vật tư", menu);
-        var dashboard = await client.GetStringAsync("/");
+        var dashboard = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/"));
         Assert.Contains("Cấu hình chi phí", dashboard);
-        var settings = await client.GetStringAsync("/settings");
+        var settings = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/settings"));
         Assert.DoesNotContain("Chi phí vận hành & nhân công", settings);
         var recipes = await client.GetAsync("/recipes");
         Assert.Equal(HttpStatusCode.OK, recipes.StatusCode);
@@ -37,7 +37,7 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
     public async Task Cost_config_page_saves_and_wires_to_breakdown()
     {
         using var client = AuthTestHelper.CreateNoRedirect(_factory);
-        var dashboard = await client.GetStringAsync("/");
+        var dashboard = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/"));
         Assert.Contains("/settings/costs", dashboard);
         Assert.Contains("Cấu hình chi phí", dashboard);
         Assert.DoesNotContain("/settings/costs", await client.GetStringAsync("/settings"));
