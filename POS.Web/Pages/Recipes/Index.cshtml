@@ -13,7 +13,7 @@
     <div>
       <div class="music-kicker">Công thức</div>
       <h2>Công thức pha chế (@Model.View.Recipes.Count)</h2>
-      <p class="hint">Giá vốn tính bởi máy chủ theo giá nhập gần nhất và quy đổi đơn vị. Vật tư @String.Format("{0:N0} ₫", Model.Costs.SuppliesPerCup)/ly • Vận hành @String.Format("{0:N0} ₫", Model.Costs.OperatingPerCup)/ly • Nhân công @String.Format("{0:N0} ₫", Model.Costs.LaborPerCup)/ly.</p>
+      <p class="hint">Định lượng nguyên liệu và cách pha chế. Giá vốn và chi phí xem ở trang Thu chi.</p>
     </div>
     <a class="btn btn-primary" href="/recipes?tab=entry">Thêm công thức</a>
   </div>
@@ -21,21 +21,13 @@
     <div class="data-list">
       @foreach (var r in Model.View.Recipes)
       {
-        var cost = Model.Costs.For(r.CostComplete ? r.TotalCost : null, null);
         <div class="data-row">
           <div>
             <strong>@r.Title</strong>
-            <span class="badge @(r.CostComplete ? "badge-success" : "badge-warning")">@(r.CostComplete ? String.Format("{0:N0} ₫", r.TotalCost ?? 0m) : $"thiếu {r.MissingCostCount} giá")</span>
             <div class="muted">@string.Join(" • ", r.Items.Select(i => $"{i.IngredientName} {i.Quantity:0.##}{i.Unit}"))</div>
-            @if (cost.TotalCost.HasValue)
+            @if (!string.IsNullOrWhiteSpace(r.Steps))
             {
-              <div class="cost-breakdown">
-                <span>NL @String.Format("{0:N0} ₫", r.TotalCost ?? 0m)</span>
-                <span>Vật tư @String.Format("{0:N0} ₫", cost.SuppliesPerCup)</span>
-                <span>Vận hành @String.Format("{0:N0} ₫", cost.OperatingPerCup)</span>
-                <span>Nhân công @String.Format("{0:N0} ₫", cost.LaborPerCup)</span>
-                <span>Tổng @String.Format("{0:N0} ₫", cost.TotalCost.Value)</span>
-              </div>
+              <div class="muted recipe-steps-preview">@r.Steps</div>
             }
           </div>
           <div class="row-actions">
