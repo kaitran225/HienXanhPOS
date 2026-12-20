@@ -59,5 +59,24 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         var afterExtra = (await _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IIngredientRepository>().GetIngredientCatalogAsync()).First(c => c.Id == created.Id);
         Assert.Contains(afterExtra.Conversions, c => c.FromUnit == "gói" && c.ToUnit == "g" && c.Factor == 500);
         Assert.Contains(afterExtra.Conversions, c => c.FromUnit == "kg" && c.ToUnit == "ml" && c.Factor == 400);
+        var repo = _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IIngredientRepository>();
+        var createdEntry = (await repo.GetIngredientsAsync(null, null)).First(e => e.ItemName == "Test Ingredient");
+        var editPage = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/inventory?tab=imports&editId={createdEntry.Id}"));
+        Assert.Contains("Cập nhật lần nhập", editPage);
+        Assert.Contains("name=\"RemainingQty\"", editPage);
+        var update = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Save", new Dictionary<string, string>
+        {
+            ["EditId"] = createdEntry.Id.ToString(), ["ItemName"] = "Test Ingredient", ["Unit"] = "g",
+            ["Quantity"] = "25", ["RemainingQty"] = "12.5", ["UnitPrice"] = "1500", ["TotalPrice"] = "37500",
+            ["PurchaseDate"] = "2026-12-20", ["ExpiryDate"] = "2027-01-01", ["Supplier"] = "New Supplier",
+            ["UseReason"] = "Pha chế", ["Note"] = "Updated note", ["__RequestVerificationToken"] = token
+        }));
+        Assert.True(update.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"update {(int)update.StatusCode}");
+        var updatedEntry = (await repo.GetIngredientsAsync(null, null)).First(e => e.Id == createdEntry.Id);
+        Assert.Equal(25m, updatedEntry.Quantity);
+        Assert.Equal(12.5m, updatedEntry.RemainingQty);
+        Assert.Equal("New Supplier", updatedEntry.Supplier);
+        Assert.Equal("Updated note", updatedEntry.Note);
+        Assert.Equal("2027-01-01", updatedEntry.ExpiryDate);
     }
 }
