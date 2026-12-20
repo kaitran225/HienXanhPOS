@@ -1,0 +1,76 @@
+@model POS.Web.Pages.Inventory.IndexModel
+<section class="page-panel" hidden="@(Model.ActiveTab == "bulk" ? null : "hidden")">
+  <div class="module-head card">
+    <div><div class="music-kicker">Kho</div><h2>Nhập hàng loạt</h2><p class="hint">Thêm nhiều nguyên liệu trong một lần nhập. Mỗi dòng được lưu thành một thẻ riêng, sửa / mở bao bì / xoá độc lập.</p></div>
+    <a class="btn btn-secondary" href="/inventory?tab=imports">Lịch sử nhập</a>
+  </div>
+  <section class="card">
+    <form method="post" asp-page-handler="BulkImport">
+      <div class="form-grid">
+        <div class="field"><label for="bulk-date">Ngày nhập</label><input id="bulk-date" name="BulkPurchaseDate" type="date" class="input" value="@(Model.BulkPurchaseDate ?? Model.Today)"></div>
+        <div class="field"><label for="bulk-supplier">Nhà cung cấp</label><input id="bulk-supplier" name="BulkSupplier" class="input" value="@Model.BulkSupplier" placeholder="Dùng chung cho các dòng"></div>
+      </div>
+      <datalist id="bulk-ingredient-list">
+        @foreach (var c in Model.View.Catalog)
+        {
+          <option value="@c.Name" data-unit="@c.Unit">@c.Unit</option>
+        }
+      </datalist>
+      <div class="bulk-import-head" aria-hidden="true">
+        <span>Nguyên liệu</span><span>ĐVT</span><span>SL</span><span>Đơn giá</span><span>Thành tiền</span><span>Hạn sử dụng</span><span>Ghi chú</span><span></span>
+      </div>
+      <div id="bulk-import-rows" class="bulk-import-rows">
+        @for (var i = 0; i < Model.BulkRows.Count; i++)
+        {
+          var row = Model.BulkRows[i];
+          <div class="bulk-import-row">
+            <input name="BulkRows[@i].ItemName" class="input" list="bulk-ingredient-list" value="@row.ItemName" placeholder="Tên nguyên liệu" aria-label="Tên nguyên liệu" data-bulk-name>
+            <select name="BulkRows[@i].Unit" class="input" aria-label="Đơn vị" data-bulk-unit>
+              <option value="">— ĐVT —</option>
+              @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
+              {
+                <option value="@u.Code" selected="@(string.Equals(row.Unit, u.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@u.Code</option>
+              }
+            </select>
+            <input name="BulkRows[@i].Quantity" type="number" step="0.01" min="0" class="input" value="@(row.Quantity > 0 ? row.Quantity.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="SL" aria-label="Số lượng" data-bulk-qty>
+            <input name="BulkRows[@i].UnitPrice" type="number" step="1000" min="0" class="input" value="@(row.UnitPrice > 0 ? row.UnitPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="Giá" aria-label="Đơn giá" data-bulk-price>
+            <input name="BulkRows[@i].TotalPrice" type="number" step="1000" min="0" class="input" value="@(row.TotalPrice > 0 ? row.TotalPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="Tổng" aria-label="Thành tiền" data-bulk-total>
+            <input name="BulkRows[@i].ExpiryDate" type="date" class="input" value="@row.ExpiryDate" aria-label="Hạn sử dụng">
+            <input name="BulkRows[@i].Note" class="input" value="@row.Note" placeholder="Ghi chú" aria-label="Ghi chú">
+            <button type="button" class="icon-btn" data-action="remove-bulk-row" aria-label="Xoá dòng">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+            </button>
+          </div>
+        }
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="add-bulk-row" style="margin-top:8px">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm dòng
+      </button>
+      <p class="hint" style="margin-top:6px">Mỗi dòng tạo một thẻ nguyên liệu độc lập trong lịch sử nhập; đơn vị đóng gói tự lấy quy đổi đã cấu hình.</p>
+      <div class="modal-actions">
+        <a class="btn btn-secondary" href="/inventory?tab=imports">Huỷ</a>
+        <button type="submit" class="btn btn-primary">Nhập tất cả</button>
+      </div>
+    </form>
+  </section>
+  <template id="bulk-row-template">
+    <div class="bulk-import-row">
+      <input name="BulkRows[__index__].ItemName" class="input" list="bulk-ingredient-list" placeholder="Tên nguyên liệu" aria-label="Tên nguyên liệu" data-bulk-name>
+      <select name="BulkRows[__index__].Unit" class="input" aria-label="Đơn vị" data-bulk-unit>
+        <option value="">— ĐVT —</option>
+        @foreach (var u in POS.Core.Services.StandardMeasurement.Catalog)
+        {
+          <option value="@u.Code">@u.Code</option>
+        }
+      </select>
+      <input name="BulkRows[__index__].Quantity" type="number" step="0.01" min="0" class="input" placeholder="SL" aria-label="Số lượng" data-bulk-qty>
+      <input name="BulkRows[__index__].UnitPrice" type="number" step="1000" min="0" class="input" placeholder="Giá" aria-label="Đơn giá" data-bulk-price>
+      <input name="BulkRows[__index__].TotalPrice" type="number" step="1000" min="0" class="input" placeholder="Tổng" aria-label="Thành tiền" data-bulk-total>
+      <input name="BulkRows[__index__].ExpiryDate" type="date" class="input" aria-label="Hạn sử dụng">
+      <input name="BulkRows[__index__].Note" class="input" placeholder="Ghi chú" aria-label="Ghi chú">
+      <button type="button" class="icon-btn" data-action="remove-bulk-row" aria-label="Xoá dòng">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  </template>
+</section>
