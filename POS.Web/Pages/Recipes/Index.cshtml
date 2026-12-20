@@ -4,6 +4,7 @@
 @{
     ViewData["Title"] = "Công thức";
     var isList = Model.ActiveTab == "list";
+    string ConvData(POS.Core.Models.IngredientCatalogItem c) => string.Join(';', c.Conversions.Select(v => $"{v.FromUnit}>{v.ToUnit}:{v.Factor.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
@@ -162,7 +163,7 @@
               <option value="">— Chọn nguyên liệu —</option>
               @foreach (var c in Model.View.Catalog)
               {
-                <option value="@c.Id" data-unit="@c.Unit" selected="@(selectedIngredientId == c.Id ? "selected" : null)">@c.Name</option>
+                <option value="@c.Id" data-unit="@c.Unit" data-conversions="@ConvData(c)" selected="@(selectedIngredientId == c.Id ? "selected" : null)">@c.Name</option>
               }
             </select>
             <input name="Items[@i].Quantity" type="number" step="0.01" min="0.01" class="input" value="@item.Quantity" placeholder="SL" aria-label="Số lượng">
@@ -183,7 +184,7 @@
             <option value="">— Chọn nguyên liệu —</option>
             @foreach (var c in Model.View.Catalog)
             {
-              <option value="@c.Id" data-unit="@c.Unit">@c.Name</option>
+              <option value="@c.Id" data-unit="@c.Unit" data-conversions="@ConvData(c)">@c.Name</option>
             }
           </select>
           <input name="Items[__index__].Quantity" type="number" step="0.01" min="0.01" class="input" value="1" placeholder="SL" aria-label="Số lượng">
