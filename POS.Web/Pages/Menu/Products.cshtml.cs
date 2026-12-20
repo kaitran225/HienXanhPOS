@@ -42,10 +42,10 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
     }
 
     public async Task<IActionResult> OnPostSaveAsync(int? Id, string? Name, decimal SellPrice, int CategoryId, decimal? CostOverride, string? ImagePath,
-        string? Description, string? EnglishName, string? Code, string? Barcode, bool IsFeatured, bool IsAvailable, CancellationToken ct)
+        string? Description, string? EnglishName, string? Code, string? Barcode, bool? IsFeatured, bool? IsAvailable, CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveProductRequest(Id, Name, SellPrice, CategoryId, CostOverride, ImagePath,
-            Description, EnglishName, Code, Barcode, IsFeatured, IsAvailable), ct);
+            Description, EnglishName, Code, Barcode, IsFeatured ?? false, IsAvailable ?? true), ct);
         if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = Id }); }
         Toast = "Đã lưu sản phẩm";
         return RedirectToPage(new { tab = "list" });
