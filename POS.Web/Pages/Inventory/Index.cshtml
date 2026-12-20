@@ -78,7 +78,7 @@
                 </button>
               </div>
             </div>
-            <div class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}")@(string.IsNullOrWhiteSpace(cat.Category) ? "" : $" • Nhóm: {cat.Category}")@(string.IsNullOrWhiteSpace(cat.Storage) ? "" : $" • Bảo quản: {cat.Storage}") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</div>
+            <div class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}")@(string.IsNullOrWhiteSpace(cat.Category) ? "" : $" • Nhóm: {cat.Category}")@(string.IsNullOrWhiteSpace(cat.Storage) ? "" : $" • Bảo quản: {cat.Storage}")@(cat.MinStock > 0 ? $" • Tối thiểu {cat.MinStock:0.##} {cat.Unit}" : "") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</div>
             @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) || !string.IsNullOrWhiteSpace(cat.ExpiryDate))
             {
               <div class="ingredient-dates">
@@ -129,6 +129,7 @@
                   }
                 </select>
               </div>
+              <div class="field"><label for="info-minstock-@cat.Id">Ngưỡng tồn tối thiểu (@cat.Unit)</label><input id="info-minstock-@cat.Id" name="InfoMinStock" type="number" step="0.01" min="0" class="input" value="@cat.MinStock.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"></div>
               <div class="field subunit-field ingredient-field-wide" hidden="@(isPackagingUnit ? null : "hidden")">
                 <label for="info-sub-unit-@cat.Id">Quy đổi đơn vị đóng gói <span class="unit-required">*</span></label>
                 <div class="subunit-row">
@@ -255,6 +256,7 @@
               <div class="ingredient-facts">
                 <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
                 <div class="ingredient-fact"><span>Số lượng</span><strong>@item.Quantity.ToString("0.##") @item.Unit</strong></div>
+                <div class="ingredient-fact"><span>Còn lại</span><strong>@((item.RemainingQty ?? item.Quantity).ToString("0.##")) @item.Unit</strong></div>
                 <div class="ingredient-fact"><span>Đơn giá</span><strong>@String.Format("{0:N0} ₫", item.UnitPrice)</strong></div>
                 <div class="ingredient-fact ingredient-fact-total"><span>Thành tiền</span><strong>@String.Format("{0:N0} ₫", item.TotalPrice)</strong></div>
                 @if (!string.IsNullOrWhiteSpace(item.Supplier))

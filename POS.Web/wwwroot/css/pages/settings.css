@@ -22,3 +22,7 @@ body.has-player main { padding-bottom: 104px; }
   .receipt-paper, .receipt-paper * { visibility: visible; }
   .receipt-paper { position: fixed; left: 0; top: 0; width: 100%; background: #fff; color: #000; }
 }
+
+.settings-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.settings-actions .btn { gap: 6px; }
+#backup-status { color: var(--success); font-weight: 600; }

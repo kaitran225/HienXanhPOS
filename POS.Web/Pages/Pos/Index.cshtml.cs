@@ -27,12 +27,21 @@ public sealed class IndexModel(
         var payload = new
         {
             businessName = receiptOptions.Value.BusinessName,
+            bankName = receiptOptions.Value.BankName,
+            bankAccountNo = receiptOptions.Value.BankAccountNo,
+            bankAccountName = receiptOptions.Value.BankAccountName,
             taxRate = taxOptions.Value.Rate,
             categories = allCategories.Select(c => new { c.Id, c.Name }),
             items = allItems.Select(i => new
             {
                 i.Id,
                 i.Name,
+                i.EnglishName,
+                i.Description,
+                i.Code,
+                i.Barcode,
+                i.IsFeatured,
+                i.IsAvailable,
                 SellPrice = i.SellPrice,
                 EstimatedStock = estimates.TryGetValue(i.Id, out var estimated) ? estimated : (int?)null,
                 i.CategoryId,

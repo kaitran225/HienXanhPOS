@@ -267,3 +267,5 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .skeleton-line.w-70 { width: 70%; }
 .skeleton-line.w-40 { width: 40%; height: 10px; }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .nav-progress { transition: none; } }
+
+[hidden] { display: none !important; }

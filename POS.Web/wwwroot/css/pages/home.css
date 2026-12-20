@@ -90,3 +90,8 @@
   .bento-order-row .badge { display: none; }
   .bento-spark { height: 26px; }
 }
+
+.bento-compare { font-size: calc(11.5px * var(--type-scale)); font-weight: 600; color: var(--success); }
+.bento-compare.down { color: var(--error); }
+.bento-money { min-height: 138px; }
+@media (max-width: 560px) { .bento-money { min-height: 112px; } .bento-compare { font-size: calc(10.5px * var(--type-scale)); } }

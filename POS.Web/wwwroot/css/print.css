@@ -15,4 +15,17 @@
   a { color: #000 !important; text-decoration: none !important; }
   .print-only { display: block !important; }
   .page-panel, .bento-hero, .bento-grid, .module-head, .modal-card { animation: none !important; }
+  .barista-kpis, .barista-all-clear { display: none !important; }
+}
+/* Print only the receipt when the receipt modal is open */
+@media print {
+  body:has(.receipt-modal) .app-bar,
+  body:has(.receipt-modal) .bottom-nav,
+  body:has(.receipt-modal) main > :not(#modal-root) { display: none !important; }
+  body:has(.receipt-modal) .modal-root.open { position: static; display: block; padding: 0; }
+  body:has(.receipt-modal) .modal-root.open .backdrop { display: none !important; }
+  body:has(.receipt-modal) .receipt-modal { width: 80mm; max-height: none; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  body:has(.receipt-modal) .receipt-modal .modal-head .icon-btn,
+  body:has(.receipt-modal) .receipt-modal .modal-actions { display: none !important; }
+  body:has(.receipt-modal) .receipt-paper { border: 0 !important; border-radius: 0 !important; padding: 0 !important; background: #fff !important; color: #000 !important; }
 }

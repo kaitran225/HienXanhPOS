@@ -29,7 +29,7 @@ public sealed record SaveIngredientRequest(
     string? SubUnit = null,
     decimal? SubFactor = null);
 
-public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null, string? SubUnit = null, decimal? SubFactor = null);
+public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null, string? SubUnit = null, decimal? SubFactor = null, decimal MinStock = 0);
 
 public sealed class GetInventoryHandler(IIngredientRepository repo)
 {
@@ -144,7 +144,7 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo, IRecip
         if (note is { Length: > 300 }) return Result.Failure(new Error("validation", "Ghi chú quá dài (tối đa 300 ký tự)."));
         try
         {
-            var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, category, storage, note, ct).ConfigureAwait(false);
+            var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, category, storage, note, request.MinStock, ct).ConfigureAwait(false);
             if (!ok) return Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
             if (subUnit is not null && subFactor is not null)
                 await repo.UpsertIngredientConversionAsync(request.Id, unit, subUnit, subFactor.Value, ct).ConfigureAwait(false);

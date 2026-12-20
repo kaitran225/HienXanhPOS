@@ -6,6 +6,9 @@ public sealed class ReceiptOptions
     public string Address { get; set; } = string.Empty;
     public string TaxId { get; set; } = string.Empty;
     public string ThankYou { get; set; } = "Cảm ơn quý khách!";
+    public string BankName { get; set; } = "";
+    public string BankAccountNo { get; set; } = "";
+    public string BankAccountName { get; set; } = "";
 }
 
 public sealed class TaxOptions

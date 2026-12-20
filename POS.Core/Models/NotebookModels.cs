@@ -19,6 +19,7 @@ public sealed class IngredientEntry
     public string ItemName { get; set; } = string.Empty;
     public string Unit { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
+    public decimal? RemainingQty { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal TotalPrice { get; set; }
     public string? ProductionDate { get; set; }
@@ -88,6 +89,7 @@ public sealed class IngredientCatalogItem
     public string? Category { get; set; }
     public string? Storage { get; set; }
     public string? Note { get; set; }
+    public decimal MinStock { get; set; }
     public List<string> RecipeTitles { get; set; } = new();
     public string? LastPurchaseDate { get; set; }
     public string? ExpiryDate { get; set; }

@@ -12,15 +12,19 @@ export function productCardsHtml(items) {
   }
   return items.map((i) => {
     const initial = esc((i.name || '?').trim().charAt(0));
+    const unavailable = i.isAvailable === false;
     const outOfStock = i.estimatedStock === 0;
-    const lowStock = !outOfStock && Number.isInteger(i.estimatedStock) && i.estimatedStock <= 10;
-    return `<button type="button" class="product-card ${outOfStock ? 'out-of-stock' : ''}" data-action="product-add" data-id="${i.id}" aria-label="${esc(i.name)} — ${money(i.sellPrice)}">
+    const lowStock = !outOfStock && !unavailable && Number.isInteger(i.estimatedStock) && i.estimatedStock <= 10;
+    const dimmed = unavailable || outOfStock;
+    const stockLabel = unavailable ? 'Ngừng bán' : outOfStock ? 'Hết hàng' : lowStock ? `Còn ~${i.estimatedStock}` : '';
+    return `<button type="button" class="product-card ${dimmed ? 'out-of-stock' : ''}" data-action="product-add" data-id="${i.id}" aria-label="${esc(i.name)} — ${money(i.sellPrice)}${stockLabel ? ` — ${stockLabel}` : ''}" ${unavailable ? 'data-unavailable="true"' : ''}>
       <div class="product-thumb">
+        ${i.isFeatured ? '<span class="product-flag">Nổi bật</span>' : ''}
         ${i.imageUrl ? `<img src="${esc(i.imageUrl)}" alt="${esc(i.name)}" loading="lazy">` : `<span class="product-initial">${initial}</span>`}
       </div>
       <div class="product-body">
         <div class="product-name">${esc(i.name)}</div>
-        <div class="product-meta"><span class="price">${money(i.sellPrice)}</span>${outOfStock ? '<span class="stock">Hết hàng</span>' : lowStock ? `<span class="stock">Còn ~${i.estimatedStock}</span>` : ''}</div>
+        <div class="product-meta"><span class="price">${money(i.sellPrice)}</span>${stockLabel ? `<span class="stock">${stockLabel}</span>` : ''}</div>
       </div>
     </button>`;
   }).join('');
@@ -32,7 +36,7 @@ export function categoryChipsHtml(categories, activeId) {
     categories.map((c) => `<button type="button" class="chip ${String(activeId) === String(c.id) ? 'active' : ''}" data-action="set-category" data-id="${c.id}">${esc(c.name)}</button>`).join('');
 }
 
-export function cartHtml(cart, totals, taxRate) {
+export function cartHtml(cart, totals, taxRate, heldCount = 0) {
   const lines = cart.lines;
   const body = lines.length === 0
     ? `<div class="cart-empty"><div class="empty-icon">${icon('sell')}</div><strong>Chưa có món nào</strong><p class="hint">Chọn món ở bên trái để bắt đầu đơn hàng.</p></div>`
@@ -69,7 +73,13 @@ export function cartHtml(cart, totals, taxRate) {
       </div>` : ''}
     </div>
     <div class="cart-foot">
+      <div class="cart-quick-actions">
+        ${lines.length ? `<button type="button" class="btn btn-secondary btn-sm" data-action="hold-cart">${icon('tag', 'icon-sm')} Giữ đơn</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="split-bill">${icon('cash', 'icon-sm')} Chia bill</button>` : ''}
+        <button type="button" class="btn btn-secondary btn-sm" data-action="open-tabs">${icon('orders', 'icon-sm')} Đơn giữ${heldCount ? ` (${heldCount})` : ''}</button>
+      </div>
       <button type="button" class="btn btn-primary btn-lg btn-block" id="open-checkout" ${lines.length ? '' : 'disabled'}>${icon('cash')} Thanh toán • ${money(totals.grand)}</button>
+      ${lines.length ? '<p class="hint cart-shortcut">F2 thanh toán • / tìm món</p>' : ''}
     </div>`;
 }
 
