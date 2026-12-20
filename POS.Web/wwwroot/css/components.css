@@ -292,3 +292,6 @@
   .btn-sm { min-height: 40px; }
   .bottom-item { min-height: 56px; }
 }
+
+/* Keep bottom navigation out of the way while a modal is open */
+body.modal-open .bottom-nav { display: none !important; }
