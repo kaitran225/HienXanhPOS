@@ -27,7 +27,8 @@ public sealed record SaveIngredientRequest(
     string? UseReason = null,
     string? Supplier = null,
     string? SubUnit = null,
-    decimal? SubFactor = null);
+    decimal? SubFactor = null,
+    decimal? RemainingQty = null);
 
 public sealed class IngredientConversionInput
 {
@@ -78,6 +79,7 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
             ItemName = request.ItemName.Trim(),
             Unit = standardUnit,
             Quantity = request.Quantity,
+            RemainingQty = request.RemainingQty,
             UnitPrice = request.UnitPrice,
             TotalPrice = total,
             PurchaseDate = string.IsNullOrWhiteSpace(request.PurchaseDate) ? null : request.PurchaseDate.Trim(),

@@ -29,6 +29,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? FinishedDate { get; set; }
     [BindProperty] public string? UseReason { get; set; }
     [BindProperty] public string? Supplier { get; set; }
+    [BindProperty] public int? EditId { get; set; }
+    [BindProperty] public decimal? RemainingQty { get; set; }
     [BindProperty] public int InfoId { get; set; }
     [BindProperty] public string InfoName { get; set; } = string.Empty;
     [BindProperty] public string InfoUnit { get; set; } = string.Empty;
@@ -45,17 +47,43 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(string? tab, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
     {
-        ActiveTab = tab == "imports" ? "imports" : "monitor";
+        ActiveTab = tab == "imports" || editId.HasValue ? "imports" : "monitor";
         await LoadAsync(ct);
+        if (!editId.HasValue) return;
+        var entry = View.Ingredients.FirstOrDefault(x => x.Id == editId.Value);
+        if (entry is null) return;
+        EditId = entry.Id;
+        ItemName = entry.ItemName;
+        Unit = entry.Unit;
+        Quantity = entry.Quantity;
+        RemainingQty = entry.RemainingQty ?? entry.Quantity;
+        UnitPrice = entry.UnitPrice;
+        TotalPrice = entry.TotalPrice;
+        PurchaseDate = entry.PurchaseDate;
+        ExpiryDate = entry.ExpiryDate;
+        ProductionDate = entry.ProductionDate;
+        OpenedDate = entry.OpenedDate;
+        UsedDate = entry.UsedDate;
+        FinishedDate = entry.FinishedDate;
+        UseReason = entry.UseReason;
+        Supplier = entry.Supplier;
+        Note = entry.Note;
+        var conv = View.Catalog.FirstOrDefault(c => string.Equals(c.Name, entry.ItemName, StringComparison.OrdinalIgnoreCase))?
+            .Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, entry.Unit, StringComparison.OrdinalIgnoreCase));
+        if (conv is not null)
+        {
+            SubUnit = conv.ToUnit;
+            SubFactor = conv.Factor;
+        }
     }
 
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
-            null, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note,
-            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor), ct);
+            EditId, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note,
+            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor, RemainingQty), ct);
         if (!result.IsSuccess)
         {
             Error = result.Error!.Message;
@@ -63,7 +91,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
             await LoadAsync(ct);
             return Page();
         }
-        Toast = "Đã lưu nguyên liệu";
+        Toast = EditId.HasValue ? "Đã cập nhật lần nhập" : "Đã lưu nguyên liệu";
         return RedirectToPage(new { tab = "imports" });
     }
 
