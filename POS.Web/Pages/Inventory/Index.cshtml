@@ -19,12 +19,24 @@
         if (string.IsNullOrWhiteSpace(c.ExpiryDate)) return ("Đã nhập", "badge-info");
         return ExpiryState(c.ExpiryDate, null);
     }
+    (string Label, string Cls)? ExpiryCountdown(string? expiry, string? finished)
+    {
+        if (!string.IsNullOrWhiteSpace(finished) || string.IsNullOrWhiteSpace(expiry)) return null;
+        if (!DateOnly.TryParseExact(expiry, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date) ||
+            !DateOnly.TryParseExact(Model.Today, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var today)) return null;
+        var days = date.DayNumber - today.DayNumber;
+        if (days < 0) return ($"Quá hạn {-days} ngày", "badge-error");
+        if (days == 0) return ("Hết hạn hôm nay", "badge-warning");
+        if (days <= 7) return ($"Còn {days} ngày", "badge-warning");
+        return ($"Còn {days} ngày", "badge-muted");
+    }
     var expiringCount = Model.View.Catalog.Count(c => CatalogState(c).Cls == "badge-warning");
     var expiredCount = Model.View.Catalog.Count(c => CatalogState(c).Cls == "badge-error");
     var untrackedCount = Model.View.Catalog.Count(c => c.TrackingCount == 0);
     var totalSpent = Model.View.Ingredients.Sum(i => i.TotalPrice);
     var importsSoon = Model.View.Ingredients.Count(i => string.IsNullOrWhiteSpace(i.FinishedDate) && !string.IsNullOrWhiteSpace(i.ExpiryDate) && string.CompareOrdinal(i.ExpiryDate, Model.Today) >= 0 && string.CompareOrdinal(i.ExpiryDate, Model.Soon) <= 0);
     var importsFinished = Model.View.Ingredients.Count(i => !string.IsNullOrWhiteSpace(i.FinishedDate));
+    var importsOpened = Model.View.Ingredients.Count(i => string.IsNullOrWhiteSpace(i.FinishedDate) && !string.IsNullOrWhiteSpace(i.OpenedDate));
 }
 @if (!string.IsNullOrEmpty(Model.Toast))
 {
@@ -69,6 +81,9 @@
             <div class="ingredient-title">
               <strong>@cat.Name</strong>
               <span class="badge @status.Cls">@status.Label</span>
+              @if (cat.OpenedCount > 0) { <span class="badge badge-info">Đã mở @cat.OpenedCount</span> }
+              @{ var catCountdown = ExpiryCountdown(cat.ExpiryDate, null); }
+              @if (catCountdown is not null) { <span class="badge @catCountdown.Value.Cls">@catCountdown.Value.Label</span> }
               @if (!string.IsNullOrWhiteSpace(cat.Sku)) { <span class="badge badge-info ingredient-sku">@cat.Sku</span> }
               @if (!string.IsNullOrWhiteSpace(cat.Brand)) { <span class="ingredient-brand">@cat.Brand</span> }
               @if (!string.IsNullOrWhiteSpace(cat.Category)) { <span class="ingredient-cat">@cat.Category</span> }
@@ -225,6 +240,7 @@
   <div class="kpi-grid ingredient-kpis">
     <div class="kpi"><div class="kpi-label">Tổng chi nhập</div><div class="kpi-value">@String.Format("{0:N0} ₫", totalSpent)</div><div class="kpi-sub">@Model.View.Ingredients.Count lần nhập</div></div>
     <div class="kpi"><div class="kpi-label">Sắp hết hạn</div><div class="kpi-value" style="color:var(--warning)">@importsSoon</div><div class="kpi-sub">Trong 7 ngày tới</div></div>
+    <div class="kpi"><div class="kpi-label">Đã mở</div><div class="kpi-value" style="color:var(--info)">@importsOpened</div><div class="kpi-sub">Bao bì đang mở</div></div>
     <div class="kpi"><div class="kpi-label">Đã kết thúc</div><div class="kpi-value">@importsFinished</div><div class="kpi-sub">Lượt nhập đã dùng hết</div></div>
   </div>
   <section class="card">
@@ -320,6 +336,8 @@
                 <strong>@item.ItemName</strong>
                 <span class="badge @status.Cls">@status.Label</span>
                 @if (!string.IsNullOrWhiteSpace(item.OpenedDate)) { <span class="badge badge-info">Đã mở</span> }
+                @{ var itemCountdown = ExpiryCountdown(item.ExpiryDate, item.FinishedDate); }
+                @if (itemCountdown is not null) { <span class="badge @itemCountdown.Value.Cls">@itemCountdown.Value.Label</span> }
               </div>
               <div class="ingredient-facts">
                 <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
@@ -339,6 +357,11 @@
                 <div class="ingredient-fact"><span>Ngày dùng</span><strong>@(item.UsedDate ?? "—")</strong></div>
                 <div class="ingredient-fact"><span>Dùng hết</span><strong>@(item.FinishedDate ?? "—")</strong></div>
                 <div class="ingredient-fact"><span>Hạn sau mở</span><strong>@(item.OpenedShelfLifeDays > 0 ? $"{item.OpenedShelfLifeDays:0.##} ngày" : "—")</strong></div>
+                @{ var remainingLabel = ExpiryCountdown(item.ExpiryDate, item.FinishedDate)?.Label; }
+                @if (!string.IsNullOrWhiteSpace(remainingLabel))
+                {
+                  <div class="ingredient-fact"><span>Còn lại</span><strong>@remainingLabel</strong></div>
+                }
                 @if (!string.IsNullOrWhiteSpace(item.UseReason))
                 {
                   <div class="ingredient-fact"><span>Lý do dùng</span><strong>@item.UseReason</strong></div>

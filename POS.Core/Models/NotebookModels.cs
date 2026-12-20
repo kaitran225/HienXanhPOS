@@ -92,6 +92,7 @@ public sealed class IngredientCatalogItem
     public string? Note { get; set; }
     public decimal MinStock { get; set; }
     public decimal OpenedShelfLifeDays { get; set; }
+    public int OpenedCount { get; set; }
     public List<string> RecipeTitles { get; set; } = new();
     public string? LastPurchaseDate { get; set; }
     public string? ExpiryDate { get; set; }
