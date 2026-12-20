@@ -7,18 +7,37 @@ namespace POS.Web.Pages.Orders;
 public sealed class DetailsModel(
     GetOrderDetailHandler getHandler,
     UpdateKitchenStatusHandler kitchenHandler,
-    RefundOrderHandler refundHandler) : PageModel
+    RefundOrderHandler refundHandler,
+    EditOrderHandler editHandler,
+    DeleteOrderHandler deleteHandler) : PageModel
 {
     public OrderDetailDto? View { get; private set; }
+    public bool EditMode { get; private set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task<IActionResult> OnGetAsync(int id, CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(int id, bool? edit, CancellationToken ct)
     {
         var result = await getHandler.HandleAsync(id, ct);
         if (!result.IsSuccess) return NotFound();
         View = result.Value;
+        EditMode = edit == true;
         return Page();
+    }
+    public async Task<IActionResult> OnPostEditAsync(int id, string? paymentMethod, string? serviceType, string? note, decimal amountPaid, List<OrderLineEditInput>? lines, CancellationToken ct)
+    {
+        var result = await editHandler.HandleAsync(new EditOrderRequest(
+            id, paymentMethod, serviceType, note, amountPaid, lines ?? new List<OrderLineEditInput>(), User.Identity?.Name ?? "Staff"), ct);
+        if (!result.IsSuccess) Error = result.Error!.Message;
+        else Toast = "Đã cập nhật đơn hàng";
+        return RedirectToPage(new { id });
+    }
+    public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
+    {
+        var result = await deleteHandler.HandleAsync(id, User.Identity?.Name ?? "Staff", ct);
+        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { id }); }
+        Toast = "Đã xoá đơn hàng";
+        return RedirectToPage("Index");
     }
 
     public async Task<IActionResult> OnPostKitchenAsync(int id, string status, CancellationToken ct)

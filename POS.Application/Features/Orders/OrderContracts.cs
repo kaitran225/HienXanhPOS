@@ -7,6 +7,30 @@ namespace POS.Application.Features.Orders;
 public interface IOrderTransactionStore
 {
     Task<Result<Refund>> RefundAsync(int orderId, decimal amount, string? method, string? reason, string actorUsername, CancellationToken ct = default);
+    Task<Result> UpdateAsync(EditOrderRequest request, CancellationToken ct = default);
+    Task<Result> DeleteAsync(int orderId, string actorUsername, CancellationToken ct = default);
+}
+public sealed class OrderLineEditInput
+{
+    public int DetailId { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+}
+public sealed record EditOrderRequest(
+    int OrderId,
+    string? PaymentMethod,
+    string? ServiceType,
+    string? Note,
+    decimal AmountPaid,
+    IReadOnlyList<OrderLineEditInput> Lines,
+    string ActorUsername);
+public sealed class EditOrderHandler(IOrderTransactionStore store)
+{
+    public Task<Result> HandleAsync(EditOrderRequest request, CancellationToken ct = default) => store.UpdateAsync(request, ct);
+}
+public sealed class DeleteOrderHandler(IOrderTransactionStore store)
+{
+    public Task<Result> HandleAsync(int orderId, string actorUsername, CancellationToken ct = default) => store.DeleteAsync(orderId, actorUsername, ct);
 }
 
 public sealed record OrderSummaryDto(

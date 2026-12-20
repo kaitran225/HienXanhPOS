@@ -5,6 +5,8 @@
     ViewData["Title"] = "Đơn hàng";
     var vn = CultureInfo.GetCultureInfo("vi-VN");
 }
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+@if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
 <div class="toolbar-row">
   <form method="get" style="display:flex;gap:6px;flex:1">
     <input name="q" class="input" aria-label="Tìm đơn hàng" value="@Model.Q" placeholder="Tìm theo mã đơn, SĐT, thanh toán...">
@@ -25,6 +27,10 @@
         <div class="row-actions">
           <span class="badge badge-info">@o.KitchenStatus</span>
           <strong>@String.Format(vn, "{0:N0} ₫", o.TotalPrice)</strong>
+          <a class="btn btn-secondary btn-sm" href="/orders/@o.Id?edit=true">Sửa</a>
+          <form method="post" asp-page-handler="Delete" asp-route-id="@o.Id" data-confirm="Xoá đơn #@o.Id? Hành động này không thể hoàn tác.">
+            <button type="submit" class="btn btn-secondary btn-sm">Xoá</button>
+          </form>
         </div>
       </div>
     }
