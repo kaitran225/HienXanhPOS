@@ -57,5 +57,10 @@ public sealed class SalesLogPageTests : IClassFixture<TestWebAppFactory>
         var handler = _factory.Services.GetRequiredService<SaveSalesLogHandler>();
         var invalid = await handler.HandleAsync(new SaveSalesLogRequest(null, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "X", 1, 1000m, null, "bogus"));
         Assert.False(invalid.IsSuccess);
+        var first = await handler.HandleAsync(new SaveSalesLogRequest(null, "2026-12-25", "Cà phê đen đá", 1, 20000m, null, "auto"));
+        var second = await handler.HandleAsync(new SaveSalesLogRequest(null, "2026-12-26", "Cà phê sữa đá", 1, 22000m, null, "auto"));
+        Assert.True(first.IsSuccess && second.IsSuccess);
+        var edited = await handler.HandleAsync(new SaveSalesLogRequest(second.Value, "2026-12-25", "Cà phê đen đá", 3, 20000m, "Sửa trùng ngày/món", "auto"));
+        Assert.True(edited.IsSuccess, edited.Error?.Message);
     }
 }
