@@ -68,3 +68,25 @@
 }
 
 .open-batch-preview { display: flex; align-items: center; min-height: var(--touch); background: var(--surface-2); color: var(--text); font-weight: 600; }
+
+/* Ingredient management kanban board */
+.inventory-kanban { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.kanban-col { display: grid; gap: 10px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface-2); }
+.kanban-col-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px; }
+.kanban-col-head h3 { flex: 1; min-width: 0; margin: 0; font-size: calc(13px * var(--type-scale)); font-weight: 700; }
+.kanban-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.kanban-dot.dot-success { background: var(--success); }
+.kanban-dot.dot-warning { background: var(--warning); }
+.kanban-dot.dot-error { background: var(--error); }
+.kanban-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: calc(12px * var(--type-scale)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.kanban-col-body { display: grid; gap: 10px; align-content: start; min-height: 72px; }
+.kanban-col .ingredient-row { flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; box-shadow: none; }
+.kanban-col .ingredient-title strong { font-size: calc(14px * var(--type-scale)); }
+.kanban-col .ingredient-title-actions { margin-left: auto; }
+.kanban-col .ingredient-meta { font-size: calc(12.5px * var(--type-scale)); }
+.kanban-col .ingredient-dates { font-size: calc(12px * var(--type-scale)); }
+.kanban-empty { margin: 0; padding: 10px 4px; text-align: center; }
+@media (max-width: 1100px) {
+  .inventory-kanban { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; }
+  .kanban-col { flex: 0 0 min(300px, 82vw); scroll-snap-align: start; }
+}

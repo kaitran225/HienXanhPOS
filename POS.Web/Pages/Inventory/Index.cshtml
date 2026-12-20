@@ -69,8 +69,34 @@
   </datalist>
   <section class="ingredient-history">
     <div class="section-title"><h2>Danh mục nguyên liệu (@Model.View.Catalog.Count)</h2></div>
-    <div id="ingredient-catalog-list" class="ingredient-cards">
-      @foreach (var cat in Model.View.Catalog)
+    @{
+      string KanbanKey(IngredientCatalogItem c) => CatalogState(c).Label switch
+      {
+        "Chưa nhập" => "untracked",
+        "Sắp hết hạn" => "soon",
+        "Đã hết hạn" => "expired",
+        _ => "ok"
+      };
+      var kanbanCols = new[]
+      {
+        (Key: "untracked", Title: "Chưa nhập", Dot: "dot-muted"),
+        (Key: "ok", Title: "Còn hạn", Dot: "dot-success"),
+        (Key: "soon", Title: "Sắp hết hạn", Dot: "dot-warning"),
+        (Key: "expired", Title: "Đã hết hạn", Dot: "dot-error")
+      };
+    }
+    <div id="ingredient-catalog-list" class="inventory-kanban">
+      @foreach (var col in kanbanCols)
+      {
+        var colItems = Model.View.Catalog.Where(c => KanbanKey(c) == col.Key).ToList();
+        <section class="kanban-col" data-kanban-col="@col.Key">
+          <header class="kanban-col-head">
+            <span class="kanban-dot @col.Dot" aria-hidden="true"></span>
+            <h3>@col.Title</h3>
+            <span class="kanban-count" data-kanban-count>@colItems.Count</span>
+          </header>
+          <div class="kanban-col-body">
+      @foreach (var cat in colItems)
       {
         var status = CatalogState(cat);
         var existingConv = cat.Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, cat.Unit, StringComparison.OrdinalIgnoreCase));
@@ -227,6 +253,10 @@
             </div>
           </form>
         </div>
+      }
+            <p class="hint kanban-empty" data-kanban-empty hidden="@(colItems.Count > 0 ? null : "hidden")">Không có nguyên liệu.</p>
+          </div>
+        </section>
       }
     </div>
   </section>
