@@ -53,7 +53,7 @@
       </a>
       <nav class="app-bar-actions" aria-label="Điều hướng nhanh">
         <a class="btn btn-primary btn-sm app-pos-link" href="/pos">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-sell"></use></svg> Bán hàng
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-sell"></use></svg> <span data-i18n="sell">Bán hàng</span>
         </a>
         <button type="button" class="icon-btn app-theme-btn" id="theme-btn" aria-label="Giao diện sáng/tối" title="Giao diện sáng/tối">
           <svg class="icon theme-icon-light" aria-hidden="true"><use href="#i-moon"></use></svg>
@@ -69,19 +69,19 @@
   </div>
   <nav class="bottom-nav" id="bottom-nav" aria-label="Điều hướng nhanh">
     <a class="bottom-item @Active("/")" href="/" aria-label="Trang chủ" aria-current="@(Active("/") == "active" ? "page" : null)">
-      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span>Trang chủ</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span data-i18n="home">Trang chủ</span>
     </a>
     <a class="bottom-item @Active("/Pos")" href="/pos" aria-label="Bán hàng" aria-current="@(Active("/Pos") == "active" ? "page" : null)">
-      <svg class="icon" aria-hidden="true"><use href="#i-sell"></use></svg><span>Bán hàng</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-sell"></use></svg><span data-i18n="sell">Bán hàng</span>
     </a>
     <a class="bottom-item @Active("/Orders")" href="/orders" aria-label="Đơn hàng" aria-current="@(Active("/Orders") == "active" ? "page" : null)">
-      <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg><span>Đơn hàng</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg><span data-i18n="orders">Đơn hàng</span>
     </a>
     <a class="bottom-item @Active("/Menu")" href="/menu" aria-label="Thực đơn" aria-current="@(Active("/Menu") == "active" ? "page" : null)">
-      <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg><span>Thực đơn</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg><span data-i18n="menu">Thực đơn</span>
     </a>
     <a class="bottom-item @Active("/SalesLog")" href="/saleslog" aria-label="Sổ bán hàng" aria-current="@(Active("/SalesLog") == "active" ? "page" : null)">
-      <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg><span>Sổ bán</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-orders"></use></svg><span data-i18n="saleslog">Sổ bán</span>
     </a>
   </nav>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>

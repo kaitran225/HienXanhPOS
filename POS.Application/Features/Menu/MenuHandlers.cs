@@ -39,7 +39,9 @@ public sealed class GetMenuCatalogHandler(
 
 public sealed record SaveProductRequest(
     int? Id, string? Name, decimal SellPrice, int CategoryId,
-    decimal? CostOverride, string? ImagePath);
+    decimal? CostOverride, string? ImagePath,
+    string? Description = null, string? EnglishName = null, string? Code = null, string? Barcode = null,
+    bool IsFeatured = false, bool IsAvailable = true);
 
 public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryRepository categories, IRecipeCostService costService)
 {
@@ -49,6 +51,9 @@ public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryReposi
         if (request.SellPrice < 0) return Result<int>.Failure(new Error("validation", "Giá bán không hợp lệ."));
         if (request.CostOverride is < 0) return Result<int>.Failure(new Error("validation", "Giá vốn tuỳ chỉnh không hợp lệ."));
         if (request.CategoryId <= 0) return Result<int>.Failure(new Error("validation", "Vui lòng chọn danh mục."));
+        if (request.Description is { Length: > 500 }) return Result<int>.Failure(new Error("validation", "Mô tả quá dài (tối đa 500 ký tự)."));
+        if (request.Code is { Length: > 40 }) return Result<int>.Failure(new Error("validation", "Mã món quá dài (tối đa 40 ký tự)."));
+        if (request.Barcode is { Length: > 60 }) return Result<int>.Failure(new Error("validation", "Barcode quá dài (tối đa 60 ký tự)."));
         if (await categories.GetByIdAsync(request.CategoryId, ct).ConfigureAwait(false) is null)
             return Result<int>.Failure(new Error("not_found", "Không tìm thấy danh mục."));
 
@@ -64,10 +69,23 @@ public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryReposi
             CostOverride = request.CostOverride,
             CostPrice = existing?.CostPrice,
             Image = existing?.Image,
-            ImagePath = string.IsNullOrWhiteSpace(request.ImagePath) ? null : request.ImagePath.Trim()
+            ImagePath = string.IsNullOrWhiteSpace(request.ImagePath) ? null : request.ImagePath.Trim(),
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            EnglishName = string.IsNullOrWhiteSpace(request.EnglishName) ? null : request.EnglishName.Trim(),
+            Code = string.IsNullOrWhiteSpace(request.Code) ? null : request.Code.Trim().ToUpperInvariant(),
+            Barcode = string.IsNullOrWhiteSpace(request.Barcode) ? null : request.Barcode.Trim(),
+            IsFeatured = request.IsFeatured,
+            IsAvailable = request.IsAvailable
         };
-        if (item.Id == 0) await repo.AddAsync(item, ct).ConfigureAwait(false);
-        else await repo.UpdateAsync(item, ct).ConfigureAwait(false);
+        try
+        {
+            if (item.Id == 0) await repo.AddAsync(item, ct).ConfigureAwait(false);
+            else await repo.UpdateAsync(item, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
+        {
+            return Result<int>.Failure(new Error("conflict", "Mã món đã được dùng cho sản phẩm khác."));
+        }
         await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
         return Result<int>.Success(item.Id);
     }

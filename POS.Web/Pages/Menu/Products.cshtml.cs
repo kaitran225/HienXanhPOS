@@ -14,6 +14,12 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
     public int CategoryId { get; private set; }
     public decimal? CostOverride { get; private set; }
     public string? ImagePath { get; private set; }
+    public string? Description { get; private set; }
+    public string? EnglishName { get; private set; }
+    public string? Code { get; private set; }
+    public string? Barcode { get; private set; }
+    public bool IsFeatured { get; private set; }
+    public bool IsAvailable { get; private set; } = true;
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
@@ -28,14 +34,18 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
             {
                 Id = p.Id; Name = p.Name; SellPrice = p.SellPrice; CategoryId = p.CategoryId;
                 CostOverride = p.CostOverride; ImagePath = p.ImagePath;
+                Description = p.Description; EnglishName = p.EnglishName; Code = p.Code; Barcode = p.Barcode;
+                IsFeatured = p.IsFeatured; IsAvailable = p.IsAvailable;
             }
         }
         if (CategoryId == 0 && View.Categories.Count > 0) CategoryId = View.Categories[0].Id;
     }
 
-    public async Task<IActionResult> OnPostSaveAsync(int? Id, string? Name, decimal SellPrice, int CategoryId, decimal? CostOverride, string? ImagePath, CancellationToken ct)
+    public async Task<IActionResult> OnPostSaveAsync(int? Id, string? Name, decimal SellPrice, int CategoryId, decimal? CostOverride, string? ImagePath,
+        string? Description, string? EnglishName, string? Code, string? Barcode, bool IsFeatured, bool IsAvailable, CancellationToken ct)
     {
-        var result = await saveHandler.HandleAsync(new SaveProductRequest(Id, Name, SellPrice, CategoryId, CostOverride, ImagePath), ct);
+        var result = await saveHandler.HandleAsync(new SaveProductRequest(Id, Name, SellPrice, CategoryId, CostOverride, ImagePath,
+            Description, EnglishName, Code, Barcode, IsFeatured, IsAvailable), ct);
         if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = Id }); }
         Toast = "Đã lưu sản phẩm";
         return RedirectToPage(new { tab = "list" });

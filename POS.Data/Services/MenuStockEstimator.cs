@@ -101,7 +101,7 @@ public sealed class MenuStockEstimator(IDbConnectionFactory factory, IBusinessCl
         var trackingTotals = new Dictionary<int, int>();
         var stockInBase = new Dictionary<int, decimal>();
         await using (var cmd = conn.CreateTextCommand(
-            "SELECT ingredient_id, COALESCE(unit, ''), COALESCE(quantity, 0), COALESCE(expiry_date, ''), COALESCE(finished_date, '') " +
+            "SELECT ingredient_id, COALESCE(unit, ''), COALESCE(remaining_qty, quantity, 0), COALESCE(expiry_date, ''), COALESCE(finished_date, '') " +
             "FROM ingredient_tracking WHERE ingredient_id IS NOT NULL"))
         await using (var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
         {

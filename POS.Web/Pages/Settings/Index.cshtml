@@ -4,17 +4,45 @@
     ViewData["Title"] = "Cài đặt";
 }
 <section class="card">
-  <div class="section-title"><h2>Thông tin quán</h2></div>
+  <div class="section-title"><h2 data-i18n="storeInfo">Thông tin quán</h2><button type="button" class="btn btn-secondary btn-sm" data-theme-toggle data-i18n="themeToggle">Sáng / tối</button></div>
   <p><strong>@Model.Receipt.BusinessName</strong></p>
   <p class="muted">@Model.Receipt.Address @(string.IsNullOrWhiteSpace(Model.Receipt.TaxId) ? "" : $"• MST: {Model.Receipt.TaxId}")</p>
   <p class="muted">Nhân viên: @Model.Staff.DisplayName • Múi giờ: @Model.Business.TimeZone</p>
 </section>
 <section class="card">
-  <div class="section-title"><h2>Thuế và tích điểm</h2></div>
+  <div class="section-title"><h2 data-i18n="taxLoyalty">Thuế và tích điểm</h2></div>
   <p class="muted">@Model.Tax.Name: @(Model.Tax.Rate * 100)%</p>
   <p class="muted">@Model.Loyalty.EarnPoints điểm mỗi @String.Format("{0:N0} ₫", Model.Loyalty.EarnPerAmount) • giá trị điểm @String.Format("{0:N0} ₫", Model.Loyalty.ValuePerPoint)</p>
 </section>
 <section class="card">
-  <div class="section-title"><h2>Nhạc</h2></div>
+  <div class="section-title"><h2 data-i18n="music">Nhạc</h2></div>
   <p class="muted">Thư mục công cụ: @Model.MusicSettings.ToolsPath • thư mục xuất: @Model.MusicSettings.OutputPath</p>
 </section>
+<section class="card">
+  <div class="section-title"><h2 data-i18n="languageInstall">Ngôn ngữ & cài đặt ứng dụng</h2></div>
+  <div class="settings-actions">
+    <button type="button" class="btn btn-secondary" id="lang-toggle" data-i18n="langToggle">VI | EN</button>
+    <button type="button" class="btn btn-secondary" data-pwa-install hidden>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-install"></use></svg>
+      <span data-i18n="installPwa">Cài ứng dụng</span>
+    </button>
+    <span class="hint" id="pwa-install-hint" data-i18n="installHint">Mở bằng Chrome/Edge trên điện thoại để cài như ứng dụng.</span>
+  </div>
+</section>
+<section class="card">
+  <div class="section-title"><h2 data-i18n="backupTitle">Sao lưu & khôi phục dữ liệu</h2></div>
+  <p class="hint" data-i18n="backupHint">Xuất danh mục, thực đơn, nguyên liệu, công thức, khách hàng và bàn dưới dạng JSON. Khôi phục sẽ thay thế các bảng này.</p>
+  <div class="settings-actions">
+    <a class="btn btn-primary" href="/api/settings/backup" download data-i18n="exportJson">Xuất JSON</a>
+    <label class="btn btn-secondary" for="backup-file">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"></use></svg>
+      <span data-i18n="importJson">Nhập JSON</span>
+    </label>
+    <input type="file" id="backup-file" class="hidden" accept="application/json,.json">
+    <span class="hint" id="backup-status" role="status"></span>
+  </div>
+  <div class="form-error" id="backup-error" role="alert"></div>
+</section>
+@section Scripts {
+  <script type="module" src="/js/pages/settings/settings.js" asp-append-version="true"></script>
+}

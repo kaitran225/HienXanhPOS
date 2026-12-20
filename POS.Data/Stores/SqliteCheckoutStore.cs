@@ -8,6 +8,7 @@ using POS.Application.Features.Menu;
 using POS.Core.Contracts;
 using POS.Core.Models;
 using POS.Data.Persistence;
+using POS.Data.Services;
 
 namespace POS.Data.Stores;
 
@@ -71,6 +72,11 @@ public sealed class SqliteCheckoutStore(
             var plan = planner.Plan(request, actorUsername, context);
             if (!plan.IsSuccess) return Result<CheckoutExecutionResult>.Failure(plan.Error!);
             var totals = plan.Value!;
+            await IngredientStockDeductor.DeductAsync(
+                ctx,
+                request.Lines.GroupBy(l => l.MenuItemId).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity)),
+                clock.BusinessToday().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                token).ConfigureAwait(false);
 
             var nowUtc = clock.UtcNow;
             var nowUtcText = nowUtc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);

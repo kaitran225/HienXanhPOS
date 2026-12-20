@@ -12,9 +12,14 @@
     <h2>Hàng chờ pha chế</h2>
     <p class="hint">Đơn mới vào chờ pha chế; bắt đầu pha rồi đánh dấu hoàn tất khi xong.</p>
   </div>
-  <a class="btn btn-secondary" href="/barista">
-    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"></use></svg> Làm mới
-  </a>
+  <div class="row-actions">
+    <button type="button" class="btn btn-secondary" data-action="print-tickets">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-print"></use></svg> In hàng chờ
+    </button>
+    <a class="btn btn-secondary" href="/barista">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"></use></svg> Làm mới
+    </a>
+  </div>
 </div>
 <div class="kpi-grid barista-kpis">
   <div class="kpi"><div class="kpi-label">Chờ pha chế</div><div class="kpi-value" style="color:var(--warning)">@Model.Pending.Count</div><div class="kpi-sub">Đơn mới</div></div>

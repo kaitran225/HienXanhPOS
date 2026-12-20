@@ -50,3 +50,7 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault();
   toggleLine(line);
 });
+
+document.addEventListener('click', (event) => {
+  if (event.target.closest('[data-action="print-tickets"]')) window.print();
+});

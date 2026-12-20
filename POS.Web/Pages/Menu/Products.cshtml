@@ -13,8 +13,11 @@
     <div><div class="music-kicker">Thực đơn</div><h2>Sản phẩm (@Model.View.Products.Count)</h2><p class="hint">Danh sách món, giá bán, giá vốn và ước tính nguyên liệu từ quản lý nguyên liệu.</p></div>
     <a class="btn btn-primary" href="/menu/products?tab=entry">Nhập thực đơn</a>
   </div>
+  <div class="toolbar-row">
+    <input id="menu-product-search" class="input" type="search" placeholder="Tìm theo tên, mã món hoặc mô tả..." aria-label="Tìm sản phẩm">
+  </div>
   <section class="card">
-    <div class="product-list">
+    <div class="product-list" id="menu-product-list">
       @foreach (var p in Model.View.Products)
       {
         var cat = Model.View.Categories.FirstOrDefault(c => c.Id == p.CategoryId)?.Name ?? "?";
@@ -22,12 +25,20 @@
         var hasEstimate = Model.View.StockEstimates is not null && Model.View.StockEstimates.TryGetValue(p.Id, out estimate);
         var badgeClass = !hasEstimate ? "badge-muted" : estimate <= 0 ? "badge-error" : estimate <= 5 ? "badge-warning" : "badge-success";
         var stockLabel = !hasEstimate ? "Chưa ước tính" : estimate <= 0 ? "Hết nguyên liệu" : estimate <= 5 ? $"Sắp hết • còn ~{estimate}" : $"Còn ~{estimate} phần";
-        <article class="product-row">
+        var searchText = $"{p.Name} {p.EnglishName} {p.Code} {p.Description} {cat}";
+        <article class="product-row" data-search="@searchText">
           <div class="product-main">
             <div class="product-head">
               <strong class="product-name">@p.Name</strong>
               <span class="product-cat">@cat</span>
+              @if (!string.IsNullOrWhiteSpace(p.Code)) { <span class="badge badge-muted">@p.Code</span> }
+              @if (p.IsFeatured) { <span class="badge badge-info">Nổi bật</span> }
+              @if (!p.IsAvailable) { <span class="badge badge-error">Ngừng bán</span> }
             </div>
+            @if (!string.IsNullOrWhiteSpace(p.EnglishName) || !string.IsNullOrWhiteSpace(p.Description))
+            {
+              <div class="muted product-desc">@(string.IsNullOrWhiteSpace(p.EnglishName) ? "" : $"{p.EnglishName} — ")@p.Description</div>
+            }
             <div class="product-facts">
               <span class="product-fact"><span>Bán</span><strong>@String.Format("{0:N0} ₫", p.SellPrice)</strong></span>
               <span class="product-fact"><span>Vốn</span><strong>@(p.CostPrice.HasValue ? String.Format("{0:N0} ₫", p.CostPrice.Value) : "—")</strong></span>
@@ -68,6 +79,12 @@
         <div class="field"><label for="sell">Giá bán</label><input id="sell" name="SellPrice" type="number" min="0" step="1000" class="input" value="@Model.SellPrice"></div>
         <div class="field"><label for="cost-override">Giá vốn tuỳ chỉnh</label><input id="cost-override" name="CostOverride" type="number" min="0" step="1000" class="input" value="@Model.CostOverride"></div>
         <div class="field"><label for="image-path">Đường dẫn ảnh</label><input id="image-path" name="ImagePath" class="input" value="@Model.ImagePath" placeholder="/images/menu/..."></div>
+        <div class="field"><label for="en-name">Tên tiếng Anh</label><input id="en-name" name="EnglishName" class="input" value="@Model.EnglishName" maxlength="120"></div>
+        <div class="field"><label for="code">Mã món</label><input id="code" name="Code" class="input" value="@Model.Code" placeholder="VD: CF-DEN" maxlength="40"></div>
+        <div class="field"><label for="barcode">Barcode</label><input id="barcode" name="Barcode" class="input" value="@Model.Barcode" maxlength="60"></div>
+        <div class="field field-wide"><label for="desc">Mô tả</label><textarea id="desc" name="Description" class="input" rows="2" maxlength="500">@Model.Description</textarea></div>
+        <label class="check-field"><input type="checkbox" name="IsFeatured" value="true" checked="@(Model.IsFeatured ? "checked" : null)"><span>Món nổi bật</span></label>
+        <label class="check-field"><input type="checkbox" name="IsAvailable" value="true" checked="@(Model.IsAvailable ? "checked" : null)"><input type="hidden" name="IsAvailable" value="false"><span>Đang bán</span></label>
       </div>
       <div class="modal-actions">
         <a class="btn btn-secondary" href="/menu/products?tab=list">Huỷ</a>
@@ -76,3 +93,6 @@
     </form>
   </section>
 </section>
+@section Scripts {
+  <script type="module" src="/js/pages/menu/list.js" asp-append-version="true"></script>
+}
