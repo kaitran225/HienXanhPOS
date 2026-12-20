@@ -245,3 +245,31 @@ if (importNameInput && importUnitSelect) {
 }
 
 syncAllSubunits();
+
+// Kanban column visibility: let users hide columns; persisted across visits.
+const kanbanColumns = ['unopened', 'opened', 'soon', 'done'];
+const kanbanHidden = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem('hx.ingredient.kanbanHidden') || '[]');
+  if (Array.isArray(saved)) kanbanColumns.forEach((c) => { if (saved.includes(c)) kanbanHidden.add(c); });
+} catch { /* ignore storage errors */ }
+function applyKanbanColumns() {
+  const hide = [...kanbanHidden].join(' ');
+  document.querySelectorAll('.master-kanban').forEach((grid) => { grid.dataset.hide = hide; });
+  document.querySelectorAll('[data-col-toggle]').forEach((btn) => {
+    const on = !kanbanHidden.has(btn.dataset.colToggle);
+    btn.classList.toggle('is-off', !on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+applyKanbanColumns();
+document.querySelectorAll('[data-col-toggle]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.colToggle;
+    if (kanbanHidden.has(key)) kanbanHidden.delete(key);
+    else if (kanbanHidden.size < kanbanColumns.length - 1) kanbanHidden.add(key);
+    else return;
+    try { localStorage.setItem('hx.ingredient.kanbanHidden', JSON.stringify([...kanbanHidden])); } catch { /* ignore storage errors */ }
+    applyKanbanColumns();
+  });
+});

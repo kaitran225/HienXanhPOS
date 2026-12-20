@@ -145,7 +145,11 @@
 .master-board-head .ingredient-meta, .master-board-head .ingredient-dates, .master-board-head .ingredient-note { display: block; }
 .master-board-head .ingredient-title-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
 .master-board-empty { margin: 0; }
-.master-kanban { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.master-kanban { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.master-kanban[data-hide~="unopened"] [data-master-col="unopened"],
+.master-kanban[data-hide~="opened"] [data-master-col="opened"],
+.master-kanban[data-hide~="soon"] [data-master-col="soon"],
+.master-kanban[data-hide~="done"] [data-master-col="done"] { display: none; }
 .master-kanban-col { display: grid; gap: 8px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
 .master-kb-head { display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--type-scale)); font-weight: 700; }
 .master-kb-head .kanban-count { margin-left: auto; min-width: 20px; height: 20px; font-size: calc(11px * var(--type-scale)); }
@@ -156,9 +160,17 @@
 .master-batch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .master-batch-actions .btn { min-height: 28px; padding: 0 8px; border-radius: 8px; font-size: calc(11px * var(--type-scale)); }
 .kanban-dot.dot-info { background: var(--info); }
+.kanban-col-toggles { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.kanban-col-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: calc(11px * var(--type-scale)); font-weight: 600; cursor: pointer; transition: opacity .15s ease, background .15s ease; }
+.kanban-col-toggle:hover { background: var(--surface-2); }
+.kanban-col-toggle.is-off { opacity: .5; background: var(--surface-2); color: var(--muted); text-decoration: line-through; }
 @media (max-width: 1100px) {
-  .master-kanban { display: flex; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
-  .master-kanban-col { flex: 0 0 190px; scroll-snap-align: start; }
+  .master-kanban { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .master-kanban-col { min-width: 0; }
+}
+@media (max-width: 520px) {
+  .master-kanban { gap: 6px; }
+  .master-kanban-col { padding: 6px; }
 }
 
 /* Collapsible master ingredient boards */
