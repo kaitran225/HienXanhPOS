@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using POS.Application.Features.Menu;
+using POS.Web.Services;
 
 namespace POS.Web.Pages.Menu;
 
-public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductHandler saveHandler, DeleteProductHandler deleteHandler) : PageModel
+public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductHandler saveHandler, DeleteProductHandler deleteHandler, CostBreakdownService costs) : PageModel
 {
     public MenuCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.MenuItem>(), Array.Empty<POS.Core.Models.Category>(), Array.Empty<POS.Core.Models.Discount>(), new Dictionary<int, int>());
     public string ActiveTab { get; private set; } = "list";
@@ -20,6 +21,7 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
     public string? Barcode { get; private set; }
     public bool IsFeatured { get; private set; }
     public bool IsAvailable { get; private set; } = true;
+    public IReadOnlyDictionary<int, CostBreakdown> Breakdowns { get; private set; } = new Dictionary<int, CostBreakdown>();
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
@@ -63,5 +65,6 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
     {
         var result = await getHandler.HandleAsync(ct);
         if (result.Value is not null) View = result.Value;
+        Breakdowns = View.Products.ToDictionary(p => p.Id, p => costs.For(p.CostPrice, p.SellPrice));
     }
 }

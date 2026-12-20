@@ -19,6 +19,10 @@ public static class OptionsRegistration
             .Validate(o => IsValidTimeZone(o.TimeZone), "Business:TimeZone is invalid").ValidateOnStart();
         services.AddOptions<MusicOptions>().Bind(configuration.GetSection("Music"))
             .Validate(o => o.TimeoutSeconds >= 0 && o.MaxFileSizeMb >= 0 && o.MaxOutputBytes > 0, "Music options are invalid").ValidateOnStart();
+        services.AddOptions<CostOptions>().Bind(configuration.GetSection("Cost"))
+            .Validate(o => o.DaysPerMonth > 0m && o.CupsPerDay > 0m && o.DailyLabor >= 0m &&
+                (o.Supplies ?? new()).All(x => x.PackPrice >= 0m && x.PackQuantity > 0m && x.PerCup >= 0m) &&
+                (o.Operating ?? new()).All(x => x.MonthlyAmount >= 0m), "Cost options are invalid").ValidateOnStart();
         return services;
     }
 
@@ -32,6 +36,7 @@ public static class OptionsRegistration
         var business = services.GetRequiredService<IOptions<BusinessOptions>>().Value;
         if (!IsValidTimeZone(business.TimeZone)) throw new InvalidOperationException("Business:TimeZone is invalid.");
         _ = services.GetRequiredService<IOptions<MusicOptions>>().Value;
+        _ = services.GetRequiredService<IOptions<CostOptions>>().Value;
     }
 
     private static bool IsValidTimeZone(string? id)
