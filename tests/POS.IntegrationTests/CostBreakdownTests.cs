@@ -23,6 +23,12 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Vật tư/ly:", settings);
         var recipes = await client.GetAsync("/recipes");
         Assert.Equal(HttpStatusCode.OK, recipes.StatusCode);
+        var entry = await client.GetStringAsync("/recipes?tab=entry");
+        Assert.Contains("name=\"MenuItemId\"", entry);
+        Assert.Contains("data-recipe-ingredient", entry);
+        var inventory = await client.GetStringAsync("/inventory?tab=monitor");
+        Assert.Contains("InfoConversions[", inventory);
+        Assert.Contains("data-action=\"add-conversion\"", inventory);
     }
 
     [Fact]

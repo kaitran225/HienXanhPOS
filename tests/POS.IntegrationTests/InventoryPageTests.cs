@@ -53,5 +53,11 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         Assert.True(withSub.IsSuccess, withSub.Error?.Message);
         var updated = (await _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IIngredientRepository>().GetIngredientCatalogAsync()).First(c => c.Id == created.Id);
         Assert.Contains(updated.Conversions, c => c.FromUnit == "gói" && c.ToUnit == "g" && c.Factor == 500);
+        var withExtra = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(created.Id, "Test Ingredient", "gói", "TEST-001", "Test Brand", SubUnit: "g", SubFactor: 500,
+            ExtraConversions: new[] { new IngredientConversionInput { FromUnit = "kg", ToUnit = "ml", Factor = 400 } }, ReplaceConversions: true));
+        Assert.True(withExtra.IsSuccess, withExtra.Error?.Message);
+        var afterExtra = (await _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IIngredientRepository>().GetIngredientCatalogAsync()).First(c => c.Id == created.Id);
+        Assert.Contains(afterExtra.Conversions, c => c.FromUnit == "gói" && c.ToUnit == "g" && c.Factor == 500);
+        Assert.Contains(afterExtra.Conversions, c => c.FromUnit == "kg" && c.ToUnit == "ml" && c.Factor == 400);
     }
 }

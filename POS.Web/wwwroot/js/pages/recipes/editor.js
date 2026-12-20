@@ -9,3 +9,12 @@ document.addEventListener('click', (event) => {
   row.innerHTML = row.innerHTML.replaceAll('__index__', String(index));
   container.appendChild(row);
 });
+
+document.addEventListener('change', (event) => {
+  const select = event.target.closest?.('[data-recipe-ingredient]');
+  if (!select) return;
+  const row = select.closest('.recipe-item-row');
+  const unitSelect = row?.querySelector('select[name$=".Unit"]');
+  const unit = select.selectedOptions[0]?.dataset.unit || '';
+  if (unitSelect && unit && !unitSelect.value) unitSelect.value = unit;
+});
