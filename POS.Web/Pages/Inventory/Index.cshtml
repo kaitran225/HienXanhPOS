@@ -94,9 +94,9 @@
         var batches = Model.View.BatchesByIngredient.GetValueOrDefault(cat.Id) ?? Array.Empty<POS.Core.Models.IngredientEntry>();
         var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {cat.Category} {cat.Storage} {cat.Note} {string.Join(' ', cat.RecipeTitles)} {string.Join(' ', batches.Select(b => $"{b.PurchaseDate} {b.ExpiryDate} {b.Supplier}"))}";
         var catCountdown = ExpiryCountdown(cat.ExpiryDate, null);
-        <section class="master-board" data-master-board data-search="@searchText">
-          <header class="master-board-head">
-            <div class="ingredient-title">
+        <details class="master-board" data-master-board data-search="@searchText" open>
+          <summary class="master-board-head">
+            <span class="ingredient-title">
               <strong>@cat.Name</strong>
               <span class="badge @status.Cls">@status.Label</span>
               @if (cat.OpenedCount > 0) { <span class="badge badge-info">Đã mở @cat.OpenedCount</span> }
@@ -104,35 +104,37 @@
               @if (!string.IsNullOrWhiteSpace(cat.Sku)) { <span class="badge badge-info ingredient-sku">@cat.Sku</span> }
               @if (!string.IsNullOrWhiteSpace(cat.Brand)) { <span class="ingredient-brand">@cat.Brand</span> }
               @if (!string.IsNullOrWhiteSpace(cat.Category)) { <span class="ingredient-cat">@cat.Category</span> }
-              <div class="ingredient-title-actions">
+              <span class="ingredient-title-actions">
                 <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
                 </button>
-              </div>
-            </div>
-            <div class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}")@(string.IsNullOrWhiteSpace(cat.Category) ? "" : $" • Nhóm: {cat.Category}")@(string.IsNullOrWhiteSpace(cat.Storage) ? "" : $" • Bảo quản: {cat.Storage}")@(cat.MinStock > 0 ? $" • Tối thiểu {cat.MinStock:0.##} {cat.Unit}" : "") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</div>
+                <svg class="master-board-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </span>
+            </span>
+            <span class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}")@(string.IsNullOrWhiteSpace(cat.Category) ? "" : $" • Nhóm: {cat.Category}")@(string.IsNullOrWhiteSpace(cat.Storage) ? "" : $" • Bảo quản: {cat.Storage}")@(cat.MinStock > 0 ? $" • Tối thiểu {cat.MinStock:0.##} {cat.Unit}" : "") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập")</span>
             @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) || !string.IsNullOrWhiteSpace(cat.ExpiryDate))
             {
-              <div class="ingredient-dates">
+              <span class="ingredient-dates">
                 @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate)) { <span>Nhập gần nhất @cat.LastPurchaseDate</span> }
                 @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) && !string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span> • </span> }
                 @if (!string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span>HSD gần nhất @cat.ExpiryDate</span> }
-              </div>
+              </span>
             }
             @if (!string.IsNullOrWhiteSpace(cat.Note))
             {
-              <div class="ingredient-note">@cat.Note</div>
+              <span class="ingredient-note">@cat.Note</span>
             }
-            @if (cat.RecipeTitles.Count > 0)
-            {
-              <details class="ingredient-recipes">
-                <summary>Dùng trong @cat.RecipeTitles.Count công thức</summary>
-                <div class="ingredient-recipe-list">
-                  @foreach (var title in cat.RecipeTitles) { <span class="recipe-pill">@title</span> }
-                </div>
-              </details>
-            }
-          </header>
+          </summary>
+          <div class="master-board-body">
+          @if (cat.RecipeTitles.Count > 0)
+          {
+            <details class="ingredient-recipes">
+              <summary>Dùng trong @cat.RecipeTitles.Count công thức</summary>
+              <div class="ingredient-recipe-list">
+                @foreach (var title in cat.RecipeTitles) { <span class="recipe-pill">@title</span> }
+              </div>
+            </details>
+          }
           @if (batches.Count == 0)
           {
             <p class="hint master-board-empty">Chưa có lần nhập nào.</p>
@@ -185,7 +187,8 @@
               }
             </div>
           }
-        </section>
+          </div>
+        </details>
         <partial name="_IngredientInfoModal" model="cat" />
       }
     </div>
