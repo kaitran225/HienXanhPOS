@@ -107,7 +107,10 @@
     }
     <form method="post" asp-page-handler="Refund" asp-route-id="@o.Id">
       <div class="form-grid">
-        <div class="field"><label for="refund-amount">Số tiền hoàn</label><input id="refund-amount" name="amount" type="number" min="1" step="1000" class="input" required></div>
+        @{
+          var refundRemaining = Math.Max(0m, o.TotalPrice - Model.View.RefundedTotal);
+        }
+        <div class="field"><label for="refund-amount">Số tiền hoàn</label><input id="refund-amount" name="amount" type="number" min="1" step="1" max="@refundRemaining.ToString("0", CultureInfo.InvariantCulture)" class="input" placeholder="Tối đa @String.Format(vn, "{0:N0} ₫", refundRemaining)" required></div>
         <div class="field"><label for="refund-method">Phương thức</label><select id="refund-method" name="method" class="input"><option value="Cash">Tiền mặt</option><option value="Transfer">Chuyển khoản</option><option value="Card">Thẻ</option></select></div>
         <div class="field"><label for="refund-reason">Lý do</label><input id="refund-reason" name="reason" class="input"></div>
       </div>
