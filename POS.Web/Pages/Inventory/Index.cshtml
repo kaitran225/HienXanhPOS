@@ -101,8 +101,9 @@
         var status = CatalogState(cat);
         var existingConv = cat.Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, cat.Unit, StringComparison.OrdinalIgnoreCase));
         var isPackagingUnit = POS.Core.Services.StandardMeasurement.IsPackaging(cat.Unit);
-        var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {cat.Category} {cat.Storage} {cat.Note} {string.Join(' ', cat.RecipeTitles)}";
-        <article class="ingredient-row ingredient-monitor-row" data-search="@searchText">
+        var batches = Model.View.BatchesByIngredient.GetValueOrDefault(cat.Id) ?? Array.Empty<POS.Core.Models.IngredientEntry>();
+        var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {cat.Category} {cat.Storage} {cat.Note} {string.Join(' ', cat.RecipeTitles)} {string.Join(' ', batches.Select(b => $"{b.PurchaseDate} {b.ExpiryDate} {b.Supplier}"))}";
+        <article class="ingredient-row ingredient-monitor-row master-table" data-search="@searchText">
           <div class="ingredient-main">
             <div class="ingredient-title">
               <strong>@cat.Name</strong>
@@ -131,6 +132,36 @@
             @if (!string.IsNullOrWhiteSpace(cat.Note))
             {
               <div class="ingredient-note">@cat.Note</div>
+            }
+            @if (batches.Count > 0)
+            {
+              <div class="master-batches">
+                <span class="master-batches-label">Các lô (@batches.Count)</span>
+                <div class="master-batch-grid">
+                  @foreach (var batch in batches)
+                  {
+                    var batchStatus = ExpiryState(batch.ExpiryDate, batch.FinishedDate);
+                    var batchCountdown = ExpiryCountdown(batch.ExpiryDate, batch.FinishedDate);
+                    <div class="master-batch-card @(string.IsNullOrWhiteSpace(batch.OpenedDate) ? "" : "is-opened")">
+                      <div class="master-batch-top">
+                        <strong>@((batch.RemainingQty ?? batch.Quantity).ToString("0.##")) @batch.Unit</strong>
+                        @if (!string.IsNullOrWhiteSpace(batch.OpenedDate)) { <span class="badge badge-info">Đã mở</span> }
+                        @if (batchCountdown is not null) { <span class="badge @batchCountdown.Value.Cls">@batchCountdown.Value.Label</span> }
+                      </div>
+                      <div class="master-batch-meta">
+                        <span>Mua @(batch.PurchaseDate ?? "—")</span>
+                        <span>HSD @(batch.ExpiryDate ?? "—")</span>
+                        @if (!string.IsNullOrWhiteSpace(batch.OpenedDate)) { <span>Mở @batch.OpenedDate</span> }
+                      </div>
+                      <div class="master-batch-foot">
+                        <span class="badge @batchStatus.Cls">@batchStatus.Label</span>
+                        <span class="master-batch-price">@String.Format("{0:N0} ₫", batch.UnitPrice)</span>
+                        <a class="master-batch-link" href="/inventory?tab=imports&editId=@batch.Id">Sửa lô</a>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
             }
             @if (cat.RecipeTitles.Count > 0)
             {

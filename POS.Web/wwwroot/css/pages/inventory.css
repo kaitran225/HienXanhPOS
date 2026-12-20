@@ -120,3 +120,20 @@
 .ingredient-batch-card .row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ingredient-batch-card .row-actions form { margin: 0; }
 @media (max-width: 560px) { .ingredient-group { padding: 10px; border-radius: 16px; } .ingredient-batch-grid { grid-template-columns: 1fr; } }
+
+/* Ingredient management: master ingredient table with independent batch sub-cards */
+.kanban-col .master-table { gap: 8px; }
+.master-batches { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+.master-batches-label { font-size: calc(10.5px * var(--type-scale)); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.master-batch-grid { display: grid; gap: 6px; }
+.master-batch-card { display: grid; gap: 5px; padding: 8px 9px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.master-batch-card.is-opened { background: var(--accent-soft); }
+.master-batch-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.master-batch-top strong { font-family: var(--font-mono); font-size: calc(12.5px * var(--type-scale)); font-variant-numeric: tabular-nums; }
+.master-batch-top .badge { font-size: calc(10.5px * var(--type-scale)); padding: 2px 6px; }
+.master-batch-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: calc(11px * var(--type-scale)); color: var(--muted); font-variant-numeric: tabular-nums; }
+.master-batch-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.master-batch-foot .badge { font-size: calc(10.5px * var(--type-scale)); padding: 2px 6px; }
+.master-batch-price { font-family: var(--font-mono); font-size: calc(11px * var(--type-scale)); color: var(--muted); }
+.master-batch-link { margin-left: auto; font-size: calc(11.5px * var(--type-scale)); font-weight: 600; color: var(--primary); text-decoration: none; }
+.master-batch-link:hover { text-decoration: underline; }
