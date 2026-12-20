@@ -62,7 +62,8 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
         "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
         "(SELECT t.unit_price FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
         "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0), COALESCE(i.opened_shelf_life_days, 0) " +
+        "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0), COALESCE(i.opened_shelf_life_days, 0), " +
+        "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND (t.finished_date IS NULL OR TRIM(t.finished_date) = '') AND TRIM(COALESCE(t.opened_date, '')) <> '') " +
         "FROM ingredients i ORDER BY i.name COLLATE NOCASE";
     await using var cmd = conn.CreateTextCommand(sql);
     await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -89,6 +90,7 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
             Note = reader.IsDBNull(13) || string.IsNullOrWhiteSpace(reader.GetString(13)) ? null : reader.GetString(13).Trim(),
             MinStock = reader.IsDBNull(14) ? 0m : reader.GetDecimal(14),
             OpenedShelfLifeDays = reader.IsDBNull(15) ? 0m : reader.GetDecimal(15),
+            OpenedCount = reader.IsDBNull(16) ? 0 : reader.GetInt32(16),
             Conversions = conversions.TryGetValue(reader.GetInt32(0), out var conv)
                 ? conv
                 : new List<IngredientConversion>()
