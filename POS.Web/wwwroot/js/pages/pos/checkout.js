@@ -54,14 +54,31 @@ function openModal(html) {
   document.body.classList.add('modal-open');
 }
 
+function localToday() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function activeCoupons() {
+  const today = localToday();
+  return (catalog.discounts || []).filter((d) => !d.isDisabled && String(d.startDate || '') <= today && today <= String(d.endDate || ''));
+}
+function checkoutTotals() {
+  return computeTotals(cart.lines, state.taxRate, state.checkout?.coupon?.percentage || 0);
+}
+function quickAmountsHtml(grand) {
+  return [grand, 50000, 100000, 200000, 500000].map((v) =>
+    `<button type="button" class="btn btn-secondary btn-sm" data-action="quick-amount" data-amount="${v}">${v === grand ? 'Đủ tiền' : money(v)}</button>`).join('');
+}
 function openCheckoutModal() {
   if (!cart.lines.length) return;
   const t = totals();
-  state.checkout = { method: 'Cash', amount: t.grand, content: `HX${Date.now().toString(36).toUpperCase()}` };
+  state.checkout = { method: 'Cash', amount: t.grand, content: `HX${Date.now().toString(36).toUpperCase()}`, coupon: null };
   const bankLines = [catalog.bankName, catalog.bankAccountNo, catalog.bankAccountName].filter(Boolean);
+  const coupons = activeCoupons();
   openModal(`<div class="backdrop" data-action="close-modal"></div>
     <div class="modal-card" role="dialog" aria-modal="true" aria-label="Thanh toán">
-      <div class="modal-head"><div><h2>Thanh toán</h2><p>${t.qty} món • ${money(t.grand)}</p></div>
+      <div class="modal-head"><div><h2>Thanh toán</h2><p id="checkout-summary">${t.qty} món • ${money(t.grand)}</p></div>
         <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">${icon('close')}</button></div>
       <div class="modal-body">
         <div class="payment-methods">
@@ -70,14 +87,24 @@ function openCheckoutModal() {
         </div>
         <div class="qr-panel" id="qr-panel" hidden>
           <div><strong>${icon('qr', 'icon-sm')} Chuyển khoản / VietQR</strong></div>
-          <div class="qr-line"><span>Số tiền</span><strong>${money(t.grand)}</strong></div>
+          <div class="qr-line"><span>Số tiền</span><strong id="qr-amount">${money(t.grand)}</strong></div>
           <div class="qr-line"><span>Nội dung</span><code id="qr-content">${esc(state.checkout.content)}</code></div>
           ${bankLines.length ? `<div class="qr-line"><span>Ngân hàng</span><span>${esc(bankLines.join(' • '))}</span></div>` : '<p class="hint">Quét mã VietQR hoặc chuyển khoản đúng số tiền và nội dung.</p>'}
           <button type="button" class="btn btn-secondary btn-sm" data-action="copy-qr">Chép nội dung</button>
         </div>
+        <div class="field">
+          <label for="checkout-coupon">Mã giảm giá</label>
+          <div class="coupon-apply">
+            <input id="checkout-coupon" class="input" list="checkout-coupon-list" placeholder="${coupons.length ? 'Nhập mã giảm giá' : 'Chưa có mã giảm giá'}" autocomplete="off">
+            <button type="button" class="btn btn-secondary" id="apply-coupon">Áp dụng</button>
+          </div>
+          <datalist id="checkout-coupon-list">${coupons.map((d) => `<option value="${esc(d.name)}">${esc(d.percentage)}%</option>`).join('')}</datalist>
+          <div class="hint" id="coupon-status" role="status"></div>
+        </div>
         <div class="field"><label for="checkout-amount">Khách đưa <span class="hint">(mặc định đúng tiền)</span></label>
           <input id="checkout-amount" class="input" type="number" min="0" step="1000" value="${t.grand}"></div>
-        <div class="quick-amounts">${[t.grand, 50000, 100000, 200000, 500000].map((v) => `<button type="button" class="btn btn-secondary btn-sm" data-action="quick-amount" data-amount="${v}">${v === t.grand ? 'Đủ tiền' : money(v)}</button>`).join('')}</div>
+        <div class="quick-amounts" id="checkout-quick">${quickAmountsHtml(t.grand)}</div>
+        <div class="coupon-line" id="coupon-line" hidden><span>Giảm giá (<span id="coupon-label"></span>)</span><strong id="coupon-amount"></strong></div>
         <div class="change-line"><span>Tiền thừa</span><span id="change-amount">${money(0)}</span></div>
         <div class="field"><label for="checkout-note">Ghi chú đơn</label><input id="checkout-note" class="input" placeholder="Ghi chú cho quầy/bếp (tuỳ chọn)"></div>
         <div class="form-error" id="checkout-error" role="alert"></div>
@@ -91,16 +118,60 @@ function openCheckoutModal() {
   const updateChange = () => {
     const amount = Number(amountInput?.value) || 0;
     state.checkout.amount = amount;
+    const current = checkoutTotals();
     const el = document.querySelector('#change-amount');
-    if (el) el.textContent = money(Math.max(0, amount - t.grand));
+    if (el) el.textContent = money(Math.max(0, amount - current.grand));
   };
+  const refreshCheckout = () => {
+    const current = checkoutTotals();
+    const summary = document.querySelector('#checkout-summary');
+    if (summary) summary.textContent = `${current.qty} món • ${money(current.grand)}`;
+    const qrAmount = document.querySelector('#qr-amount');
+    if (qrAmount) qrAmount.textContent = money(current.grand);
+    const discountLine = document.querySelector('#coupon-line');
+    const discountLabel = document.querySelector('#coupon-label');
+    const discountAmount = document.querySelector('#coupon-amount');
+    if (discountLine) discountLine.hidden = !(current.discount > 0);
+    if (discountLabel) discountLabel.textContent = state.checkout.coupon?.code || '';
+    if (discountAmount) discountAmount.textContent = `-${money(current.discount)}`;
+    const quickEl = document.querySelector('#checkout-quick');
+    if (quickEl) quickEl.innerHTML = quickAmountsHtml(current.grand);
+    if (amountInput) amountInput.value = current.grand;
+    updateChange();
+  };
+  const applyCoupon = () => {
+    if (!state.checkout) return;
+    const input = document.querySelector('#checkout-coupon');
+    const status = document.querySelector('#coupon-status');
+    const code = (input?.value || '').trim();
+    if (!code) {
+      state.checkout.coupon = null;
+      if (status) status.textContent = '';
+      refreshCheckout();
+      return;
+    }
+    const coupon = activeCoupons().find((d) => String(d.name || '').toLowerCase() === code.toLowerCase());
+    if (!coupon) {
+      state.checkout.coupon = null;
+      if (status) status.textContent = 'Mã giảm giá không hợp lệ hoặc đã hết hạn.';
+      refreshCheckout();
+      return;
+    }
+    state.checkout.coupon = { code: coupon.name, percentage: Number(coupon.percentage || 0) };
+    if (input) input.value = coupon.name;
+    if (status) status.textContent = `Đã áp dụng ${coupon.name}: giảm ${coupon.percentage}%`;
+    refreshCheckout();
+  };
+  document.querySelector('#apply-coupon')?.addEventListener('click', applyCoupon);
+  document.querySelector('#checkout-coupon')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); applyCoupon(); }
+  });
   amountInput?.addEventListener('input', updateChange);
   updateChange();
   document.querySelector('#confirm-checkout')?.addEventListener('click', submitCheckout);
 }
-
 async function submitCheckout() {
-  const t = totals();
+  const t = checkoutTotals();
   const errorEl = document.querySelector('#checkout-error');
   const btn = document.querySelector('#confirm-checkout');
   if (errorEl) errorEl.textContent = '';
@@ -112,7 +183,7 @@ async function submitCheckout() {
   const payload = {
     lines: cart.lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.qty, isCombo: false, note: l.note, optionValueIds: l.options.map((o) => o.id) })),
     serviceType: 'Takeaway', deliveryAddress: null, deliveryFee: 0, phoneNumber: null, customerId: null, customerName: null,
-    couponCode: null, redeemPoints: 0,
+    couponCode: state.checkout.coupon?.code || null, redeemPoints: 0,
     note: document.querySelector('#checkout-note')?.value.trim() || null,
     paymentMethod: state.checkout.method, amountPaid
   };
@@ -129,7 +200,6 @@ async function submitCheckout() {
     if (btn) btn.disabled = false;
   }
 }
-
 function showReceipt(receipt) {
   openModal(`<div class="backdrop" data-action="close-modal"></div>
     <div class="modal receipt-modal" role="dialog" aria-modal="true" aria-label="Hoá đơn">
