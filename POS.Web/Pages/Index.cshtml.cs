@@ -5,6 +5,7 @@ using POS.Application.Abstractions;
 using POS.Application.Abstractions.Persistence;
 using POS.Core.Contracts;
 using POS.Core.Models;
+using POS.Web.Services;
 
 namespace POS.Web.Pages;
 
@@ -14,7 +15,8 @@ public sealed class IndexModel(
     IMenuItemRepository items,
     IIngredientRepository ingredients,
     IOrderRepository orders,
-    IMemoryCache cache) : PageModel
+    IMemoryCache cache,
+    CostBreakdownService costs) : PageModel
 {
     public sealed record RecentOrder(int Id, DateTime CreatedAt, decimal TotalPrice, string ServiceType, string KitchenStatus);
     public sealed record ChartPoint(string Label, decimal Value);
@@ -33,6 +35,10 @@ public sealed class IndexModel(
     public IReadOnlyList<ChartPoint> ChartPoints { get; private set; } = Array.Empty<ChartPoint>();
     public IReadOnlyList<RecentOrder> RecentOrders { get; private set; } = Array.Empty<RecentOrder>();
     public string TodayLabel { get; private set; } = string.Empty;
+    public decimal CostSuppliesPerCup { get; private set; }
+    public decimal CostOperatingPerCup { get; private set; }
+    public decimal CostLaborPerCup { get; private set; }
+    public decimal CostExtraPerCup => CostSuppliesPerCup + CostOperatingPerCup + CostLaborPerCup;
     public string Range { get; private set; } = "today";
     public string RangeLabel => Range == "week" ? "7 ngày qua" : "Hôm nay";
     public string ChartCaption => Range == "week" ? "Doanh thu theo ngày" : "Doanh thu theo giờ";
@@ -55,6 +61,9 @@ public sealed class IndexModel(
         Range = string.Equals(range, "week", StringComparison.OrdinalIgnoreCase) ? "week" : "today";
         var today = clock.BusinessToday();
         TodayLabel = today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        CostSuppliesPerCup = costs.SuppliesPerCup;
+        CostOperatingPerCup = costs.OperatingPerCup;
+        CostLaborPerCup = costs.LaborPerCup;
         var cacheKey = $"home-dashboard:v2:{Range}:{today:yyyyMMdd}";
         var stats = cache.Get<HomeStats>(cacheKey);
         if (stats is null)
