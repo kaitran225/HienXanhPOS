@@ -34,7 +34,7 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         {
             ["InfoId"] = created.Id.ToString(), ["InfoName"] = "Test Ingredient", ["InfoUnit"] = "g",
             ["InfoSku"] = "test-001", ["InfoBrand"] = "Test Brand", ["InfoCategory"] = "Bao bì",
-            ["InfoStorage"] = "Kho khô", ["InfoNote"] = "Ghi chú thử nghiệm", ["InfoImagePath"] = "/images/menu/ca-phe-den.jpg", ["__RequestVerificationToken"] = token
+            ["InfoStorage"] = "Kho khô", ["InfoNote"] = "Ghi chú thử nghiệm", ["__RequestVerificationToken"] = token
         }));
         Assert.True(info.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"info {(int)info.StatusCode}");
         var conversions = await client.GetAsync("/inventory?tab=monitor");
@@ -49,10 +49,9 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         var missingSub = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(created.Id, "Test Ingredient", "gói", "TEST-001", "Test Brand"));
         Assert.False(missingSub.IsSuccess);
         Assert.Contains("đơn vị nhỏ hơn", missingSub.Error!.Message, StringComparison.OrdinalIgnoreCase);
-        var withSub = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(created.Id, "Test Ingredient", "gói", "TEST-001", "Test Brand", SubUnit: "g", SubFactor: 500, ImagePath: "/images/menu/ca-phe-den.jpg"));
+        var withSub = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(created.Id, "Test Ingredient", "gói", "TEST-001", "Test Brand", SubUnit: "g", SubFactor: 500));
         Assert.True(withSub.IsSuccess, withSub.Error?.Message);
         var updated = (await _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IIngredientRepository>().GetIngredientCatalogAsync()).First(c => c.Id == created.Id);
-        Assert.Equal("/images/menu/ca-phe-den.jpg", updated.ImagePath);
         Assert.Contains(updated.Conversions, c => c.FromUnit == "gói" && c.ToUnit == "g" && c.Factor == 500);
         var withExtra = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(created.Id, "Test Ingredient", "gói", "TEST-001", "Test Brand", SubUnit: "g", SubFactor: 500,
             ExtraConversions: new[] { new IngredientConversionInput { FromUnit = "kg", ToUnit = "ml", Factor = 400 } }, ReplaceConversions: true));

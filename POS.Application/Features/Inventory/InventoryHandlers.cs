@@ -37,7 +37,7 @@ public sealed class IngredientConversionInput
     public string? ToUnit { get; set; }
     public decimal Factor { get; set; }
 }
-public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null, string? SubUnit = null, decimal? SubFactor = null, decimal MinStock = 0, IReadOnlyList<IngredientConversionInput>? ExtraConversions = null, bool ReplaceConversions = false, decimal OpenedShelfLifeDays = 0, string? ImagePath = null);
+public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null, string? SubUnit = null, decimal? SubFactor = null, decimal MinStock = 0, IReadOnlyList<IngredientConversionInput>? ExtraConversions = null, bool ReplaceConversions = false, decimal OpenedShelfLifeDays = 0);
 
 public sealed class GetInventoryHandler(IIngredientRepository repo)
 {
@@ -184,8 +184,6 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo, IRecip
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         if (note is { Length: > 300 }) return Result.Failure(new Error("validation", "Ghi chú quá dài (tối đa 300 ký tự)."));
         if (request.OpenedShelfLifeDays < 0m) return Result.Failure(new Error("validation", "Hạn sau khi mở không được âm."));
-        var imagePath = string.IsNullOrWhiteSpace(request.ImagePath) ? null : request.ImagePath.Trim();
-        if (imagePath is { Length: > 300 }) return Result.Failure(new Error("validation", "Đường dẫn ảnh quá dài (tối đa 300 ký tự)."));
         var conversions = new List<IngredientConversion>();
         if (request.ReplaceConversions)
         {
@@ -206,7 +204,7 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo, IRecip
         }
         try
         {
-            var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, category, storage, note, request.MinStock, request.OpenedShelfLifeDays, imagePath, ct).ConfigureAwait(false);
+            var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, category, storage, note, request.MinStock, request.OpenedShelfLifeDays, ct).ConfigureAwait(false);
             if (!ok) return Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
             if (request.ReplaceConversions)
                 await repo.ReplaceIngredientConversionsAsync(request.Id, conversions, ct).ConfigureAwait(false);
