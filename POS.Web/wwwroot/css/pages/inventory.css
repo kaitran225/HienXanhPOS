@@ -90,3 +90,16 @@
   .inventory-kanban { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; }
   .kanban-col { flex: 0 0 min(300px, 82vw); scroll-snap-align: start; }
 }
+
+/* Bulk ingredient import */
+.bulk-import-head, .bulk-import-row { display: grid; grid-template-columns: minmax(150px, 1.4fr) 86px 78px 100px 104px 132px minmax(120px, 1fr) 36px; gap: 6px; align-items: center; }
+.bulk-import-head { padding: 6px 2px; color: var(--muted); font-size: calc(11px * var(--type-scale)); font-weight: 650; text-transform: uppercase; letter-spacing: .03em; }
+.bulk-import-row { margin-bottom: 6px; }
+.bulk-import-row .input { min-width: 0; width: 100%; padding: 8px 9px; font-size: calc(12.5px * var(--type-scale)); min-height: 40px; }
+.bulk-import-row .icon-btn { width: 36px; height: 36px; border-radius: 10px; }
+@media (max-width: 1100px) {
+  .bulk-import-head { display: none; }
+  .bulk-import-row { grid-template-columns: 1fr 1fr; padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+  .bulk-import-row .input[data-bulk-name] { grid-column: 1 / -1; }
+  .bulk-import-row .icon-btn { justify-self: end; }
+}

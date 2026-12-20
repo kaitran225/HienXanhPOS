@@ -8,6 +8,16 @@ namespace POS.Web.Pages.Inventory;
 
 public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IBusinessClock clock) : PageModel
 {
+    public sealed class BulkImportRow
+    {
+        public string? ItemName { get; set; }
+        public string? Unit { get; set; }
+        public decimal Quantity { get; set; }
+        public decimal UnitPrice { get; set; }
+        public decimal TotalPrice { get; set; }
+        public string? ExpiryDate { get; set; }
+        public string? Note { get; set; }
+    }
     public InventoryPageViewModel View { get; private set; } = new();
     public string ActiveTab { get; private set; } = "monitor";
     public string Today { get; private set; } = string.Empty;
@@ -32,6 +42,9 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public decimal? RemainingQty { get; set; }
     [BindProperty] public decimal? OpenedShelfLifeDays { get; set; }
+    [BindProperty] public string? BulkPurchaseDate { get; set; }
+    [BindProperty] public string? BulkSupplier { get; set; }
+    [BindProperty] public List<BulkImportRow> BulkRows { get; set; } = new();
     [BindProperty] public int InfoId { get; set; }
     [BindProperty] public string InfoName { get; set; } = string.Empty;
     [BindProperty] public string InfoUnit { get; set; } = string.Empty;
@@ -51,8 +64,9 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
 
     public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
     {
-        ActiveTab = tab == "imports" || editId.HasValue ? "imports" : "monitor";
+        ActiveTab = tab == "bulk" ? "bulk" : tab == "imports" || editId.HasValue ? "imports" : "monitor";
         await LoadAsync(ct);
+        if (ActiveTab == "bulk" && BulkRows.Count == 0) BulkRows.Add(new BulkImportRow());
         if (!editId.HasValue) return;
         var entry = View.Ingredients.FirstOrDefault(x => x.Id == editId.Value);
         if (entry is null) return;
@@ -99,6 +113,55 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         return RedirectToPage(new { tab = "imports" });
     }
 
+    public async Task<IActionResult> OnPostBulkImportAsync(CancellationToken ct)
+    {
+        ActiveTab = "bulk";
+        await LoadAsync(ct);
+        var rows = (BulkRows ?? new()).Where(r =>
+            !string.IsNullOrWhiteSpace(r.ItemName) || r.Quantity > 0m || r.UnitPrice > 0m || r.TotalPrice > 0m).ToList();
+        if (rows.Count == 0)
+        {
+            Error = "Vui lòng nhập ít nhất một nguyên liệu.";
+            BulkRows = new List<BulkImportRow> { new() };
+            return Page();
+        }
+        var purchaseDate = string.IsNullOrWhiteSpace(BulkPurchaseDate) ? Today : BulkPurchaseDate.Trim();
+        var errors = new List<string>();
+        var saved = 0;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            var catalogItem = View.Catalog.FirstOrDefault(c => string.Equals(c.Name, (row.ItemName ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase));
+            var unit = string.IsNullOrWhiteSpace(row.Unit) ? catalogItem?.Unit ?? string.Empty : row.Unit.Trim();
+            string? subUnit = null;
+            decimal? subFactor = null;
+            if (POS.Core.Services.StandardMeasurement.IsPackaging(unit))
+            {
+                var conv = catalogItem?.Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, unit, StringComparison.OrdinalIgnoreCase))
+                    ?? catalogItem?.Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, catalogItem.Unit, StringComparison.OrdinalIgnoreCase));
+                if (conv is not null)
+                {
+                    subUnit = conv.ToUnit;
+                    subFactor = conv.Factor;
+                }
+            }
+            var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
+                null, row.ItemName, unit, row.Quantity, row.UnitPrice, row.TotalPrice, purchaseDate, row.ExpiryDate, row.Note,
+                Supplier: BulkSupplier, SubUnit: subUnit, SubFactor: subFactor), ct);
+            if (result.IsSuccess) saved++;
+            else errors.Add($"Dòng {i + 1} ({row.ItemName ?? "?"}): {result.Error!.Message}");
+        }
+        if (errors.Count > 0)
+        {
+            Error = saved > 0
+                ? $"Đã nhập {saved}/{rows.Count} dòng. " + string.Join(" ", errors.Take(4))
+                : string.Join(" ", errors.Take(4));
+            BulkRows = rows;
+            return Page();
+        }
+        Toast = $"Đã nhập {saved} nguyên liệu (mỗi nguyên liệu là một thẻ riêng).";
+        return RedirectToPage(new { tab = "imports" });
+    }
     public async Task<IActionResult> OnPostOpenAsync(int id, decimal openQty, string? openedDate, decimal? openedShelfLifeDays, CancellationToken ct)
     {
         var result = await openHandler.HandleAsync(id, openQty, openedDate, openedShelfLifeDays, ct);
