@@ -10,14 +10,6 @@
 <partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Công thức", "/recipes?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue ? "Sửa công thức" : "Thêm công thức", "/recipes?tab=entry", !isList) }' />
 
 <section class="page-panel" hidden="@(isList ? null : "hidden")">
-  <div class="module-head card">
-    <div>
-      <div class="music-kicker">Công thức</div>
-      <h2>Công thức pha chế (@Model.View.Recipes.Count)</h2>
-      <p class="hint">Định lượng nguyên liệu và cách pha chế. Giá vốn và chi phí xem ở trang Thu chi.</p>
-    </div>
-    <a class="btn btn-primary" href="/recipes?tab=entry">Thêm công thức</a>
-  </div>
   <section class="recipe-bento" aria-label="Danh sách công thức">
     @foreach (var r in Model.View.Recipes)
     {
