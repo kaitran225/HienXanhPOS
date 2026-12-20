@@ -141,7 +141,12 @@
 /* Master ingredient boards: each master ingredient has its own kanban of batch cards */
 .master-boards { display: grid; gap: 18px; }
 .master-board { display: block; padding: 0; border: 1px solid var(--border); border-radius: 24px; overflow: hidden; background: var(--surface); box-shadow: 0 10px 26px -22px rgba(0,0,0,.35); }
-.master-board-head { display: grid; gap: 6px; padding: 16px 18px; border-radius: 24px; background: var(--surface); color: var(--text); }
+.master-board-head { display: grid; gap: 3px; padding: 12px 16px; border-radius: 24px; background: var(--surface); color: var(--text); }
+.master-board-head .ingredient-title strong { font-size: calc(15px * var(--type-scale)); }
+.master-board-head .ingredient-title .badge { padding: 2px 8px; font-size: calc(11px * var(--type-scale)); }
+.master-board-head .ingredient-meta { font-size: calc(12px * var(--type-scale)); line-height: 1.45; }
+.master-board-head .ingredient-dates { font-size: calc(11.5px * var(--type-scale)); line-height: 1.45; color: var(--muted); }
+.master-board-head .ingredient-note { font-size: calc(11.5px * var(--type-scale)); color: var(--muted); }
 .master-board-head .ingredient-meta, .master-board-head .ingredient-dates, .master-board-head .ingredient-note { display: block; }
 .master-board-head .ingredient-title-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
 .master-board-empty { margin: 0; }
@@ -150,15 +155,25 @@
 .master-kanban[data-hide~="opened"] [data-master-col="opened"],
 .master-kanban[data-hide~="soon"] [data-master-col="soon"],
 .master-kanban[data-hide~="done"] [data-master-col="done"] { display: none; }
-.master-kanban-col { display: grid; gap: 8px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
-.master-kb-head { display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--type-scale)); font-weight: 700; }
-.master-kb-head .kanban-count { margin-left: auto; min-width: 20px; height: 20px; font-size: calc(11px * var(--type-scale)); }
-.master-kb-body { display: grid; gap: 6px; align-content: start; min-height: 44px; }
-.master-kb-empty { margin: 0; padding: 8px 0; text-align: center; color: var(--muted); font-size: calc(11.5px * var(--type-scale)); }
-.master-kanban .master-batch-card { padding: 8px; border-radius: 12px; background: var(--surface); }
+.master-kanban-col { display: grid; gap: 5px; min-width: 0; padding: 6px 7px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); align-content: start; }
+.master-kanban-col.is-empty { padding: 5px 7px; }
+.master-kanban-col.is-empty .master-kb-body { min-height: 0; }
+.master-kanban-col.is-empty .master-kb-empty { padding: 1px 0; }
+.master-kb-head { display: flex; align-items: center; gap: 5px; font-size: calc(11.5px * var(--type-scale)); font-weight: 700; }
+.master-kb-head .kanban-count { margin-left: auto; min-width: 18px; height: 18px; font-size: calc(10.5px * var(--type-scale)); }
+.master-kb-body { display: grid; gap: 4px; align-content: start; min-height: 0; }
+.master-kb-empty { margin: 0; padding: 2px 0; text-align: center; color: var(--muted); font-size: calc(11px * var(--type-scale)); }
+.master-kanban .master-batch-card { gap: 3px; padding: 6px 8px; border-radius: 10px; background: var(--surface); }
 .master-kanban .master-batch-card.is-opened { background: var(--accent-soft); }
-.master-batch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.master-batch-actions .btn { min-height: 28px; padding: 0 8px; border-radius: 8px; font-size: calc(11px * var(--type-scale)); }
+.master-kanban .master-batch-top strong { font-size: calc(12px * var(--type-scale)); }
+.master-kanban .master-batch-top .badge, .master-kanban .master-batch-foot .badge { font-size: calc(10px * var(--type-scale)); padding: 1px 6px; }
+.master-kanban .master-batch-price { margin-left: auto; font-size: calc(10.5px * var(--type-scale)); }
+.master-kanban .master-batch-meta { gap: 0 4px; font-size: calc(10.5px * var(--type-scale)); line-height: 1.35; }
+.master-kanban .master-batch-meta span + span::before { content: "· "; color: var(--muted); }
+.master-kanban .master-batch-foot { gap: 4px; justify-content: space-between; }
+.master-batch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-left: auto; }
+.master-batch-actions .btn { min-height: 24px; padding: 0 7px; border-radius: 7px; font-size: calc(10.5px * var(--type-scale)); }
+.master-kanban .master-batch-link { margin-left: 0; font-size: calc(10.5px * var(--type-scale)); }
 .kanban-dot.dot-info { background: var(--info); }
 .kanban-col-toggles { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .kanban-col-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: calc(11px * var(--type-scale)); font-weight: 600; cursor: pointer; transition: opacity .15s ease, background .15s ease; }
@@ -179,7 +194,9 @@
 details.master-board[open] > .master-board-head { border-radius: 24px 24px 0 0; }
 .master-board-caret { flex: none; margin: 0 2px; color: var(--muted); transition: transform .18s ease, color .18s ease; }
 details.master-board[open] .master-board-caret { transform: rotate(180deg); color: var(--text); }
-.master-board-body { display: grid; gap: 12px; padding: 0 18px 18px; background: var(--surface); }
+.master-board-body { display: grid; gap: 7px; padding: 0 16px 14px; background: var(--surface); }
+.master-board-body .ingredient-recipes { font-size: calc(11.5px * var(--type-scale)); }
+.master-board-body .ingredient-recipes summary { padding: 1px 0; }
 .master-board-head:hover .ingredient-title strong { color: var(--primary); }
 .master-board:hover { border-color: var(--border-strong, var(--border)); }
 @media (max-width: 720px) {
