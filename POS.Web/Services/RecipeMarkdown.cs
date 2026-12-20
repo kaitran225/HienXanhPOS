@@ -37,6 +37,12 @@ public static partial class RecipeMarkdown
                 return m.Value;
             return $"<a href=\"{rawUrl}\" target=\"_blank\" rel=\"noopener\">{m.Groups[1].Value}</a>";
         });
+        encoded = IngredientRef().Replace(encoded, m =>
+        {
+            var name = m.Groups[1].Value;
+            var href = "/inventory?tab=monitor&amp;ingredient=" + Uri.EscapeDataString(WebUtility.HtmlDecode(name));
+            return $"<a class=\"recipe-ing-ref\" href=\"{href}\" title=\"Xem trong kho nguyên liệu\">{name}</a>";
+        });
         return encoded;
     }
 
@@ -57,4 +63,6 @@ public static partial class RecipeMarkdown
 
     [GeneratedRegex(@"\[([^\]]+)\]\(([^)\s]+)\)")]
     private static partial Regex Link();
+    [GeneratedRegex(@"\[\[([^\[\]]+)\]\]")]
+    private static partial Regex IngredientRef();
 }

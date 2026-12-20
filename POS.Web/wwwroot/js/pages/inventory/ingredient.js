@@ -202,6 +202,15 @@ document.addEventListener('keydown', (event) => {
 });
 
 document.querySelector('#ing-cat-search')?.addEventListener('input', (e) => filterList(e.target, '#ingredient-catalog-list'));
+const backLinkIngredient = new URLSearchParams(window.location.search).get('ingredient');
+if (backLinkIngredient) {
+  const searchInput = document.querySelector('#ing-cat-search');
+  const monitorPanel = document.querySelector('.page-panel:not([hidden]) #ingredient-catalog-list');
+  if (searchInput && monitorPanel) {
+    searchInput.value = backLinkIngredient;
+    filterList(searchInput, '#ingredient-catalog-list');
+  }
+}
 document.querySelector('#ing-import-search')?.addEventListener('input', (e) => filterList(e.target, '#ingredients-list'));
 
 const totalInput = document.querySelector('#total-price');

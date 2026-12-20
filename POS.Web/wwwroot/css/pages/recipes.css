@@ -146,3 +146,6 @@ body.recipes-fixed-page .recipe-panel-head { position: sticky; top: 0; z-index: 
 .rich-surface em, .rich-surface i { font-style: italic; }
 .rich-surface code { font-family: var(--font-mono); font-size: calc(12px * var(--type-scale)); padding: 1px 4px; border-radius: 5px; background: var(--surface-3); }
 .rich-surface a { color: var(--primary); text-decoration: underline; }
+.rich-surface .rich-ing, .recipe-ing-ref { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: .94em; text-decoration: none; border: 1px solid transparent; }
+.rich-surface .rich-ing { border-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+a.recipe-ing-ref:hover, a.recipe-ing-ref:focus-visible { border-color: var(--accent); text-decoration: none; }

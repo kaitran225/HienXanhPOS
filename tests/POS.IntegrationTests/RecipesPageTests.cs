@@ -21,7 +21,7 @@ public sealed class RecipesPageTests : IClassFixture<TestWebAppFactory>
         var save = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/recipes?handler=Save", new Dictionary<string, string>
         {
             ["Title"] = "Test Recipe",
-            ["Steps"] = "Pha chế",
+            ["Steps"] = "Pha chế [[Bột cà phê]] 20g",
             ["Items[0].IngredientName"] = "Bột cà phê",
             ["Items[0].Quantity"] = "10",
             ["Items[0].Unit"] = "g",
@@ -35,6 +35,8 @@ public sealed class RecipesPageTests : IClassFixture<TestWebAppFactory>
         var afterHtml = System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync());
         Assert.Contains("Test Recipe", afterHtml);
         Assert.Contains("hoặc 0.5gói", afterHtml);
+        Assert.Contains("recipe-ing-ref", afterHtml);
+        Assert.Contains("tab=monitor&ingredient=", afterHtml);
         var entryHtml = await client.GetStringAsync("/recipes?tab=entry");
         Assert.Contains("name=\"Items[0].AltQuantity\"", entryHtml);
         Assert.Contains("name=\"Items[0].AltUnit\"", entryHtml);
