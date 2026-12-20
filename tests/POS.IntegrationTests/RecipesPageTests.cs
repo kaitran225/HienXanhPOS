@@ -39,6 +39,12 @@ public sealed class RecipesPageTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("name=\"Items[0].AltQuantity\"", entryHtml);
         Assert.Contains("name=\"Items[0].AltUnit\"", entryHtml);
         Assert.Contains("placeholder=\"SL phụ\"", entryHtml);
+        Assert.Contains("data-rich-editor", entryHtml);
+        Assert.Contains("data-rich-cmd=\"bold\"", entryHtml);
+        var recipes = await _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IRecipeRepository>().GetRecipesAsync();
+        var saved = recipes.Single(r => r.Title == "Test Recipe");
+        var editHtml = await client.GetStringAsync($"/recipes?tab=entry&editId={saved.Id}");
+        Assert.Contains($"name=\"EditId\" value=\"{saved.Id}\"", editHtml);
 
         var handler = _factory.Services.GetRequiredService<SaveRecipeHandler>();
         var invalid = await handler.HandleAsync(new SaveRecipeRequest(null, "Bad", null, "", null, new[] { new RecipeItemInput { IngredientName = "X", Quantity = 0, Unit = "g" } }));
