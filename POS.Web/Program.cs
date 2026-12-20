@@ -62,6 +62,7 @@ builder.Services.AddSingleton<ReceiptBuilder>();
 builder.Services.AddSingleton<IRecipeCostService, RecipeCostService>();
 builder.Services.AddSingleton<IMenuStockEstimator, MenuStockEstimator>();
 builder.Services.AddSingleton<ISalesReportService, SalesReportService>();
+builder.Services.AddSingleton<CostConfigStore>();
 builder.Services.AddSingleton<CostBreakdownService>();
 builder.Services.AddSingleton<GetInventoryHandler>();
 builder.Services.AddSingleton<SaveIngredientHandler>();

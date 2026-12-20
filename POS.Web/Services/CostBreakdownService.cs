@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Options;
 using POS.Web.Options;
 
 namespace POS.Web.Services;
@@ -13,25 +12,40 @@ public sealed record CostBreakdown(
     decimal? Profit);
 
 /// <summary>Full per-cup cost model from the cost template: ingredients + supplies + operating + labor.</summary>
-public sealed class CostBreakdownService
+public sealed class CostBreakdownService(CostConfigStore store)
 {
-    private readonly CostOptions _options;
+    public CostOptions Options => store.Get();
 
-    public CostBreakdownService(IOptions<CostOptions> options) => _options = options.Value;
+    public decimal SuppliesPerCup
+    {
+        get
+        {
+            var options = Options;
+            return (options.Supplies ?? new())
+                .Where(s => s.PackQuantity > 0m)
+                .Sum(s => s.PackPrice / s.PackQuantity * s.PerCup);
+        }
+    }
 
-    public CostOptions Options => _options;
+    public decimal MonthlyOperating => (Options.Operating ?? new()).Sum(o => o.MonthlyAmount);
 
-    public decimal SuppliesPerCup => (_options.Supplies ?? new())
-        .Where(s => s.PackQuantity > 0m)
-        .Sum(s => s.PackPrice / s.PackQuantity * s.PerCup);
+    public decimal OperatingPerCup
+    {
+        get
+        {
+            var options = Options;
+            return options.CupsPerDay > 0m ? MonthlyOperating / options.DaysPerMonth / options.CupsPerDay : 0m;
+        }
+    }
 
-    public decimal MonthlyOperating => (_options.Operating ?? new()).Sum(o => o.MonthlyAmount);
-
-    public decimal OperatingPerCup => _options.CupsPerDay > 0m
-        ? MonthlyOperating / _options.DaysPerMonth / _options.CupsPerDay
-        : 0m;
-
-    public decimal LaborPerCup => _options.CupsPerDay > 0m ? _options.DailyLabor / _options.CupsPerDay : 0m;
+    public decimal LaborPerCup
+    {
+        get
+        {
+            var options = Options;
+            return options.CupsPerDay > 0m ? options.DailyLabor / options.CupsPerDay : 0m;
+        }
+    }
 
     public CostBreakdown For(decimal? ingredientCost, decimal? sellPrice)
     {
