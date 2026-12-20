@@ -58,6 +58,17 @@ public static class RecipeCostCalculator
             }
 
             var factor = FindUnitFactor(recipeKey, purchaseKey, catalogItem);
+            var effectiveQuantity = quantity;
+            if (factor is null && item.AltQuantity is > 0m && !string.IsNullOrWhiteSpace(item.AltUnit))
+            {
+                var altKey = NormalizeUnit(item.AltUnit);
+                var altFactor = altKey.Length == 0 ? null : FindUnitFactor(altKey, purchaseKey, catalogItem);
+                if (altFactor is not null)
+                {
+                    factor = altFactor;
+                    effectiveQuantity = item.AltQuantity.Value;
+                }
+            }
             if (factor is null)
             {
                 missing++;
@@ -70,7 +81,7 @@ public static class RecipeCostCalculator
                 continue;
             }
 
-            var lineCost = quantity * unitPrice * factor.Value;
+            var lineCost = effectiveQuantity * unitPrice * factor.Value;
             knownCost += lineCost;
             result.Lines.Add(new RecipeLineCostResult
             {

@@ -44,6 +44,8 @@ public sealed class RecipeItemInput
     public string? IngredientName { get; set; }
     public decimal Quantity { get; set; }
     public string? Unit { get; set; }
+    public decimal? AltQuantity { get; set; }
+    public string? AltUnit { get; set; }
     public string? Note { get; set; }
 }
 
@@ -78,12 +80,25 @@ public sealed class SaveRecipeHandler(IRecipeRepository repo, IRecipeCostService
                 return Result<int>.Failure(new Error("validation", rawName.Length == 0 ? "Vui lòng chọn nguyên liệu." : $"Không tìm thấy nguyên liệu \"{rawName}\" trong danh mục."));
             if (string.IsNullOrWhiteSpace(item.Unit) || !StandardMeasurement.TryStandardize(item.Unit, out var unitCode))
                 return Result<int>.Failure(new Error("validation", "Đơn vị nguyên liệu không hợp lệ."));
+            decimal? altQuantity = null;
+            string? altUnit = null;
+            if (item.AltQuantity is > 0 || !string.IsNullOrWhiteSpace(item.AltUnit))
+            {
+                if (item.AltQuantity is not > 0m)
+                    return Result<int>.Failure(new Error("validation", "Số lượng phụ phải lớn hơn 0."));
+                if (string.IsNullOrWhiteSpace(item.AltUnit) || !StandardMeasurement.TryStandardize(item.AltUnit, out var altUnitCode))
+                    return Result<int>.Failure(new Error("validation", "Đơn vị phụ không hợp lệ."));
+                altQuantity = item.AltQuantity;
+                altUnit = altUnitCode;
+            }
             standardizedItems.Add(new RecipeIngredient
             {
                 IngredientId = catalogItem.Id,
                 IngredientName = catalogItem.Name,
                 Quantity = item.Quantity,
                 Unit = unitCode,
+                AltQuantity = altQuantity,
+                AltUnit = altUnit,
                 Note = string.IsNullOrWhiteSpace(item.Note) ? null : item.Note.Trim()
             });
         }

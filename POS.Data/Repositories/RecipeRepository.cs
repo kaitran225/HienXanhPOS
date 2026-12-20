@@ -33,7 +33,7 @@ public async Task<IReadOnlyList<NotebookRecipe>> GetRecipesAsync(CancellationTok
 
     var byId = list.ToDictionary(r => r.Id);
     await using (var itemCmd = conn.CreateTextCommand(
-        "SELECT ri.id, ri.recipe_id, ri.ingredient_id, i.name, ri.quantity, COALESCE(ri.unit, ''), ri.note " +
+        "SELECT ri.id, ri.recipe_id, ri.ingredient_id, i.name, ri.quantity, COALESCE(ri.unit, ''), ri.alt_quantity, COALESCE(ri.alt_unit, ''), ri.note " +
         "FROM recipe_ingredients ri JOIN ingredients i ON i.id = ri.ingredient_id ORDER BY ri.recipe_id, ri.id"))
     await using (var reader = await itemCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
     {
@@ -48,7 +48,9 @@ public async Task<IReadOnlyList<NotebookRecipe>> GetRecipesAsync(CancellationTok
                 IngredientName = reader.GetString(3),
                 Quantity = reader.GetDecimal(4),
                 Unit = reader.GetString(5),
-                Note = reader.IsDBNull(6) ? null : reader.GetString(6)
+                AltQuantity = reader.IsDBNull(6) ? null : reader.GetDecimal(6),
+                AltUnit = reader.IsDBNull(7) || string.IsNullOrWhiteSpace(reader.GetString(7)) ? null : reader.GetString(7),
+                Note = reader.IsDBNull(8) ? null : reader.GetString(8)
             });
         }
     }
@@ -162,11 +164,13 @@ private static async Task InsertRecipeItemsAsync(DbConnection conn, NotebookReci
     foreach (var item in recipe.Items)
     {
         await using var cmd = conn.CreateTextCommand(
-            "INSERT INTO recipe_ingredients (recipe_id, ingredient_id, quantity, unit, note) VALUES (@RecipeId, @IngredientId, @Quantity, @Unit, @Note)");
+            "INSERT INTO recipe_ingredients (recipe_id, ingredient_id, quantity, unit, alt_quantity, alt_unit, note) VALUES (@RecipeId, @IngredientId, @Quantity, @Unit, @AltQuantity, @AltUnit, @Note)");
         cmd.Parameters.AddWithValue("@RecipeId", recipe.Id);
         cmd.Parameters.AddWithValue("@IngredientId", item.IngredientId ?? 0);
         cmd.Parameters.AddWithValue("@Quantity", item.Quantity);
         cmd.Parameters.AddWithValue("@Unit", item.Unit ?? "");
+        cmd.Parameters.AddWithValue("@AltQuantity", item.AltQuantity is > 0 ? item.AltQuantity.Value : DBNull.Value);
+        cmd.Parameters.AddWithValue("@AltUnit", (object?)NullIfBlank(item.AltUnit) ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Note", (object?)NullIfBlank(item.Note) ?? DBNull.Value);
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -178,6 +182,8 @@ private static string FormatIngredientLine(RecipeIngredient item)
     var unit = (item.Unit ?? string.Empty).Trim();
     var qty = item.Quantity > 0 ? item.Quantity.ToString("0.##", CultureInfo.InvariantCulture) : "";
     var line = $"{name} {qty}{unit}".Trim();
+    if (item.AltQuantity is > 0 && !string.IsNullOrWhiteSpace(item.AltUnit))
+        line += $" hoặc {item.AltQuantity.Value.ToString("0.##", CultureInfo.InvariantCulture)}{item.AltUnit.Trim()}";
     if (!string.IsNullOrWhiteSpace(item.Note)) line += $" ({item.Note.Trim()})";
     return line;
 }

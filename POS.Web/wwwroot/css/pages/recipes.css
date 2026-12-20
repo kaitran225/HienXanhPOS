@@ -24,11 +24,15 @@
 .sales-day { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface-2); }
 .sales-day-head { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: calc(13px * var(--type-scale)); }
 
-.recipe-item-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 96px 120px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 8px; }
+.recipe-item-row { display: grid; grid-template-columns: minmax(170px, 1.3fr) 76px 108px 40px 86px 124px minmax(140px, 1fr); gap: 6px; align-items: center; margin-bottom: 8px; }
 .recipe-item-row .input { min-width: 0; }
-@media (max-width: 640px) {
+.recipe-or { font-size: calc(11px * var(--type-scale)); font-weight: 600; color: var(--muted); text-align: center; white-space: nowrap; }
+.recipe-alt-measure { margin-left: 4px; font-size: calc(11px * var(--type-scale)); color: var(--muted); font-weight: 500; }
+@media (max-width: 760px) {
   .recipe-item-row { grid-template-columns: 1fr 1fr; }
   .recipe-item-row select[data-recipe-ingredient] { grid-column: 1 / -1; }
+  .recipe-item-row .recipe-or { grid-column: 1 / -1; justify-self: start; }
+  .recipe-item-row input[name$=".Note"] { grid-column: 1 / -1; }
 }
 
 .recipe-steps-preview { font-size: calc(12px * var(--type-scale)); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

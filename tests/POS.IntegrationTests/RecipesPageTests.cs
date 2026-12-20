@@ -25,12 +25,20 @@ public sealed class RecipesPageTests : IClassFixture<TestWebAppFactory>
             ["Items[0].IngredientName"] = "Bột cà phê",
             ["Items[0].Quantity"] = "10",
             ["Items[0].Unit"] = "g",
+            ["Items[0].AltQuantity"] = "0.5",
+            ["Items[0].AltUnit"] = "gói",
             ["__RequestVerificationToken"] = token
         }));
         Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
 
         var after = await client.GetAsync("/recipes");
-        Assert.Contains("Test Recipe", System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync()));
+        var afterHtml = System.Net.WebUtility.HtmlDecode(await after.Content.ReadAsStringAsync());
+        Assert.Contains("Test Recipe", afterHtml);
+        Assert.Contains("hoặc 0.5gói", afterHtml);
+        var entryHtml = await client.GetStringAsync("/recipes?tab=entry");
+        Assert.Contains("name=\"Items[0].AltQuantity\"", entryHtml);
+        Assert.Contains("name=\"Items[0].AltUnit\"", entryHtml);
+        Assert.Contains("placeholder=\"SL phụ\"", entryHtml);
 
         var handler = _factory.Services.GetRequiredService<SaveRecipeHandler>();
         var invalid = await handler.HandleAsync(new SaveRecipeRequest(null, "Bad", null, "", null, new[] { new RecipeItemInput { IngredientName = "X", Quantity = 0, Unit = "g" } }));
