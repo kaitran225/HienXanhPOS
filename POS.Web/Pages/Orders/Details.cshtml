@@ -110,11 +110,25 @@
         @{
           var refundRemaining = Math.Max(0m, o.TotalPrice - Model.View.RefundedTotal);
         }
-        <div class="field"><label for="refund-amount">Số tiền hoàn</label><input id="refund-amount" name="amount" type="number" min="1" step="1" max="@refundRemaining.ToString("0", CultureInfo.InvariantCulture)" class="input" placeholder="Tối đa @String.Format(vn, "{0:N0} ₫", refundRemaining)" required></div>
+        <div class="field">
+          <label for="refund-amount">Số tiền hoàn</label>
+          <div class="refund-quick" role="group" aria-label="Chọn nhanh tỷ lệ hoàn tiền">
+            <button type="button" class="btn btn-secondary btn-sm" data-refund-percent="100" title="@String.Format(vn, "{0:N0} ₫", refundRemaining)">100%</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-refund-percent="50" title="@String.Format(vn, "{0:N0} ₫", Math.Round(refundRemaining * 0.5m, 0, MidpointRounding.AwayFromZero))">50%</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-refund-percent="25" title="@String.Format(vn, "{0:N0} ₫", Math.Round(refundRemaining * 0.25m, 0, MidpointRounding.AwayFromZero))">25%</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-refund-percent="custom">Khác</button>
+          </div>
+          <input id="refund-amount" name="amount" type="number" min="1" step="1" max="@refundRemaining.ToString("0", CultureInfo.InvariantCulture)" class="input" placeholder="Tối đa @String.Format(vn, "{0:N0} ₫", refundRemaining)" required>
+          <p class="hint">Còn có thể hoàn: @String.Format(vn, "{0:N0} ₫", refundRemaining)</p>
+        </div>
         <div class="field"><label for="refund-method">Phương thức</label><select id="refund-method" name="method" class="input"><option value="Cash">Tiền mặt</option><option value="Transfer">Chuyển khoản</option><option value="Card">Thẻ</option></select></div>
         <div class="field"><label for="refund-reason">Lý do</label><input id="refund-reason" name="reason" class="input"></div>
       </div>
       <div class="modal-actions"><button type="submit" class="btn btn-danger">Hoàn tiền</button></div>
     </form>
   </section>
+}
+
+@section Scripts {
+  <script type="module" src="/js/pages/orders/refund.js" asp-append-version="true"></script>
 }

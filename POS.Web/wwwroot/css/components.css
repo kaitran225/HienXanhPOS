@@ -300,3 +300,7 @@ body.modal-open .bottom-nav { display: none !important; }
 .order-edit-fields label { display: inline-flex; align-items: center; gap: 5px; font-size: calc(11.5px * var(--type-scale)); color: var(--muted); }
 .order-edit-fields .input { width: 96px; min-height: 32px; padding: 4px 8px; font-size: calc(12px * var(--type-scale)); }
 .row-actions form[data-confirm] { margin: 0; }
+
+.refund-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.refund-quick .btn { min-height: 30px; padding: 0 10px; }
+.refund-quick .btn.active { border-color: var(--primary); color: var(--primary); background: var(--accent-soft); font-weight: 700; }
