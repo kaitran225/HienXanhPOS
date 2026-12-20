@@ -134,6 +134,7 @@
   <section class="card">
     <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa công thức" : "Thêm công thức")</h2></div>
     <form method="post" asp-page-handler="Save">
+      <input type="hidden" name="EditId" value="@Model.EditId" />
       <div class="form-grid">
         <div class="field"><label for="r-title">Tên công thức</label><input id="r-title" name="Title" class="input" value="@Model.Title" required></div>
         <div class="field"><label for="r-menu-item">Món / đồ uống</label>
@@ -146,8 +147,18 @@
           </select>
         </div>
         <div class="field field-wide">
-          <label for="r-steps">Các bước (hỗ trợ markdown)</label>
-          <textarea id="r-steps" name="Steps" class="input" rows="4" placeholder="Mỗi dòng là một bước. Hỗ trợ **đậm**, *nghiêng*, `code`, - danh sách.">@Model.Steps</textarea>
+          <label for="r-steps-editor">Các bước</label>
+          <div class="rich-editor" data-rich-editor>
+            <div class="rich-toolbar" role="toolbar" aria-label="Định dạng các bước">
+              <button type="button" class="rich-btn" data-rich-cmd="bold" title="Đậm" aria-label="Đậm"><strong>B</strong></button>
+              <button type="button" class="rich-btn" data-rich-cmd="italic" title="Nghiêng" aria-label="Nghiêng"><em>I</em></button>
+              <button type="button" class="rich-btn" data-rich-cmd="code" title="Mã" aria-label="Mã"><span class="rich-btn-code">&lt;/&gt;</span></button>
+              <button type="button" class="rich-btn" data-rich-cmd="link" title="Liên kết" aria-label="Liên kết">Liên kết</button>
+              <button type="button" class="rich-btn" data-rich-cmd="clear" title="Xoá định dạng" aria-label="Xoá định dạng">Xoá định dạng</button>
+            </div>
+            <div id="r-steps-editor" class="rich-surface" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Các bước pha chế" data-placeholder="Mỗi dòng là một bước. Dùng thanh công cụ để định dạng."></div>
+          </div>
+          <textarea id="r-steps" name="Steps" hidden>@Model.Steps</textarea>
         </div>
       </div>
       <div class="field"><label for="r-note">Ghi chú</label><input id="r-note" name="Note" class="input" value="@Model.Note"></div>
@@ -225,5 +236,6 @@
 </section>
 @section Scripts {
   <script type="module" src="/js/pages/recipes/editor.js" asp-append-version="true"></script>
+  <script type="module" src="/js/pages/recipes/rich-editor.js" asp-append-version="true"></script>
   <script type="module" src="/js/pages/recipes/list.js" asp-append-version="true"></script>
 }
