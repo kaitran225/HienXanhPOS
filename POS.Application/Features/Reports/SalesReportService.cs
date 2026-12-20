@@ -95,6 +95,11 @@ public sealed class SalesReportService : ISalesReportService
             row.Revenue += item.Revenue;
         }
 
+        var financeIncome = finance.Sum(e => e.Income);
+        var financeExpense = finance.Sum(e => e.Expense);
+        // Sales revenue (POS orders + counted manual sales-log lines) is income for the period,
+        // alongside any manually recorded finance income entries.
+        var totalIncome = financeIncome + totalRevenue;
         var dailySalesLog = countedSalesLog
             .GroupBy(e => e.SaleDate)
             .ToDictionary(g => g.Key, g => new { Revenue = g.Sum(e => e.Quantity * e.UnitPrice) });
@@ -157,10 +162,10 @@ public sealed class SalesReportService : ISalesReportService
             Hourly = hourly.ToList(),
             Finance = new FinanceSummary
             {
-                Income = finance.Sum(e => e.Income),
-                Expense = finance.Sum(e => e.Expense),
+                Income = totalIncome,
+                Expense = financeExpense,
                 Count = finance.Count,
-                Balance = finance.Sum(e => e.Income) - finance.Sum(e => e.Expense)
+                Balance = totalIncome - financeExpense
             }
         };
     }

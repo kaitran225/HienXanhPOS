@@ -48,6 +48,12 @@ public sealed class SalesLogPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(20000m, autoReport.Summary.SalesLogRevenue);
         Assert.Equal(1, autoReport.Summary.SalesLogCount);
         Assert.Equal(0, autoReport.Summary.SalesLogExcludedCount);
+        var financeEntries = await _factory.Services.GetRequiredService<IFinanceRepository>().GetFinanceAsync(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        var manualFinanceIncome = financeEntries.Sum(e => e.Income);
+        var manualFinanceExpense = financeEntries.Sum(e => e.Expense);
+        Assert.Equal(autoReport.Summary.TotalRevenue + manualFinanceIncome, autoReport.Finance.Income);
+        Assert.Equal(manualFinanceExpense, autoReport.Finance.Expense);
+        Assert.Equal(autoReport.Finance.Income - autoReport.Finance.Expense, autoReport.Finance.Balance);
 
         var update = await _factory.Services.GetRequiredService<SaveSalesLogHandler>().HandleAsync(
             new SaveSalesLogRequest(save.Value, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Cà phê đen", 1, 20000m, null, "exclude"));
