@@ -37,7 +37,7 @@ const translations = {
     dashboard: 'Bảng điều khiển', brandHome: 'Hiên Xanh', todayLower: 'hôm nay', thisWeek: 'tuần này',
     today: 'Hôm nay', week7: '7 ngày', storeInfo: 'Thông tin quán', themeToggle: 'Sáng / tối',
     taxLoyalty: 'Thuế và tích điểm', music: 'Nhạc', languageInstall: 'Ngôn ngữ & cài đặt ứng dụng',
-    langToggle: 'VI | EN', installPwa: 'Tải ứng dụng',
+    langToggle: 'VI | EN',
     backupTitle: 'Sao lưu & khôi phục dữ liệu', backupHint: 'Xuất danh mục, thực đơn, nguyên liệu, công thức, khách hàng và bàn dưới dạng JSON. Khôi phục sẽ thay thế các bảng này.',
     exportJson: 'Xuất JSON', importJson: 'Nhập JSON'
   },
@@ -46,7 +46,7 @@ const translations = {
     dashboard: 'Dashboard', brandHome: 'Hien Xanh', todayLower: 'today', thisWeek: 'this week',
     today: 'Today', week7: '7 days', storeInfo: 'Store information', themeToggle: 'Light / dark',
     taxLoyalty: 'Tax & loyalty', music: 'Music', languageInstall: 'Language & app install',
-    langToggle: 'EN | VI', installPwa: 'Download app',
+    langToggle: 'EN | VI',
     backupTitle: 'Backup & restore data', backupHint: 'Exports categories, menu, ingredients, recipes, customers and tables as JSON. Restoring replaces these tables.',
     exportJson: 'Export JSON', importJson: 'Import JSON'
   }
@@ -68,28 +68,7 @@ document.querySelector('#lang-toggle')?.addEventListener('click', () => {
   applyLang(currentLang);
 });
 
-// PWA install flow: the /install page drives the UI; this keeps the deferred prompt and shell worker.
-let deferredPrompt = null;
-window.addEventListener('beforeinstallprompt', (event) => {
-  event.preventDefault();
-  deferredPrompt = event;
-  window.dispatchEvent(new CustomEvent('hx:install-available'));
-});
-window.hxInstallAvailable = () => Boolean(deferredPrompt);
-window.hxInstallApp = async () => {
-  if (!deferredPrompt) return { outcome: 'unavailable' };
-  const prompt = deferredPrompt;
-  deferredPrompt = null;
-  prompt.prompt();
-  let outcome = 'dismissed';
-  try { outcome = (await prompt.userChoice)?.outcome || 'dismissed'; } catch { /* ignore */ }
-  return { outcome };
-};
-window.addEventListener('appinstalled', () => {
-  deferredPrompt = null;
-  window.dispatchEvent(new CustomEvent('hx:installed'));
-  showToast(currentLang === 'en' ? 'App installed.' : 'Đã cài ứng dụng.');
-});
+// App-shell service worker: caches the shell so the installed app opens fast and stays current.
 if ('serviceWorker' in navigator) {
   const registerShell = () => {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { /* insecure context or unsupported */ });
