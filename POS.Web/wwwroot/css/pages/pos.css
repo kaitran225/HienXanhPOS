@@ -77,8 +77,3 @@
 .held-tab-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
 .split-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
 .split-row.total strong { font-family: var(--font-mono); font-size: calc(22px * var(--type-scale)); color: var(--primary); }
-.pos-scan-btn { flex: none; gap: 6px; }
-@media (max-width: 900px) {
-  .pos-scan-btn .scan-label { display: none; }
-  .pos-scan-btn { padding: 0 10px; min-width: 44px; min-height: 46px; }
-}
