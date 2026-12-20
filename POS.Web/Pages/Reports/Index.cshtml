@@ -11,16 +11,16 @@
     var top = r.TopSelling;
     var maxTop = Math.Max(1, top.DefaultIfEmpty(new POS.Core.Models.SalesReportTopItem()).Max(t => t.Revenue));
 }
-<div class="toolbar-row">
-  <div class="segmented" style="max-width:420px;flex:1">
+<div class="toolbar-row reports-toolbar">
+  <div class="segmented reports-range">
     <a class="segmented-item @(Model.View.Range == "today" ? "active" : "")" href="/reports?range=today">Hôm nay</a>
     <a class="segmented-item @(Model.View.Range == "week" ? "active" : "")" href="/reports?range=week">7 ngày</a>
     <a class="segmented-item @(Model.View.Range == "month" ? "active" : "")" href="/reports?range=month">30 ngày</a>
   </div>
-  <form method="get" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+  <form method="get" class="report-date-filter">
     <input type="hidden" name="range" value="custom">
     <input type="date" name="from" class="input" value="@Model.View.From" aria-label="Từ ngày">
-    <span class="muted">→</span>
+    <span class="muted" aria-hidden="true">→</span>
     <input type="date" name="to" class="input" value="@Model.View.To" aria-label="Đến ngày">
     <button type="submit" class="btn btn-secondary btn-sm">Xem</button>
   </form>
