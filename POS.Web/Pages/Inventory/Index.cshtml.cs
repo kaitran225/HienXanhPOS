@@ -40,6 +40,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? InfoSubUnit { get; set; }
     [BindProperty] public decimal? InfoSubFactor { get; set; }
     [BindProperty] public decimal InfoMinStock { get; set; }
+    [BindProperty] public List<IngredientConversionInput>? InfoConversions { get; set; }
+    [BindProperty] public bool InfoConversionsEdited { get; set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
@@ -75,7 +77,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
 
     public async Task<IActionResult> OnPostInfoAsync(CancellationToken ct)
     {
-        var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote, InfoSubUnit, InfoSubFactor, InfoMinStock), ct);
+        var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote, InfoSubUnit, InfoSubFactor, InfoMinStock, InfoConversions, InfoConversionsEdited), ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã cập nhật thông tin nguyên liệu";
         return RedirectToPage(new { tab = "monitor" });

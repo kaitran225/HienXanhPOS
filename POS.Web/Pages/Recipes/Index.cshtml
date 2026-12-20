@@ -54,30 +54,53 @@
     <form method="post" asp-page-handler="Save">
       <div class="form-grid">
         <div class="field"><label for="r-title">Tên công thức</label><input id="r-title" name="Title" class="input" value="@Model.Title" required></div>
-        <div class="field"><label for="r-steps">Cách làm</label><input id="r-steps" name="Steps" class="input" value="@Model.Steps"></div>
+        <div class="field"><label for="r-menu-item">Món / đồ uống</label>
+          <select id="r-menu-item" name="MenuItemId" class="input">
+            <option value="">— Không gắn —</option>
+            @foreach (var m in Model.MenuItems)
+            {
+              <option value="@m.Id" selected="@(Model.MenuItemId == m.Id ? "selected" : null)">@m.Name</option>
+            }
+          </select>
+        </div>
+        <div class="field field-wide"><label for="r-steps">Cách làm</label><input id="r-steps" name="Steps" class="input" value="@Model.Steps"></div>
       </div>
       <div class="field"><label for="r-note">Ghi chú</label><input id="r-note" name="Note" class="input" value="@Model.Note"></div>
       <h3>Nguyên liệu</h3>
       <div id="recipe-items">
         @for (var i = 0; i < Model.Items.Count; i++)
         {
+          var item = Model.Items[i];
+          var selectedIngredientId = item.IngredientId ?? Model.View.Catalog.FirstOrDefault(c => string.Equals(c.Name, item.IngredientName, StringComparison.OrdinalIgnoreCase))?.Id;
           <div class="recipe-item-row">
-            <input name="Items[@i].IngredientName" class="input" value="@Model.Items[i].IngredientName" placeholder="Nguyên liệu" aria-label="Nguyên liệu">
-            <input name="Items[@i].Quantity" type="number" step="0.01" min="0.01" class="input" value="@Model.Items[i].Quantity" placeholder="SL" aria-label="Số lượng">
+            <select name="Items[@i].IngredientId" class="input" data-recipe-ingredient aria-label="Nguyên liệu" required>
+              <option value="">— Chọn nguyên liệu —</option>
+              @foreach (var c in Model.View.Catalog)
+              {
+                <option value="@c.Id" data-unit="@c.Unit" selected="@(selectedIngredientId == c.Id ? "selected" : null)">@c.Name</option>
+              }
+            </select>
+            <input name="Items[@i].Quantity" type="number" step="0.01" min="0.01" class="input" value="@item.Quantity" placeholder="SL" aria-label="Số lượng">
             <select name="Items[@i].Unit" class="input" aria-label="Đơn vị">
               <option value="">— Đơn vị —</option>
               @foreach (var unit in POS.Core.Services.StandardMeasurement.Catalog)
               {
-                <option value="@unit.Code" selected="@(string.Equals(Model.Items[i].Unit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
+                <option value="@unit.Code" selected="@(string.Equals(item.Unit, unit.Code, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@unit.Code</option>
               }
             </select>
-            <input name="Items[@i].Note" class="input" value="@Model.Items[i].Note" placeholder="Ghi chú" aria-label="Ghi chú">
+            <input name="Items[@i].Note" class="input" value="@item.Note" placeholder="Ghi chú" aria-label="Ghi chú">
           </div>
         }
       </div>
       <template id="recipe-item-template">
         <div class="recipe-item-row">
-          <input name="Items[__index__].IngredientName" class="input" placeholder="Nguyên liệu" aria-label="Nguyên liệu">
+          <select name="Items[__index__].IngredientId" class="input" data-recipe-ingredient aria-label="Nguyên liệu" required>
+            <option value="">— Chọn nguyên liệu —</option>
+            @foreach (var c in Model.View.Catalog)
+            {
+              <option value="@c.Id" data-unit="@c.Unit">@c.Name</option>
+            }
+          </select>
           <input name="Items[__index__].Quantity" type="number" step="0.01" min="0.01" class="input" value="1" placeholder="SL" aria-label="Số lượng">
           <select name="Items[__index__].Unit" class="input" aria-label="Đơn vị">
             <option value="">— Đơn vị —</option>

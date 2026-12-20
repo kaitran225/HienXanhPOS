@@ -29,7 +29,13 @@ public sealed record SaveIngredientRequest(
     string? SubUnit = null,
     decimal? SubFactor = null);
 
-public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null, string? SubUnit = null, decimal? SubFactor = null, decimal MinStock = 0);
+public sealed class IngredientConversionInput
+{
+    public string? FromUnit { get; set; }
+    public string? ToUnit { get; set; }
+    public decimal Factor { get; set; }
+}
+public sealed record SaveIngredientInfoRequest(int Id, string? Name, string? Unit, string? Sku, string? Brand, string? Category = null, string? Storage = null, string? Note = null, string? SubUnit = null, decimal? SubFactor = null, decimal MinStock = 0, IReadOnlyList<IngredientConversionInput>? ExtraConversions = null, bool ReplaceConversions = false);
 
 public sealed class GetInventoryHandler(IIngredientRepository repo)
 {
@@ -142,11 +148,31 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo, IRecip
         if (storage is { Length: > 60 }) return Result.Failure(new Error("validation", "Nơi bảo quản quá dài (tối đa 60 ký tự)."));
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         if (note is { Length: > 300 }) return Result.Failure(new Error("validation", "Ghi chú quá dài (tối đa 300 ký tự)."));
+        var conversions = new List<IngredientConversion>();
+        if (request.ReplaceConversions)
+        {
+            if (subUnit is not null && subFactor is not null)
+                conversions.Add(new IngredientConversion { IngredientId = request.Id, FromUnit = unit, ToUnit = subUnit, Factor = subFactor.Value });
+            foreach (var extra in request.ExtraConversions ?? Array.Empty<IngredientConversionInput>())
+            {
+                if (!StandardMeasurement.TryStandardize(extra.FromUnit, out var from) || !StandardMeasurement.TryStandardize(extra.ToUnit, out var to))
+                    return Result.Failure(new Error("validation", "Đơn vị quy đổi không hợp lệ."));
+                if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+                    return Result.Failure(new Error("validation", "Đơn vị quy đổi phải khác đơn vị gốc."));
+                if (extra.Factor <= 0m)
+                    return Result.Failure(new Error("validation", "Hệ số quy đổi phải lớn hơn 0."));
+                if (conversions.Any(c => string.Equals(c.FromUnit, from, StringComparison.OrdinalIgnoreCase) && string.Equals(c.ToUnit, to, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                conversions.Add(new IngredientConversion { IngredientId = request.Id, FromUnit = from, ToUnit = to, Factor = extra.Factor });
+            }
+        }
         try
         {
             var ok = await repo.UpdateIngredientInfoAsync(request.Id, name, unit, sku, brand, category, storage, note, request.MinStock, ct).ConfigureAwait(false);
             if (!ok) return Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
-            if (subUnit is not null && subFactor is not null)
+            if (request.ReplaceConversions)
+                await repo.ReplaceIngredientConversionsAsync(request.Id, conversions, ct).ConfigureAwait(false);
+            else if (subUnit is not null && subFactor is not null)
                 await repo.UpsertIngredientConversionAsync(request.Id, unit, subUnit, subFactor.Value, ct).ConfigureAwait(false);
             await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
             return Result.Success();

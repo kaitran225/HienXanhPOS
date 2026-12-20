@@ -77,10 +77,37 @@ function syncAllSubunits() {
   });
 }
 
+function reindexConversions(list) {
+  if (!list) return;
+  list.querySelectorAll('.unit-conv-row').forEach((row, index) => {
+    row.querySelectorAll('[name^="InfoConversions["]').forEach((field) => {
+      field.name = field.name.replace(/InfoConversions\[\d+\]/, `InfoConversions[${index}]`);
+    });
+  });
+}
 document.addEventListener('click', (event) => {
   const open = event.target.closest('[data-action="open-modal"]');
   if (open) {
     openModal(document.getElementById(open.dataset.target || ''));
+    return;
+  }
+  const addConv = event.target.closest('[data-action="add-conversion"]');
+  if (addConv) {
+    const template = document.getElementById(addConv.dataset.template || '');
+    const list = addConv.closest('form')?.querySelector('[data-conversion-rows]');
+    if (!template || !list) return;
+    const index = list.querySelectorAll('.unit-conv-row').length;
+    const row = template.content.firstElementChild.cloneNode(true);
+    row.innerHTML = row.innerHTML.replaceAll('__index__', String(index));
+    list.appendChild(row);
+    reindexConversions(list);
+    return;
+  }
+  const removeConv = event.target.closest('[data-action="remove-conversion"]');
+  if (removeConv) {
+    const list = removeConv.closest('[data-conversion-rows]');
+    removeConv.closest('.unit-conv-row')?.remove();
+    reindexConversions(list);
     return;
   }
   if (event.target.closest('[data-action="close-modal"]')) closeModals();

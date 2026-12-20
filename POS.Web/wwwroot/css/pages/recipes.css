@@ -23,3 +23,10 @@
 .sales-days { display: grid; gap: 12px; }
 .sales-day { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface-2); }
 .sales-day-head { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: calc(13px * var(--type-scale)); }
+
+.recipe-item-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 96px 120px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 8px; }
+.recipe-item-row .input { min-width: 0; }
+@media (max-width: 640px) {
+  .recipe-item-row { grid-template-columns: 1fr 1fr; }
+  .recipe-item-row select[data-recipe-ingredient] { grid-column: 1 / -1; }
+}
