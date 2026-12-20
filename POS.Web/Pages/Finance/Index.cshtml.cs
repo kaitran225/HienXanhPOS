@@ -20,28 +20,37 @@ public sealed class IndexModel(GetFinanceHandler getHandler, SaveFinanceHandler 
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string? EntryDate { get; set; }
     [BindProperty] public string? Description { get; set; }
-    [BindProperty] public decimal Income { get; set; }
-    [BindProperty] public decimal Expense { get; set; }
+    [BindProperty] public string EntryType { get; set; } = "income";
+    [BindProperty] public decimal Amount { get; set; }
     [BindProperty] public string? Note { get; set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, string? type, CancellationToken ct)
     {
         ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
+        EntryType = string.Equals(type, "expense", StringComparison.OrdinalIgnoreCase) ? "expense" : "income";
         await LoadAsync(ct);
         if (editId.HasValue)
         {
             var e = View.Entries.FirstOrDefault(x => x.Id == editId.Value);
-            if (e is not null) { EditId = e.Id; EntryDate = e.EntryDate; Description = e.Description; Income = e.Income; Expense = e.Expense; Note = e.Note; }
+            if (e is not null)
+            {
+                EditId = e.Id; EntryDate = e.EntryDate; Description = e.Description; Note = e.Note;
+                EntryType = e.Income > 0m ? "income" : "expense";
+                Amount = e.Income > 0m ? e.Income : e.Expense;
+            }
         }
     }
 
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
-        var result = await saveHandler.HandleAsync(new SaveFinanceRequest(EditId, EntryDate, Description, Income, Expense, Note), ct);
-        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = EditId }); }
-        Toast = "Đã lưu thu chi";
+        var isExpense = string.Equals(EntryType, "expense", StringComparison.OrdinalIgnoreCase);
+        var income = isExpense ? 0m : Amount;
+        var expense = isExpense ? Amount : 0m;
+        var result = await saveHandler.HandleAsync(new SaveFinanceRequest(EditId, EntryDate, Description, income, expense, Note), ct);
+        if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", type = isExpense ? "expense" : "income", editId = EditId }); }
+        Toast = isExpense ? "Đã lưu khoản chi" : "Đã lưu khoản thu";
         return RedirectToPage(new { tab = "list" });
     }
 
@@ -49,7 +58,7 @@ public sealed class IndexModel(GetFinanceHandler getHandler, SaveFinanceHandler 
     {
         var result = await deleteHandler.HandleAsync(id, ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
-        else Toast = "Đã xoá thu chi";
+        else Toast = "Đã xoá khoản thu/chi";
         return RedirectToPage(new { tab = "list" });
     }
 

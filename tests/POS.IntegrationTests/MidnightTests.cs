@@ -38,7 +38,7 @@ public sealed class MidnightTests
         var list = await repo.GetDailySalesAsync("2026-12-18", "2026-12-19");
         Assert.True(list.Single(e => e.SaleDate == "2026-12-19").HasPosOrders);
         Assert.False(list.Single(e => e.SaleDate == "2026-12-18").HasPosOrders);
-        Assert.False(list.Single(e => e.SaleDate == "2026-12-19").CountsInReport());
+        Assert.True(list.Single(e => e.SaleDate == "2026-12-19").CountsInReport());
         Assert.True(list.Single(e => e.SaleDate == "2026-12-18").CountsInReport());
     }
 

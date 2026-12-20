@@ -8,4 +8,9 @@ public sealed class ReportsPageViewModel
     public string Range { get; init; } = "today";
     public string From { get; init; } = string.Empty;
     public string To { get; init; } = string.Empty;
+    public decimal EstimatedCost { get; init; }
+    public decimal EstimatedProfit { get; init; }
+    public decimal? ProfitMarginPercent { get; init; }
+    public decimal? CostRatioPercent { get; init; }
+    public int MissingCostItems { get; init; }
 }

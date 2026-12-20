@@ -19,7 +19,7 @@ public sealed class SalesLogPolicyTests
     public void Counts_modes()
     {
         Assert.True(SalesLogPolicy.Counts("auto", false));
-        Assert.False(SalesLogPolicy.Counts("auto", true));
+        Assert.True(SalesLogPolicy.Counts("auto", true));
         Assert.True(SalesLogPolicy.Counts("include", true));
         Assert.False(SalesLogPolicy.Counts("exclude", false));
         Assert.Equal("auto", SalesLogPolicy.NormalizeReportMode(" unknown "));

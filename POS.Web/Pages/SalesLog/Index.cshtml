@@ -12,7 +12,7 @@
 
 <section class="page-panel" hidden="@(isList ? null : "hidden")">
   <div class="module-head card">
-    <div><div class="music-kicker">Sổ bán hàng</div><h2>Số lượng món bán theo ngày</h2><p class="hint">Sổ ghi tay riêng — không tự tạo từ đơn POS. Mặc định dòng trùng ngày đã có đơn POS được tự động bỏ qua khi tính báo cáo; có thể chọn Luôn tính hoặc Không tính cho từng dòng.</p></div>
+    <div><div class="music-kicker">Sổ bán hàng</div><h2>Số lượng món bán theo ngày</h2><p class="hint">Sổ ghi tay riêng — không tự tạo từ đơn POS. Số liệu nhập tay được tính vào báo cáo doanh thu; chỉ chọn Không tính cho từng dòng khi muốn loại trừ.</p></div>
     <a class="btn btn-primary" href="/saleslog?tab=entry">Thêm số liệu</a>
   </div>
   <div class="kpi-grid">
@@ -50,7 +50,7 @@
 <section class="page-panel" hidden="@(isList ? "hidden" : null)">
   <section class="card">
     <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa số liệu" : "Thêm số liệu bán")</h2></div>
-    <p class="hint">Mặc định dòng trùng ngày đã có đơn POS được tự động bỏ qua khi tính báo cáo; có thể chọn Luôn tính hoặc Không tính cho từng dòng.</p>
+    <p class="hint">Số liệu nhập tay được tính vào báo cáo doanh thu; chỉ chọn Không tính cho từng dòng khi muốn loại trừ.</p>
     <form method="post" asp-page-handler="Save">
       <div class="form-grid">
         <div class="field"><label for="s-date">Ngày bán</label><input id="s-date" name="SaleDate" type="date" class="input" value="@Model.SaleDate"></div>
@@ -72,8 +72,8 @@
         <div class="field"><label for="s-note">Ghi chú</label><input id="s-note" name="Note" class="input" value="@Model.Note"></div>
         <div class="field"><label for="s-mode">Tính vào báo cáo</label>
           <select id="s-mode" name="ReportMode" class="input">
-            <option value="auto" selected="@(Model.ReportMode is null or "auto")">Tự động — bỏ qua nếu ngày đã có đơn POS</option>
-            <option value="include" selected="@(Model.ReportMode == "include")">Luôn tính vào báo cáo</option>
+            <option value="auto" selected="@(Model.ReportMode is null or "auto")">Tính vào báo cáo (mặc định)</option>
+            <option value="include" selected="@(Model.ReportMode == "include")">Luôn tính (kể cả khi trùng ngày POS)</option>
             <option value="exclude" selected="@(Model.ReportMode == "exclude")">Không tính vào báo cáo</option>
           </select>
         </div>

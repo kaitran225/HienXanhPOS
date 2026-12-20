@@ -36,3 +36,11 @@
   .finance-cost-row { grid-template-columns: 1fr; gap: 6px; }
   .finance-cost-figures { justify-content: flex-start; }
 }
+
+.finance-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin-bottom: 16px; }
+.finance-split .card + .card { margin-top: 0; }
+.finance-amount { font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+.finance-amount-in { color: var(--success); }
+.finance-amount-out { color: var(--error); }
+.finance-split .data-row { align-items: flex-start; }
+@media (max-width: 820px) { .finance-split { grid-template-columns: 1fr; } }
