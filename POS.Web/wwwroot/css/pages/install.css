@@ -1,0 +1,19 @@
+/* Install page: custom PWA install flow */
+.install-hero { display: grid; gap: 18px; }
+.install-brand { display: flex; align-items: center; gap: 16px; }
+.install-brand img { width: 64px; height: 64px; border-radius: 18px; flex: none; }
+.install-heading { display: grid; gap: 6px; min-width: 0; }
+.install-kicker { font-size: calc(11.5px * var(--type-scale)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.install-heading h2 { font-size: calc(24px * var(--type-scale)); letter-spacing: -.02em; line-height: 1.15; }
+.install-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.install-btn { min-height: 48px; padding: 0 24px; gap: 8px; font-weight: 600; }
+.install-btn:disabled { opacity: .65; cursor: default; }
+.install-guide { display: grid; gap: 10px; }
+.install-guide .section-title { margin-bottom: 0; }
+.install-tip { margin: 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font-size: calc(13px * var(--type-scale)); }
+.install-tip-ok { background: var(--success-bg); color: var(--success); font-weight: 600; }
+@media (max-width: 560px) {
+  .install-brand { align-items: flex-start; }
+  .install-brand img { width: 52px; height: 52px; border-radius: 14px; }
+  .install-btn { width: 100%; }
+}
