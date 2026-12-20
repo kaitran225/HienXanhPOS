@@ -110,8 +110,64 @@ document.addEventListener('click', (event) => {
     reindexConversions(list);
     return;
   }
+  const openBatch = event.target.closest('[data-open-batch]');
+  if (openBatch) {
+    const modal = document.getElementById('open-batch-modal');
+    const idInput = document.getElementById('open-batch-id');
+    const qtyInput = document.getElementById('open-qty');
+    const unitLabel = document.getElementById('open-unit-label');
+    const daysInput = document.getElementById('open-shelf-days');
+    const dateInput = document.getElementById('open-date');
+    const desc = document.getElementById('open-batch-desc');
+    const available = openBatch.dataset.available || '0';
+    if (idInput) idInput.value = openBatch.dataset.id || '';
+    if (qtyInput) { qtyInput.value = '1'; qtyInput.max = available; }
+    if (unitLabel) unitLabel.textContent = openBatch.dataset.unit || '';
+    if (daysInput) daysInput.value = openBatch.dataset.days || '0';
+    if (dateInput) dateInput.value = openBatch.dataset.today || dateInput.value;
+    if (desc) desc.textContent = `${openBatch.dataset.name || ''}: còn ${available} ${openBatch.dataset.unit || ''}. Tách phần đã mở thành thẻ riêng; phần còn lại giữ nguyên là bao bì mới.`;
+    openModal(modal);
+    syncOpenPreview();
+    return;
+  }
   if (event.target.closest('[data-action="close-modal"]')) closeModals();
 });
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+function addDaysIso(dateStr, days) {
+  if (!dateStr || !(days > 0)) return null;
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  d.setDate(d.getDate() + Math.round(days));
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function formatVnDate(iso) {
+  if (!iso) return '';
+  const parts = iso.split('-');
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+}
+function syncOpenedExpiry() {
+  const opened = document.querySelector('#opened-date');
+  const days = document.querySelector('#opened-shelf-days');
+  const expiry = document.querySelector('#expiry-date');
+  if (!opened || !days || !expiry) return;
+  const computed = addDaysIso(opened.value, Number(days.value) || 0);
+  if (computed) expiry.value = computed;
+}
+function syncOpenPreview() {
+  const dateInput = document.querySelector('#open-date');
+  const daysInput = document.querySelector('#open-shelf-days');
+  const preview = document.querySelector('#open-expiry-preview');
+  if (!dateInput || !daysInput || !preview) return;
+  const computed = addDaysIso(dateInput.value, Number(daysInput.value) || 0);
+  preview.textContent = computed ? formatVnDate(computed) : 'Giữ hạn sử dụng hiện tại';
+}
+document.querySelector('#opened-date')?.addEventListener('change', syncOpenedExpiry);
+document.querySelector('#opened-shelf-days')?.addEventListener('input', syncOpenedExpiry);
+document.querySelector('#opened-shelf-days')?.addEventListener('change', syncOpenedExpiry);
+document.querySelector('#open-date')?.addEventListener('change', syncOpenPreview);
+document.querySelector('#open-shelf-days')?.addEventListener('input', syncOpenPreview);
 
 document.addEventListener('change', (event) => {
   if (event.target.matches?.('[data-unit-select]')) syncSubunit(event.target.closest('form'));
@@ -156,6 +212,11 @@ if (importNameInput && importUnitSelect) {
       if (subFactor && match.dataset.subFactor) subFactor.value = match.dataset.subFactor;
     }
     syncSubunit(form);
+    const openedDays = form?.querySelector('#opened-shelf-days');
+    if (openedDays && Number(match.dataset.openedDays) > 0) {
+      openedDays.value = match.dataset.openedDays;
+      syncOpenedExpiry();
+    }
   });
 }
 

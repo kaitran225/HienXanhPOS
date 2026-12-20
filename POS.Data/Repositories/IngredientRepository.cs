@@ -9,7 +9,7 @@ namespace POS.Data.Repositories;
 public sealed class IngredientRepository(IDbConnectionFactory factory) : IIngredientRepository
 {
     private const string IngredientSelect =
-        "SELECT id, ingredient_id, purchase_date, item_name, COALESCE(unit, ''), COALESCE(quantity, 0), COALESCE(remaining_qty, quantity, 0), COALESCE(unit_price, 0), COALESCE(total_price, 0), production_date, expiry_date, opened_date, used_date, finished_date, use_reason, supplier, note, created_at FROM ingredient_tracking";
+        "SELECT id, ingredient_id, purchase_date, item_name, COALESCE(unit, ''), COALESCE(quantity, 0), COALESCE(remaining_qty, quantity, 0), COALESCE(unit_price, 0), COALESCE(total_price, 0), production_date, expiry_date, opened_date, used_date, finished_date, use_reason, supplier, note, created_at, COALESCE(opened_shelf_life_days, 0) FROM ingredient_tracking";
 
 public async Task<IReadOnlyList<IngredientEntry>> GetIngredientsAsync(string? from, string? to, CancellationToken cancellationToken = default)
 {
@@ -62,7 +62,7 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
         "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
         "(SELECT t.unit_price FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
         "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0) " +
+        "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0), COALESCE(i.opened_shelf_life_days, 0) " +
         "FROM ingredients i ORDER BY i.name COLLATE NOCASE";
     await using var cmd = conn.CreateTextCommand(sql);
     await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -88,6 +88,7 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
             Storage = reader.IsDBNull(12) || string.IsNullOrWhiteSpace(reader.GetString(12)) ? null : reader.GetString(12).Trim(),
             Note = reader.IsDBNull(13) || string.IsNullOrWhiteSpace(reader.GetString(13)) ? null : reader.GetString(13).Trim(),
             MinStock = reader.IsDBNull(14) ? 0m : reader.GetDecimal(14),
+            OpenedShelfLifeDays = reader.IsDBNull(15) ? 0m : reader.GetDecimal(15),
             Conversions = conversions.TryGetValue(reader.GetInt32(0), out var conv)
                 ? conv
                 : new List<IngredientConversion>()
@@ -141,8 +142,8 @@ public async Task<IngredientEntry> AddIngredientAsync(IngredientEntry entry, Can
     await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
     entry.IngredientId = await ResolveIngredientIdAsync(conn, entry, cancellationToken).ConfigureAwait(false);
     await using var cmd = conn.CreateTextCommand(
-        "INSERT INTO ingredient_tracking (ingredient_id, purchase_date, item_name, unit, quantity, remaining_qty, unit_price, total_price, production_date, expiry_date, opened_date, used_date, finished_date, use_reason, supplier, note) " +
-        "VALUES (@IngredientId, @PurchaseDate, @ItemName, @Unit, @Quantity, @RemainingQty, @UnitPrice, @TotalPrice, @ProductionDate, @ExpiryDate, @OpenedDate, @UsedDate, @FinishedDate, @UseReason, @Supplier, @Note) RETURNING id");
+        "INSERT INTO ingredient_tracking (ingredient_id, purchase_date, item_name, unit, quantity, remaining_qty, unit_price, total_price, production_date, expiry_date, opened_date, opened_shelf_life_days, used_date, finished_date, use_reason, supplier, note) " +
+        "VALUES (@IngredientId, @PurchaseDate, @ItemName, @Unit, @Quantity, @RemainingQty, @UnitPrice, @TotalPrice, @ProductionDate, @ExpiryDate, @OpenedDate, @OpenedShelfLifeDays, @UsedDate, @FinishedDate, @UseReason, @Supplier, @Note) RETURNING id");
     BindIngredient(cmd, entry);
     entry.Id = Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
     entry.CreatedAt = DateTime.Now;
@@ -155,7 +156,7 @@ public async Task<bool> UpdateIngredientAsync(IngredientEntry entry, Cancellatio
     await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
     entry.IngredientId = await ResolveIngredientIdAsync(conn, entry, cancellationToken).ConfigureAwait(false);
     await using var cmd = conn.CreateTextCommand(
-        "UPDATE ingredient_tracking SET ingredient_id = @IngredientId, purchase_date = @PurchaseDate, item_name = @ItemName, unit = @Unit, quantity = @Quantity, remaining_qty = @RemainingQty, unit_price = @UnitPrice, total_price = @TotalPrice, production_date = @ProductionDate, expiry_date = @ExpiryDate, opened_date = @OpenedDate, used_date = @UsedDate, finished_date = @FinishedDate, use_reason = @UseReason, supplier = @Supplier, note = @Note WHERE id = @Id");
+        "UPDATE ingredient_tracking SET ingredient_id = @IngredientId, purchase_date = @PurchaseDate, item_name = @ItemName, unit = @Unit, quantity = @Quantity, remaining_qty = @RemainingQty, unit_price = @UnitPrice, total_price = @TotalPrice, production_date = @ProductionDate, expiry_date = @ExpiryDate, opened_date = @OpenedDate, opened_shelf_life_days = @OpenedShelfLifeDays, used_date = @UsedDate, finished_date = @FinishedDate, use_reason = @UseReason, supplier = @Supplier, note = @Note WHERE id = @Id");
     BindIngredient(cmd, entry);
     cmd.Parameters.AddWithValue("@Id", entry.Id);
     return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) > 0;
@@ -219,6 +220,80 @@ public async Task<bool> UpsertIngredientConversionAsync(int ingredientId, string
     await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
     return true;
 }
+public async Task<int?> OpenIngredientAsync(int id, decimal openQty, string openedDate, decimal shelfLifeDays, string? expiryDate, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+    string? itemName, unit, purchaseDate, productionDate, oldExpiry, supplier, note;
+    decimal quantity, remaining, unitPrice, totalPrice;
+    await using (var read = conn.CreateTextCommand(
+        "SELECT item_name, COALESCE(unit, ''), purchase_date, production_date, expiry_date, supplier, note, COALESCE(quantity, 0), COALESCE(remaining_qty, quantity, 0), COALESCE(unit_price, 0), COALESCE(total_price, 0) FROM ingredient_tracking WHERE id = @Id"))
+    {
+        read.Transaction = tx;
+        read.Parameters.AddWithValue("@Id", id);
+        await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return null;
+        itemName = reader.GetString(0);
+        unit = reader.GetString(1);
+        purchaseDate = reader.IsDBNull(2) ? null : reader.GetString(2);
+        productionDate = reader.IsDBNull(3) ? null : reader.GetString(3);
+        oldExpiry = reader.IsDBNull(4) ? null : reader.GetString(4);
+        supplier = reader.IsDBNull(5) ? null : reader.GetString(5);
+        note = reader.IsDBNull(6) ? null : reader.GetString(6);
+        quantity = reader.GetDecimal(7);
+        remaining = reader.IsDBNull(8) ? quantity : reader.GetDecimal(8);
+        unitPrice = reader.GetDecimal(9);
+        totalPrice = reader.GetDecimal(10);
+    }
+    if (openQty <= 0m || openQty > remaining) return null;
+    var newExpiry = string.IsNullOrWhiteSpace(expiryDate) ? oldExpiry : expiryDate;
+    var rest = remaining - openQty;
+    if (rest <= 0m)
+    {
+        await using var convert = conn.CreateTextCommand(
+            "UPDATE ingredient_tracking SET opened_date = @Opened, opened_shelf_life_days = @Days, expiry_date = @Expiry, quantity = @Qty, remaining_qty = @Qty, total_price = @Total WHERE id = @Id");
+        convert.Transaction = tx;
+        convert.Parameters.AddWithValue("@Opened", openedDate);
+        convert.Parameters.AddWithValue("@Days", Math.Max(0m, shelfLifeDays));
+        convert.Parameters.AddWithValue("@Expiry", (object?)NullIfBlank(newExpiry) ?? DBNull.Value);
+        convert.Parameters.AddWithValue("@Qty", remaining);
+        convert.Parameters.AddWithValue("@Total", Math.Max(0m, totalPrice));
+        convert.Parameters.AddWithValue("@Id", id);
+        await convert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return id;
+    }
+    await using (var shrink = conn.CreateTextCommand(
+        "UPDATE ingredient_tracking SET quantity = @Qty, remaining_qty = @Qty, total_price = @Total, opened_date = NULL, opened_shelf_life_days = 0 WHERE id = @Id"))
+    {
+        shrink.Transaction = tx;
+        shrink.Parameters.AddWithValue("@Qty", rest);
+        shrink.Parameters.AddWithValue("@Total", Math.Round(rest * unitPrice, 0));
+        shrink.Parameters.AddWithValue("@Id", id);
+        await shrink.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+    await using var insert = conn.CreateTextCommand(
+        "INSERT INTO ingredient_tracking (ingredient_id, purchase_date, item_name, unit, quantity, remaining_qty, unit_price, total_price, production_date, expiry_date, opened_date, opened_shelf_life_days, supplier, note, created_at) " +
+        "SELECT ingredient_id, @PurchaseDate, @ItemName, @Unit, @Qty, @Qty, @UnitPrice, @Total, @ProductionDate, @Expiry, @Opened, @Days, @Supplier, @Note, datetime('now') FROM ingredient_tracking WHERE id = @Id RETURNING id");
+    insert.Transaction = tx;
+    insert.Parameters.AddWithValue("@PurchaseDate", (object?)NullIfBlank(purchaseDate) ?? DBNull.Value);
+    insert.Parameters.AddWithValue("@ItemName", itemName);
+    insert.Parameters.AddWithValue("@Unit", unit);
+    insert.Parameters.AddWithValue("@Qty", openQty);
+    insert.Parameters.AddWithValue("@UnitPrice", unitPrice);
+    insert.Parameters.AddWithValue("@Total", Math.Round(openQty * unitPrice, 0));
+    insert.Parameters.AddWithValue("@ProductionDate", (object?)NullIfBlank(productionDate) ?? DBNull.Value);
+    insert.Parameters.AddWithValue("@Expiry", (object?)NullIfBlank(newExpiry) ?? DBNull.Value);
+    insert.Parameters.AddWithValue("@Opened", openedDate);
+    insert.Parameters.AddWithValue("@Days", Math.Max(0m, shelfLifeDays));
+    insert.Parameters.AddWithValue("@Supplier", (object?)NullIfBlank(supplier) ?? DBNull.Value);
+    insert.Parameters.AddWithValue("@Note", (object?)NullIfBlank(note) ?? DBNull.Value);
+    insert.Parameters.AddWithValue("@Id", id);
+    var newId = Convert.ToInt32(await insert.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
+    await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+    return newId;
+}
 public async Task<int> CountLowStockAsync(string today, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();
@@ -231,12 +306,13 @@ public async Task<int> CountLowStockAsync(string today, CancellationToken cancel
     cmd.Parameters.AddWithValue("@Today", today);
     return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0);
 }
-public async Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, decimal minStock = 0, CancellationToken cancellationToken = default)
+public async Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, decimal minStock = 0, decimal openedShelfLifeDays = 0, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();
     await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-    await using (var cmd = conn.CreateTextCommand("UPDATE ingredients SET name = @Name, unit = @Unit, sku = @Sku, brand = @Brand, category = @Category, storage = @Storage, note = @Note, min_stock = @MinStock WHERE id = @Id"))
+    await using (var cmd = conn.CreateTextCommand("UPDATE ingredients SET name = @Name, unit = @Unit, sku = @Sku, brand = @Brand, category = @Category, storage = @Storage, note = @Note, min_stock = @MinStock, opened_shelf_life_days = @OpenedShelfLifeDays WHERE id = @Id"))
     {
+        cmd.Parameters.AddWithValue("@OpenedShelfLifeDays", Math.Max(0m, openedShelfLifeDays));
         cmd.Parameters.AddWithValue("@Name", name);
         cmd.Parameters.AddWithValue("@Unit", unit);
         cmd.Parameters.AddWithValue("@Sku", (object?)NullIfBlank(sku) ?? DBNull.Value);
@@ -278,6 +354,7 @@ private static void BindIngredient(DbCommand cmd, IngredientEntry entry)
     cmd.Parameters.AddWithValue("@ProductionDate", (object?)NullIfBlank(entry.ProductionDate) ?? DBNull.Value);
     cmd.Parameters.AddWithValue("@ExpiryDate", (object?)NullIfBlank(entry.ExpiryDate) ?? DBNull.Value);
     cmd.Parameters.AddWithValue("@OpenedDate", (object?)NullIfBlank(entry.OpenedDate) ?? DBNull.Value);
+    cmd.Parameters.AddWithValue("@OpenedShelfLifeDays", Math.Max(0m, entry.OpenedShelfLifeDays));
     cmd.Parameters.AddWithValue("@UsedDate", (object?)NullIfBlank(entry.UsedDate) ?? DBNull.Value);
     cmd.Parameters.AddWithValue("@FinishedDate", (object?)NullIfBlank(entry.FinishedDate) ?? DBNull.Value);
     cmd.Parameters.AddWithValue("@UseReason", (object?)NullIfBlank(entry.UseReason) ?? DBNull.Value);
@@ -304,7 +381,8 @@ private static IngredientEntry MapIngredient(DbDataReader reader) => new()
     UseReason = reader.IsDBNull(14) ? null : reader.GetString(14),
     Supplier = reader.IsDBNull(15) ? null : reader.GetString(15),
     Note = reader.IsDBNull(16) ? null : reader.GetString(16),
-    CreatedAt = reader.ReadDateTime(17)
+    CreatedAt = reader.ReadDateTime(17),
+    OpenedShelfLifeDays = reader.FieldCount > 18 && !reader.IsDBNull(18) ? reader.GetDecimal(18) : 0m
 };
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static string StandardizeUnit(string? value)

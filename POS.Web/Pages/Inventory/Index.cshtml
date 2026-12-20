@@ -130,6 +130,7 @@
                 </select>
               </div>
               <div class="field"><label for="info-minstock-@cat.Id">Ngưỡng tồn tối thiểu (@cat.Unit)</label><input id="info-minstock-@cat.Id" name="InfoMinStock" type="number" step="0.01" min="0" class="input" value="@cat.MinStock.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"></div>
+              <div class="field"><label for="info-open-days-@cat.Id">Hạn sau khi mở (ngày)</label><input id="info-open-days-@cat.Id" name="InfoOpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@cat.OpenedShelfLifeDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" placeholder="VD: 7"></div>
               <div class="field subunit-field ingredient-field-wide" hidden="@(isPackagingUnit ? null : "hidden")">
                 <label for="info-sub-unit-@cat.Id">Quy đổi đơn vị đóng gói <span class="unit-required">*</span></label>
                 <div class="subunit-row">
@@ -234,7 +235,7 @@
         @foreach (var c in Model.View.Catalog)
         {
           var conv = c.Conversions.FirstOrDefault(x => string.Equals(x.FromUnit, c.Unit, StringComparison.OrdinalIgnoreCase));
-          <option value="@c.Name" data-unit="@c.Unit" data-sub-unit="@conv?.ToUnit" data-sub-factor="@conv?.Factor.ToString(System.Globalization.CultureInfo.InvariantCulture)">@c.Unit</option>
+          <option value="@c.Name" data-unit="@c.Unit" data-sub-unit="@conv?.ToUnit" data-sub-factor="@conv?.Factor.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-opened-days="@c.OpenedShelfLifeDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)">@c.Unit</option>
         }
       </datalist>
       <div class="form-grid">
@@ -280,6 +281,7 @@
         <div class="field"><label for="expiry-date">Hạn sử dụng</label><input id="expiry-date" name="ExpiryDate" type="date" class="input" value="@Model.ExpiryDate"></div>
         <div class="field"><label for="prod-date">Ngày sản xuất</label><input id="prod-date" name="ProductionDate" type="date" class="input" value="@Model.ProductionDate"></div>
         <div class="field"><label for="opened-date">Ngày mở bao bì</label><input id="opened-date" name="OpenedDate" type="date" class="input" value="@Model.OpenedDate"></div>
+        <div class="field"><label for="opened-shelf-days">Hạn sau khi mở (ngày)</label><input id="opened-shelf-days" name="OpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@(Model.OpenedShelfLifeDays?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="VD: 7"></div>
         <div class="field"><label for="used-date">Ngày dùng</label><input id="used-date" name="UsedDate" type="date" class="input" value="@Model.UsedDate"></div>
         <div class="field"><label for="finished-date">Dùng hết</label><input id="finished-date" name="FinishedDate" type="date" class="input" value="@Model.FinishedDate"></div>
         <div class="field"><label for="use-reason">Lý do dùng</label><input id="use-reason" name="UseReason" class="input" value="@Model.UseReason" placeholder="Pha chế / Hết hạn..."></div>
@@ -317,6 +319,7 @@
               <div class="ingredient-title">
                 <strong>@item.ItemName</strong>
                 <span class="badge @status.Cls">@status.Label</span>
+                @if (!string.IsNullOrWhiteSpace(item.OpenedDate)) { <span class="badge badge-info">Đã mở</span> }
               </div>
               <div class="ingredient-facts">
                 <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
@@ -335,6 +338,7 @@
                 <div class="ingredient-fact"><span>Mở bao bì</span><strong>@(item.OpenedDate ?? "—")</strong></div>
                 <div class="ingredient-fact"><span>Ngày dùng</span><strong>@(item.UsedDate ?? "—")</strong></div>
                 <div class="ingredient-fact"><span>Dùng hết</span><strong>@(item.FinishedDate ?? "—")</strong></div>
+                <div class="ingredient-fact"><span>Hạn sau mở</span><strong>@(item.OpenedShelfLifeDays > 0 ? $"{item.OpenedShelfLifeDays:0.##} ngày" : "—")</strong></div>
                 @if (!string.IsNullOrWhiteSpace(item.UseReason))
                 {
                   <div class="ingredient-fact"><span>Lý do dùng</span><strong>@item.UseReason</strong></div>
@@ -346,6 +350,13 @@
               }
             </div>
             <div class="row-actions">
+              @if (string.IsNullOrWhiteSpace(item.OpenedDate) && (item.RemainingQty ?? item.Quantity) > 0m)
+              {
+                var catalogItem = item.IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == item.IngredientId.Value) : null;
+                var defaultDays = item.OpenedShelfLifeDays > 0m ? item.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
+                var available = item.RemainingQty ?? item.Quantity;
+                <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
+              }
               <a class="btn btn-secondary btn-sm" href="/inventory?tab=imports&editId=@item.Id">Sửa</a>
               <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id">
                 <button type="submit" class="icon-btn ingredient-delete" aria-label="Xoá lần nhập">
@@ -359,6 +370,32 @@
     }
   </section>
 </section>
+<div id="open-batch-modal" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="open-batch-title">
+  <div class="backdrop" data-action="close-modal"></div>
+  <form class="modal-card" method="post" asp-page-handler="Open">
+    <input type="hidden" name="id" id="open-batch-id" />
+    <div class="modal-head">
+      <div>
+        <h2 id="open-batch-title">Mở bao bì</h2>
+        <p id="open-batch-desc" class="hint">Tách phần đã mở thành thẻ riêng; phần còn lại giữ nguyên là bao bì mới.</p>
+      </div>
+      <button type="button" class="icon-btn" data-action="close-modal" aria-label="Đóng">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="open-qty">Số lượng mở (<span id="open-unit-label">—</span>)</label><input id="open-qty" name="openQty" type="number" step="0.01" min="0.01" class="input" value="1" required></div>
+      <div class="field"><label for="open-shelf-days">Hạn sau khi mở (ngày)</label><input id="open-shelf-days" name="openedShelfLifeDays" type="number" step="1" min="0" class="input" value="0"></div>
+      <div class="field"><label for="open-date">Ngày mở</label><input id="open-date" name="openedDate" type="date" class="input" value="@Model.Today" required></div>
+      <div class="field"><label>Hạn sử dụng sau khi mở</label><div class="input open-batch-preview" id="open-expiry-preview">—</div></div>
+    </div>
+    <p class="hint">Nhập số ngày hạn sau khi mở để tự tính hạn sử dụng từ ngày mở. Mỗi thẻ (đã mở / chưa mở) được sửa hoặc xoá riêng.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-action="close-modal">Huỷ</button>
+      <button type="submit" class="btn btn-primary">Mở bao bì</button>
+    </div>
+  </form>
+</div>
 @section Scripts {
   <script type="module" src="/js/pages/inventory/ingredient.js" asp-append-version="true"></script>
 }

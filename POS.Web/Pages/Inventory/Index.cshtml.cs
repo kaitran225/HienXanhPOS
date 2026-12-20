@@ -6,7 +6,7 @@ using POS.Web.ViewModels.Inventory;
 
 namespace POS.Web.Pages.Inventory;
 
-public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveIngredientInfoHandler infoHandler, IBusinessClock clock) : PageModel
+public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IBusinessClock clock) : PageModel
 {
     public InventoryPageViewModel View { get; private set; } = new();
     public string ActiveTab { get; private set; } = "monitor";
@@ -31,6 +31,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? Supplier { get; set; }
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public decimal? RemainingQty { get; set; }
+    [BindProperty] public decimal? OpenedShelfLifeDays { get; set; }
     [BindProperty] public int InfoId { get; set; }
     [BindProperty] public string InfoName { get; set; } = string.Empty;
     [BindProperty] public string InfoUnit { get; set; } = string.Empty;
@@ -42,6 +43,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? InfoSubUnit { get; set; }
     [BindProperty] public decimal? InfoSubFactor { get; set; }
     [BindProperty] public decimal InfoMinStock { get; set; }
+    [BindProperty] public decimal InfoOpenedShelfLifeDays { get; set; }
     [BindProperty] public List<IngredientConversionInput>? InfoConversions { get; set; }
     [BindProperty] public bool InfoConversionsEdited { get; set; }
     [TempData] public string? Toast { get; set; }
@@ -77,13 +79,15 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
             SubUnit = conv.ToUnit;
             SubFactor = conv.Factor;
         }
+        var catalogItem = entry.IngredientId.HasValue ? View.Catalog.FirstOrDefault(c => c.Id == entry.IngredientId.Value) : null;
+        OpenedShelfLifeDays = entry.OpenedShelfLifeDays > 0m ? entry.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
     }
 
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
             EditId, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note,
-            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor, RemainingQty), ct);
+            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor, RemainingQty, OpenedShelfLifeDays), ct);
         if (!result.IsSuccess)
         {
             Error = result.Error!.Message;
@@ -95,6 +99,13 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         return RedirectToPage(new { tab = "imports" });
     }
 
+    public async Task<IActionResult> OnPostOpenAsync(int id, decimal openQty, string? openedDate, decimal? openedShelfLifeDays, CancellationToken ct)
+    {
+        var result = await openHandler.HandleAsync(id, openQty, openedDate, openedShelfLifeDays, ct);
+        if (!result.IsSuccess) Error = result.Error!.Message;
+        else Toast = "Đã mở bao bì: tách thành thẻ đã mở và phần chưa mở riêng.";
+        return RedirectToPage(new { tab = "imports" });
+    }
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
     {
         var result = await deleteHandler.HandleAsync(id, ct);
@@ -105,7 +116,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
 
     public async Task<IActionResult> OnPostInfoAsync(CancellationToken ct)
     {
-        var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote, InfoSubUnit, InfoSubFactor, InfoMinStock, InfoConversions, InfoConversionsEdited), ct);
+        var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote, InfoSubUnit, InfoSubFactor, InfoMinStock, InfoConversions, InfoConversionsEdited, InfoOpenedShelfLifeDays), ct);
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã cập nhật thông tin nguyên liệu";
         return RedirectToPage(new { tab = "monitor" });

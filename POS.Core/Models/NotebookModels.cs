@@ -25,6 +25,7 @@ public sealed class IngredientEntry
     public string? ProductionDate { get; set; }
     public string? ExpiryDate { get; set; }
     public string? OpenedDate { get; set; }
+    public decimal OpenedShelfLifeDays { get; set; }
     public string? UsedDate { get; set; }
     public string? FinishedDate { get; set; }
     public string? UseReason { get; set; }
@@ -90,6 +91,7 @@ public sealed class IngredientCatalogItem
     public string? Storage { get; set; }
     public string? Note { get; set; }
     public decimal MinStock { get; set; }
+    public decimal OpenedShelfLifeDays { get; set; }
     public List<string> RecipeTitles { get; set; } = new();
     public string? LastPurchaseDate { get; set; }
     public string? ExpiryDate { get; set; }

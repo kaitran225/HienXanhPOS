@@ -79,4 +79,40 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal("Updated note", updatedEntry.Note);
         Assert.Equal("2027-01-01", updatedEntry.ExpiryDate);
     }
+
+    [Fact]
+    public async Task Opening_packages_splits_into_opened_and_unopened_cards_with_auto_expiry()
+    {
+        using var client = AuthTestHelper.CreateNoRedirect(_factory);
+        var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
+        var save = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Save", new Dictionary<string, string>
+        {
+            ["ItemName"] = "Milk Bag Test", ["Unit"] = "l", ["Quantity"] = "4", ["UnitPrice"] = "10000", ["TotalPrice"] = "40000",
+            ["PurchaseDate"] = "2026-12-20", ["ExpiryDate"] = "2027-01-01", ["__RequestVerificationToken"] = token
+        }));
+        Assert.True(save.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"save {(int)save.StatusCode}");
+        var repo = _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IIngredientRepository>();
+        var batch = (await repo.GetIngredientsAsync(null, null)).First(e => e.ItemName == "Milk Bag Test");
+        var open = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Open", new Dictionary<string, string>
+        {
+            ["id"] = batch.Id.ToString(), ["openQty"] = "1", ["openedDate"] = "2026-12-20", ["openedShelfLifeDays"] = "7",
+            ["__RequestVerificationToken"] = token
+        }));
+        Assert.True(open.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"open {(int)open.StatusCode}");
+        var rows = (await repo.GetIngredientsAsync(null, null)).Where(e => e.ItemName == "Milk Bag Test").ToList();
+        Assert.Equal(2, rows.Count);
+        var opened = rows.Single(r => !string.IsNullOrWhiteSpace(r.OpenedDate));
+        var unopened = rows.Single(r => string.IsNullOrWhiteSpace(r.OpenedDate));
+        Assert.Equal(1m, opened.Quantity);
+        Assert.Equal(1m, opened.RemainingQty);
+        Assert.Equal("2026-12-20", opened.OpenedDate);
+        Assert.Equal(7m, opened.OpenedShelfLifeDays);
+        Assert.Equal("2026-12-27", opened.ExpiryDate);
+        Assert.Equal(3m, unopened.Quantity);
+        Assert.Equal(3m, unopened.RemainingQty);
+        Assert.Equal("2027-01-01", unopened.ExpiryDate);
+        var editOpened = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/inventory?tab=imports&editId={opened.Id}"));
+        Assert.Contains("name=\"OpenedShelfLifeDays\"", editOpened);
+        Assert.Contains("value=\"7\"", editOpened);
+    }
 }
