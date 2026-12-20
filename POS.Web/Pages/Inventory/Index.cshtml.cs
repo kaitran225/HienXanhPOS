@@ -191,11 +191,24 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         Today = businessToday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         Soon = businessToday.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var result = await getHandler.HandleAsync(null, null, ct);
+        var ingredientEntries = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>();
+        var batchesByIngredient = ingredientEntries
+            .Where(e => e.IngredientId.HasValue)
+            .GroupBy(e => e.IngredientId!.Value)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<POS.Core.Models.IngredientEntry>)g
+                    .OrderBy(e => string.IsNullOrWhiteSpace(e.FinishedDate) ? 0 : 1)
+                    .ThenBy(e => string.IsNullOrWhiteSpace(e.OpenedDate) ? 1 : 0)
+                    .ThenBy(e => string.IsNullOrWhiteSpace(e.ExpiryDate) ? "9999-12-31" : e.ExpiryDate, StringComparer.Ordinal)
+                    .ThenBy(e => e.Id)
+                    .ToList());
         View = new InventoryPageViewModel
         {
-            Ingredients = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>(),
+            Ingredients = ingredientEntries,
             Catalog = result.Value?.Catalog ?? Array.Empty<POS.Core.Models.IngredientCatalogItem>(),
-            ErrorMessage = Error
+            ErrorMessage = Error,
+            BatchesByIngredient = batchesByIngredient
         };
     }
 }
