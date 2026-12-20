@@ -15,6 +15,7 @@ if (root && editor && hidden) {
     text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     text = text.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>');
     text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    text = text.replace(/\[\[([^\[\]]+)\]\]/g, '<span class="rich-ing" contenteditable="false" data-ing="$1">$1</span>');
     return text;
   };
 
@@ -31,6 +32,7 @@ if (root && editor && hidden) {
     if (node.nodeType !== Node.ELEMENT_NODE) return '';
     const tag = node.tagName.toLowerCase();
     if (tag === 'br') return '\n';
+    if (tag === 'span' && node.classList.contains('rich-ing')) return `[[${node.textContent.trim()}]]`;
     const inner = Array.from(node.childNodes).map(nodeToMarkdown).join('');
     if (tag === 'strong' || tag === 'b') return inner.trim() ? `**${inner.trim()}**` : '';
     if (tag === 'em' || tag === 'i') return inner.trim() ? `*${inner.trim()}*` : '';
@@ -126,9 +128,13 @@ if (root && editor && hidden) {
     }
     const range = selection.getRangeAt(0);
     range.deleteContents();
-    const node = document.createTextNode(name);
-    range.insertNode(node);
-    range.setStartAfter(node);
+    const chip = document.createElement('span');
+    chip.className = 'rich-ing';
+    chip.contentEditable = 'false';
+    chip.dataset.ing = name;
+    chip.textContent = name;
+    range.insertNode(chip);
+    range.setStartAfter(chip);
     range.collapse(true);
     selection.removeAllRanges();
     selection.addRange(range);
