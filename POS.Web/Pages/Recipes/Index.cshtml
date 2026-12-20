@@ -10,62 +10,120 @@
 <partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Công thức", "/recipes?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue ? "Sửa công thức" : "Thêm công thức", "/recipes?tab=entry", !isList) }' />
 
 <section class="page-panel" hidden="@(isList ? null : "hidden")">
-  <section class="recipe-bento" aria-label="Danh sách công thức">
-    @foreach (var r in Model.View.Recipes)
-    {
-      var steps = RecipeMarkdown.RenderSteps(r.Steps);
-      var linkedName = r.MenuItemId.HasValue ? Model.MenuItems.FirstOrDefault(m => m.Id == r.MenuItemId.Value)?.Name : null;
-      <article class="recipe-bento-card">
-        <header class="recipe-bento-head">
-          <div class="recipe-bento-title">
-            <h3>@r.Title</h3>
-            @if (!string.IsNullOrWhiteSpace(linkedName)) { <span class="badge badge-info">@linkedName</span> }
-          </div>
-          <div class="row-actions">
-            <a class="btn btn-secondary btn-sm" href="/recipes?tab=entry&editId=@r.Id">Sửa</a>
-            <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
-          </div>
-        </header>
-        <div class="recipe-bento-section">
-          <span class="recipe-bento-label">Nguyên liệu</span>
-          <div class="recipe-ing-chips">
-            @foreach (var i in r.Items)
-            {
-              <span class="recipe-ing-chip">@i.IngredientName <strong>@i.Quantity.ToString("0.##")@i.Unit</strong></span>
-            }
-          </div>
+  @{
+    var categoryNames = Model.Categories.ToDictionary(c => c.Id, c => c.Name);
+    var itemCategories = Model.MenuItems.ToDictionary(
+      m => m.Id,
+      m => m.CategoryId > 0 && categoryNames.TryGetValue(m.CategoryId, out var cn) ? (Id: m.CategoryId, Name: cn) : (Id: 0, Name: "Chưa phân loại"));
+    var recipeCategories = Model.View.Recipes.ToDictionary(
+      r => r.Id,
+      r => r.MenuItemId.HasValue && itemCategories.TryGetValue(r.MenuItemId.Value, out var rc) ? rc : (Id: 0, Name: "Chưa phân loại"));
+    var categoryCounts = recipeCategories.Values.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.Count());
+    var uncategorizedCount = categoryCounts.GetValueOrDefault(0);
+  }
+  <div class="recipe-browser">
+    <div class="recipe-toolbar">
+      <label class="search-box recipe-search">
+        <span class="sr-only">Tìm công thức</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input id="recipe-search" class="input" type="search" placeholder="Tìm theo tên món, nguyên liệu hoặc bước làm…" aria-label="Tìm công thức">
+      </label>
+      <span class="hint" id="recipe-result-count">@Model.View.Recipes.Count công thức</span>
+    </div>
+    <div class="recipe-browser-grid">
+      <aside class="recipe-sidebar" aria-label="Nhóm công thức">
+        <div class="recipe-cat-grid" role="group" aria-label="Lọc công thức theo nhóm">
+          <button type="button" class="recipe-cat-tile active" data-recipe-cat="all" aria-pressed="true">
+            <strong>Tất cả</strong>
+            <span>@Model.View.Recipes.Count công thức</span>
+          </button>
+          @foreach (var c in Model.Categories)
+          {
+            var count = categoryCounts.GetValueOrDefault(c.Id);
+            <button type="button" class="recipe-cat-tile" data-recipe-cat="@c.Id" aria-pressed="false">
+              <strong>@c.Name</strong>
+              <span>@count công thức</span>
+            </button>
+          }
+          @if (uncategorizedCount > 0)
+          {
+            <button type="button" class="recipe-cat-tile" data-recipe-cat="0" aria-pressed="false">
+              <strong>Chưa phân loại</strong>
+              <span>@uncategorizedCount công thức</span>
+            </button>
+          }
         </div>
-        @if (steps.Count > 0)
-        {
-          <div class="recipe-bento-section">
-            <span class="recipe-bento-label">Các bước</span>
-            <ol class="recipe-step-cards">
-              @{ var stepNo = 0; }
-              @foreach (var step in steps)
+      </aside>
+      <section class="recipe-panel" aria-label="Danh sách công thức">
+        <header class="recipe-panel-head">
+          <h3>Công thức</h3>
+          <span class="muted">@Model.View.Recipes.Count</span>
+        </header>
+        <div class="recipe-list" id="recipe-list">
+          @foreach (var r in Model.View.Recipes)
+          {
+            var steps = RecipeMarkdown.RenderSteps(r.Steps);
+            var linked = r.MenuItemId.HasValue ? Model.MenuItems.FirstOrDefault(m => m.Id == r.MenuItemId.Value) : null;
+            var cat = recipeCategories.GetValueOrDefault(r.Id, (Id: 0, Name: "Chưa phân loại"));
+            var searchText = $"{r.Title} {linked?.Name} {cat.Name} {string.Join(' ', r.Items.Select(i => $"{i.IngredientName} {i.Quantity:0.##}{i.Unit}"))} {r.Steps} {r.Note}";
+            <article class="recipe-bento-card" data-category="@cat.Id" data-search="@searchText">
+              <header class="recipe-bento-head">
+                <div class="recipe-bento-title">
+                  <h3>@r.Title</h3>
+                  <div class="recipe-tags">
+                    <span class="badge badge-muted">@cat.Name</span>
+                    @if (!string.IsNullOrWhiteSpace(linked?.Name)) { <span class="badge badge-info">@linked.Name</span> }
+                  </div>
+                </div>
+                <div class="row-actions">
+                  <a class="btn btn-secondary btn-sm" href="/recipes?tab=entry&editId=@r.Id">Sửa</a>
+                  <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+                </div>
+              </header>
+              <div class="recipe-bento-section">
+                <span class="recipe-bento-label">Nguyên liệu</span>
+                <div class="recipe-ing-chips">
+                  @foreach (var i in r.Items)
+                  {
+                    <span class="recipe-ing-chip">@i.IngredientName <strong>@i.Quantity.ToString("0.##")@i.Unit</strong></span>
+                  }
+                </div>
+              </div>
+              @if (steps.Count > 0)
               {
-                stepNo++;
-                <li class="recipe-step-card">
-                  <span class="recipe-step-no">@stepNo</span>
-                  <div class="recipe-step-text">@Html.Raw(step)</div>
-                </li>
+                <div class="recipe-bento-section">
+                  <span class="recipe-bento-label">Các bước</span>
+                  <ol class="recipe-step-cards">
+                    @{ var stepNo = 0; }
+                    @foreach (var step in steps)
+                    {
+                      stepNo++;
+                      <li class="recipe-step-card">
+                        <span class="recipe-step-no">@stepNo</span>
+                        <div class="recipe-step-text">@Html.Raw(step)</div>
+                      </li>
+                    }
+                  </ol>
+                </div>
               }
-            </ol>
-          </div>
-        }
-        else
-        {
-          <p class="hint">Chưa có các bước pha chế.</p>
-        }
-        @if (!string.IsNullOrWhiteSpace(r.Note))
-        {
-          <div class="recipe-bento-note">
-            <span class="recipe-bento-label">Ghi chú</span>
-            <div class="recipe-step-text">@Html.Raw(RecipeMarkdown.Inline(r.Note.Trim()))</div>
-          </div>
-        }
-      </article>
-    }
-  </section>
+              else
+              {
+                <p class="hint">Chưa có các bước pha chế.</p>
+              }
+              @if (!string.IsNullOrWhiteSpace(r.Note))
+              {
+                <div class="recipe-bento-note">
+                  <span class="recipe-bento-label">Ghi chú</span>
+                  <div class="recipe-step-text">@Html.Raw(RecipeMarkdown.Inline(r.Note.Trim()))</div>
+                </div>
+              }
+            </article>
+          }
+        </div>
+        <p class="hint recipe-empty" id="recipe-empty" hidden>Không tìm thấy công thức phù hợp.</p>
+      </section>
+    </div>
+  </div>
 </section>
 
 <section class="page-panel" hidden="@(isList ? "hidden" : null)">
@@ -145,4 +203,5 @@
 </section>
 @section Scripts {
   <script type="module" src="/js/pages/recipes/editor.js" asp-append-version="true"></script>
+  <script type="module" src="/js/pages/recipes/list.js" asp-append-version="true"></script>
 }
