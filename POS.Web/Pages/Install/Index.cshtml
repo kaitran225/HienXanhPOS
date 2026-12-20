@@ -1,0 +1,34 @@
+@page "/install"
+@model POS.Web.Pages.Install.IndexModel
+@{
+    ViewData["Title"] = "Tải ứng dụng";
+}
+@section Styles {
+  <link rel="stylesheet" href="/css/pages/install.css" asp-append-version="true">
+}
+<section class="card install-hero">
+  <div class="install-brand">
+    <img src="/icons/icon-192.png" alt="" width="64" height="64">
+    <div class="install-heading">
+      <span class="install-kicker">Hiên Xanh POS</span>
+      <h2>Tải ứng dụng về thiết bị</h2>
+      <p class="hint">Cài một lần để mở nhanh từ màn hình chính và dùng như ứng dụng riêng. Dữ liệu và giao diện tự cập nhật từ máy chủ.</p>
+    </div>
+  </div>
+  <div class="install-actions">
+    <button type="button" class="btn btn-primary install-btn" id="install-app-btn">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-install"></use></svg>
+      <span id="install-btn-label">Tải ứng dụng</span>
+    </button>
+    <span class="hint" id="install-status" role="status">Đang kiểm tra khả năng cài đặt…</span>
+  </div>
+</section>
+<section class="card install-guide" id="install-guide" aria-labelledby="install-guide-title">
+  <div class="section-title"><h2 id="install-guide-title">Hướng dẫn cài đặt</h2></div>
+  <p class="hint" id="install-guide-lead">Bấm Tải ứng dụng phía trên rồi chọn Cài đặt trong hộp thoại hiện ra.</p>
+  <p class="install-tip" id="install-tip" hidden></p>
+  <p class="install-tip install-tip-ok" id="install-installed-note" hidden>Thiết bị này đang chạy Hiên Xanh POS ở chế độ ứng dụng. Mở lại bằng biểu tượng Hiên Xanh trên màn hình chính.</p>
+</section>
+@section Scripts {
+  <script type="module" src="/js/pages/install/install.js" asp-append-version="true"></script>
+}
