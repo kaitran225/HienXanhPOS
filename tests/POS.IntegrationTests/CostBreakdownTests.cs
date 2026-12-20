@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using POS.Core.Contracts;
 using Xunit;
 
 namespace POS.IntegrationTests;
@@ -21,5 +23,19 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Vật tư/ly:", settings);
         var recipes = await client.GetAsync("/recipes");
         Assert.Equal(HttpStatusCode.OK, recipes.StatusCode);
+    }
+
+    [Fact]
+    public async Task Template_recipe_data_overrides_db_ingredient_cost()
+    {
+        var items = _factory.Services.GetRequiredService<IMenuItemRepository>();
+        var costs = _factory.Services.GetRequiredService<IRecipeCostService>();
+        var menu = await items.GetAllAsync();
+        var drink = menu.First(m => m.Name == "Cà phê đen nóng");
+        var results = await costs.GetRecipeCostsAsync();
+        var recipe = results.First(r => r.MenuItemId == drink.Id);
+        Assert.True(recipe.Complete);
+        Assert.Equal(4851m, recipe.TotalCost!.Value);
+        Assert.Contains(menu, m => m.Name == "Cà phê đen đá");
     }
 }

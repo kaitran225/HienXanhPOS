@@ -65,6 +65,6 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
     {
         var result = await getHandler.HandleAsync(ct);
         if (result.Value is not null) View = result.Value;
-        Breakdowns = View.Products.ToDictionary(p => p.Id, p => costs.For(p.CostPrice, p.SellPrice));
+        Breakdowns = View.Products.ToDictionary(p => p.Id, p => costs.For(p.CostPrice is > 0m ? p.CostPrice : null, p.SellPrice));
     }
 }
