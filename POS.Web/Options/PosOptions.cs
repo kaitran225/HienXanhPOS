@@ -48,3 +48,24 @@ public sealed class MusicOptions
     public int TimeoutSeconds { get; set; } = 0;
     public int MaxOutputBytes { get; set; } = 65536;
 }
+
+public sealed class SupplyCostItem
+{
+    public string Name { get; set; } = string.Empty;
+    public decimal PackPrice { get; set; }
+    public decimal PackQuantity { get; set; } = 1m;
+    public decimal PerCup { get; set; } = 1m;
+}
+public sealed class OperatingCostItem
+{
+    public string Name { get; set; } = string.Empty;
+    public decimal MonthlyAmount { get; set; }
+}
+public sealed class CostOptions
+{
+    public decimal DaysPerMonth { get; set; } = 30m;
+    public decimal CupsPerDay { get; set; } = 30m;
+    public decimal DailyLabor { get; set; } = 300000m;
+    public List<SupplyCostItem> Supplies { get; set; } = new();
+    public List<OperatingCostItem> Operating { get; set; } = new();
+}

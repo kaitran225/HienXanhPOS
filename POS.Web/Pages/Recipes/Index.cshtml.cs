@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using POS.Application.Features.Recipes;
+using POS.Web.Services;
 
 namespace POS.Web.Pages.Recipes;
 
-public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler saveHandler, DeleteRecipeHandler deleteHandler) : PageModel
+public sealed class IndexModel(GetRecipesHandler getHandler, SaveRecipeHandler saveHandler, DeleteRecipeHandler deleteHandler, CostBreakdownService costs) : PageModel
 {
     public RecipeCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.NotebookRecipe>(), Array.Empty<POS.Core.Models.IngredientCatalogItem>());
     public string ActiveTab { get; private set; } = "list";
+    public CostBreakdownService Costs { get; } = costs;
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string Title { get; set; } = string.Empty;
     [BindProperty] public int? MenuItemId { get; set; }

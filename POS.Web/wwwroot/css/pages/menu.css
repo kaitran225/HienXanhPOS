@@ -49,3 +49,7 @@
 .check-field { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; font-size: calc(13px * var(--type-scale)); font-weight: 600; color: var(--text); cursor: pointer; }
 .check-field input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
 .product-desc { font-size: calc(12px * var(--type-scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+.cost-breakdown { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: calc(11.5px * var(--type-scale)); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cost-gain { color: var(--success) !important; }
+.cost-loss { color: var(--error) !important; }
