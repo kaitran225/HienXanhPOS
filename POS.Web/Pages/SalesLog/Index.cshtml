@@ -54,7 +54,19 @@
     <form method="post" asp-page-handler="Save">
       <div class="form-grid">
         <div class="field"><label for="s-date">Ngày bán</label><input id="s-date" name="SaleDate" type="date" class="input" value="@Model.SaleDate"></div>
-        <div class="field"><label for="s-item">Tên món</label><input id="s-item" name="ItemName" class="input" value="@Model.ItemName" required></div>
+        <div class="field"><label for="s-item">Tên món</label>
+          <select id="s-item" name="ItemName" class="input" required>
+            <option value="">— Chọn món —</option>
+            @foreach (var item in Model.MenuItems.OrderBy(m => m.Name))
+            {
+              <option value="@item.Name" data-price="@item.SellPrice.ToString("0.##", CultureInfo.InvariantCulture)" selected="@(string.Equals(Model.ItemName, item.Name, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@item.Name</option>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.ItemName) && !Model.MenuItems.Any(m => string.Equals(m.Name, Model.ItemName, StringComparison.OrdinalIgnoreCase)))
+            {
+              <option value="@Model.ItemName" selected="selected">@Model.ItemName (không còn trong thực đơn)</option>
+            }
+          </select>
+        </div>
         <div class="field"><label for="s-qty">Số lượng</label><input id="s-qty" name="Quantity" type="number" min="1" class="input" value="@Model.Quantity"></div>
         <div class="field"><label for="s-price">Đơn giá</label><input id="s-price" name="UnitPrice" type="number" min="0" step="1000" class="input" value="@Model.UnitPrice"></div>
         <div class="field"><label for="s-note">Ghi chú</label><input id="s-note" name="Note" class="input" value="@Model.Note"></div>
@@ -73,3 +85,6 @@
     </form>
   </section>
 </section>
+@section Scripts {
+  <script type="module" src="/js/pages/saleslog/entry.js" asp-append-version="true"></script>
+}

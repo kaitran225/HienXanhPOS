@@ -21,11 +21,10 @@ node --check POS.Web/wwwroot/app.js   # JS syntax gate
 Tests live under `tests/` (`dotnet test HienXanh.sln`).
 
 Ports:
-- `5088` — dev instance from `dotnet run --project POS.Web` (Debug build, repo DB).
-- `5080` — staging instance for testing, run from the published copy in
-  `staging/app` (gitignored) with its own DB copy in `staging/app/data`; keep it
-  alive while developing — rebuild/publish to `staging/app` and restart only
-  when promoting a staging build.
+- `5080` — the app instance (binds `0.0.0.0` for LAN phones), run from the
+  published copy in `staging/app` (gitignored) with its DB in
+  `staging/app/data`. After code changes: `dotnet publish POS.Web/POS.Web.csproj
+  -c Release -o staging/app`, then restart the `POS.Web.exe` on `:5080`.
 - `5090` — Download Hub (`E:\Development\DownloadHub`).
 
 ## Dev environment
