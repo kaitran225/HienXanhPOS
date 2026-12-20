@@ -68,12 +68,11 @@
     <option value="Kho khô"></option><option value="Ngăn mát"></option><option value="Ngăn đông"></option><option value="Nhiệt độ phòng"></option>
   </datalist>
   <section class="ingredient-history">
-    <div class="section-title"><h2>Danh mục nguyên liệu (@Model.View.Catalog.Count)</h2></div>
     @{
       string BatchColumn(POS.Core.Models.IngredientEntry b)
       {
-        if (!string.IsNullOrWhiteSpace(b.FinishedDate)) return "finished";
-        if (!string.IsNullOrWhiteSpace(b.ExpiryDate) && string.CompareOrdinal(b.ExpiryDate, Model.Today) < 0) return "expired";
+        if (!string.IsNullOrWhiteSpace(b.FinishedDate)) return "done";
+        if (!string.IsNullOrWhiteSpace(b.ExpiryDate) && string.CompareOrdinal(b.ExpiryDate, Model.Today) < 0) return "done";
         if (!string.IsNullOrWhiteSpace(b.ExpiryDate) && string.CompareOrdinal(b.ExpiryDate, Model.Soon) <= 0) return "soon";
         if (!string.IsNullOrWhiteSpace(b.OpenedDate)) return "opened";
         return "unopened";
@@ -83,10 +82,18 @@
         (Key: "unopened", Title: "Chưa mở", Dot: "dot-muted"),
         (Key: "opened", Title: "Đã mở", Dot: "dot-info"),
         (Key: "soon", Title: "Sắp hết hạn", Dot: "dot-warning"),
-        (Key: "expired", Title: "Đã hết hạn", Dot: "dot-error"),
-        (Key: "finished", Title: "Đã kết thúc", Dot: "dot-muted")
+        (Key: "done", Title: "Hết hạn / kết thúc", Dot: "dot-error")
       };
     }
+    <div class="section-title">
+      <h2>Danh mục nguyên liệu (@Model.View.Catalog.Count)</h2>
+      <div class="kanban-col-toggles" role="group" aria-label="Hiện hoặc ẩn cột kanban">
+        @foreach (var col in batchCols)
+        {
+          <button type="button" class="kanban-col-toggle" data-col-toggle="@col.Key" aria-pressed="true"><span class="kanban-dot @col.Dot" aria-hidden="true"></span>@col.Title</button>
+        }
+      </div>
+    </div>
     <div id="ingredient-catalog-list" class="master-boards">
       @foreach (var cat in Model.View.Catalog)
       {
@@ -144,7 +151,11 @@
             <div class="master-kanban">
               @foreach (var col in batchCols)
               {
-                var colBatches = batches.Where(b => BatchColumn(b) == col.Key).ToList();
+                var colBatches = batches.Where(b => BatchColumn(b) == col.Key)
+                  .OrderBy(b => string.IsNullOrWhiteSpace(b.FinishedDate) ? 0 : 1)
+                  .ThenBy(b => b.ExpiryDate ?? "9999-12-31")
+                  .ThenBy(b => b.Id)
+                  .ToList();
                 <div class="master-kanban-col" data-master-col="@col.Key">
                   <header class="master-kb-head">
                     <span class="kanban-dot @col.Dot" aria-hidden="true"></span>
