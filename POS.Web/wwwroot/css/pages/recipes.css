@@ -112,3 +112,14 @@ body.recipes-fixed-page .recipe-panel-head { position: sticky; top: 0; z-index: 
   body.recipes-fixed-page .recipe-drink-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   body.recipes-fixed-page .recipe-panel-head { padding: 9px 12px; }
 }
+
+/* Slim, subtle scrollbars for the recipe grid and panel */
+.recipe-drink-grid, .recipe-panel, .recipe-list { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 32%, transparent) transparent; scrollbar-gutter: stable; }
+.recipe-drink-grid::-webkit-scrollbar, .recipe-panel::-webkit-scrollbar, .recipe-list::-webkit-scrollbar { width: 6px; height: 6px; }
+.recipe-drink-grid::-webkit-scrollbar-track, .recipe-panel::-webkit-scrollbar-track, .recipe-list::-webkit-scrollbar-track { background: transparent; }
+.recipe-drink-grid::-webkit-scrollbar-thumb, .recipe-panel::-webkit-scrollbar-thumb, .recipe-list::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 30%, transparent); border-radius: 999px; border: 0; }
+.recipe-drink-grid:hover::-webkit-scrollbar-thumb, .recipe-panel:hover::-webkit-scrollbar-thumb, .recipe-list:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 55%, transparent); }
+@media (pointer: coarse) {
+  .recipe-drink-grid, .recipe-panel, .recipe-list { scrollbar-width: none; }
+  .recipe-drink-grid::-webkit-scrollbar, .recipe-panel::-webkit-scrollbar, .recipe-list::-webkit-scrollbar { display: none; }
+}
