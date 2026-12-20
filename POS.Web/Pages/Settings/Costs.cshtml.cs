@@ -21,6 +21,8 @@ public sealed class CostsModel(CostConfigStore store, CostBreakdownService break
         public decimal MonthlyAmount { get; set; }
     }
 
+    [BindProperty] public string VatName { get; set; } = "VAT";
+    [BindProperty] public decimal VatRatePercent { get; set; } = 10m;
     [BindProperty] public decimal DaysPerMonth { get; set; } = 30m;
     [BindProperty] public decimal CupsPerDay { get; set; } = 30m;
     [BindProperty] public decimal DailyLabor { get; set; }
@@ -35,6 +37,8 @@ public sealed class CostsModel(CostConfigStore store, CostBreakdownService break
     public void OnGet()
     {
         var options = breakdown.Options;
+        VatName = options.VatName;
+        VatRatePercent = options.VatRate * 100m;
         DaysPerMonth = options.DaysPerMonth;
         CupsPerDay = options.CupsPerDay;
         DailyLabor = options.DailyLabor;
@@ -55,6 +59,12 @@ public sealed class CostsModel(CostConfigStore store, CostBreakdownService break
 
     public IActionResult OnPost()
     {
+        if (VatRatePercent is < 0m or > 100m)
+        {
+            Error = "Thuế suất VAT phải nằm trong khoảng 0–100%.";
+            RefreshPreview();
+            return Page();
+        }
         if (DaysPerMonth <= 0m || CupsPerDay <= 0m)
         {
             Error = "Số ngày bán mỗi tháng và số ly mỗi ngày phải lớn hơn 0.";
@@ -99,6 +109,8 @@ public sealed class CostsModel(CostConfigStore store, CostBreakdownService break
         }
         store.Save(new CostOptions
         {
+            VatName = string.IsNullOrWhiteSpace(VatName) ? "VAT" : VatName.Trim(),
+            VatRate = VatRatePercent / 100m,
             DaysPerMonth = DaysPerMonth,
             CupsPerDay = CupsPerDay,
             DailyLabor = DailyLabor,

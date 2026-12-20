@@ -36,7 +36,7 @@ export function categoryChipsHtml(categories, activeId) {
     categories.map((c) => `<button type="button" class="chip ${String(activeId) === String(c.id) ? 'active' : ''}" data-action="set-category" data-id="${c.id}">${esc(c.name)}</button>`).join('');
 }
 
-export function cartHtml(cart, totals, taxRate, heldCount = 0) {
+export function cartHtml(cart, totals, taxRate, heldCount = 0, taxName = 'VAT') {
   const lines = cart.lines;
   const body = lines.length === 0
     ? `<div class="cart-empty"><div class="empty-icon">${icon('sell')}</div><strong>Chưa có món nào</strong><p class="hint">Chọn món ở bên trái để bắt đầu đơn hàng.</p></div>`
@@ -68,7 +68,7 @@ export function cartHtml(cart, totals, taxRate, heldCount = 0) {
       ${body}
       ${lines.length ? `<div class="cart-summary">
         <div class="totals-row"><span>Tạm tính</span><strong>${money(totals.subtotal)}</strong></div>
-        <div class="totals-row"><span>Thuế (${Math.round(Number(taxRate) * 100)}%)</span><strong>${money(totals.tax)}</strong></div>
+        <div class="totals-row"><span>${esc(taxName)} (${Math.round(Number(taxRate) * 100)}%)</span><strong>${money(totals.tax)}</strong></div>
         <div class="totals-row grand"><span>Tổng cộng</span><strong>${money(totals.grand)}</strong></div>
       </div>` : ''}
     </div>

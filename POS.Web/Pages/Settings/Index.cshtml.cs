@@ -1,19 +1,21 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Options;
 using POS.Web.Options;
+using POS.Web.Services;
 
 namespace POS.Web.Pages.Settings;
 
 public sealed class IndexModel(
     IOptions<ReceiptOptions> receipt,
-    IOptions<TaxOptions> tax,
     IOptions<LoyaltyOptions> loyalty,
     IOptions<StaffOptions> staff,
     IOptions<BusinessOptions> business,
-    IOptions<MusicOptions> music) : PageModel
+    IOptions<MusicOptions> music,
+    CostConfigStore costConfig) : PageModel
 {
     public ReceiptOptions Receipt => receipt.Value;
-    public TaxOptions Tax => tax.Value;
+    public string TaxName => costConfig.Get().VatName;
+    public decimal TaxRate => costConfig.Get().VatRate;
     public LoyaltyOptions Loyalty => loyalty.Value;
     public StaffOptions Staff => staff.Value;
     public BusinessOptions Business => business.Value;

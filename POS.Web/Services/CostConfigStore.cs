@@ -39,13 +39,15 @@ public sealed class CostConfigStore(IDbConnectionFactory factory, IOptions<CostO
             using var conn = factory.CreateConnection();
             conn.Open();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT days_per_month, cups_per_day, daily_labor, supplies_json, operating_json FROM cost_settings WHERE id = 1";
+            cmd.CommandText = "SELECT days_per_month, cups_per_day, daily_labor, supplies_json, operating_json, vat_name, vat_rate FROM cost_settings WHERE id = 1";
             using var reader = cmd.ExecuteReader();
             if (!reader.Read()) return null;
             var supplies = JsonSerializer.Deserialize<List<SupplyCostItem>>(reader.GetString(3), JsonOptions) ?? new();
             var operating = JsonSerializer.Deserialize<List<OperatingCostItem>>(reader.GetString(4), JsonOptions) ?? new();
             return new CostOptions
             {
+                VatName = reader.IsDBNull(5) ? "VAT" : reader.GetString(5),
+                VatRate = reader.IsDBNull(6) ? 0.1m : ToDecimal(reader.GetValue(6)),
                 DaysPerMonth = ToDecimal(reader.GetValue(0)),
                 CupsPerDay = ToDecimal(reader.GetValue(1)),
                 DailyLabor = ToDecimal(reader.GetValue(2)),
@@ -64,15 +66,19 @@ public sealed class CostConfigStore(IDbConnectionFactory factory, IOptions<CostO
         using var conn = factory.CreateConnection();
         conn.Open();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = @"INSERT INTO cost_settings (id, days_per_month, cups_per_day, daily_labor, supplies_json, operating_json, updated_at)
-VALUES (1, @Days, @Cups, @Labor, @Supplies, @Operating, @Updated)
+        cmd.CommandText = @"INSERT INTO cost_settings (id, days_per_month, cups_per_day, daily_labor, supplies_json, operating_json, vat_name, vat_rate, updated_at)
+VALUES (1, @Days, @Cups, @Labor, @Supplies, @Operating, @VatName, @VatRate, @Updated)
 ON CONFLICT(id) DO UPDATE SET
   days_per_month = excluded.days_per_month,
   cups_per_day = excluded.cups_per_day,
   daily_labor = excluded.daily_labor,
   supplies_json = excluded.supplies_json,
   operating_json = excluded.operating_json,
+  vat_name = excluded.vat_name,
+  vat_rate = excluded.vat_rate,
   updated_at = excluded.updated_at";
+        Add(cmd, "@VatName", string.IsNullOrWhiteSpace(options.VatName) ? "VAT" : options.VatName.Trim());
+        Add(cmd, "@VatRate", options.VatRate);
         Add(cmd, "@Days", options.DaysPerMonth);
         Add(cmd, "@Cups", options.CupsPerDay);
         Add(cmd, "@Labor", options.DailyLabor);
@@ -100,6 +106,8 @@ ON CONFLICT(id) DO UPDATE SET
 
     private static CostOptions Clone(CostOptions source) => new()
     {
+        VatName = source.VatName,
+        VatRate = source.VatRate,
         DaysPerMonth = source.DaysPerMonth,
         CupsPerDay = source.CupsPerDay,
         DailyLabor = source.DailyLabor,

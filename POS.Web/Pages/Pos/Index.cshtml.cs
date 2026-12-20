@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using POS.Application.Features.Menu;
 using POS.Core.Contracts;
 using POS.Web.Options;
+using POS.Web.Services;
 
 namespace POS.Web.Pages.Pos;
 
@@ -11,7 +12,7 @@ public sealed class IndexModel(
     IMenuItemRepository items,
     ICategoryRepository categories,
     IProductOptionRepository productOptions,
-    IOptions<TaxOptions> taxOptions,
+    CostConfigStore costConfig,
     IOptions<ReceiptOptions> receiptOptions,
     IMenuStockEstimator stockEstimator) : PageModel
 {
@@ -24,13 +25,15 @@ public sealed class IndexModel(
         var groups = await productOptions.GetOptionGroupsAsync(ct);
         var links = await productOptions.GetOptionGroupIdsByMenuItemAsync(ct);
         var estimates = await stockEstimator.EstimateAsync(ct);
+        var costOptions = costConfig.Get();
         var payload = new
         {
             businessName = receiptOptions.Value.BusinessName,
             bankName = receiptOptions.Value.BankName,
             bankAccountNo = receiptOptions.Value.BankAccountNo,
             bankAccountName = receiptOptions.Value.BankAccountName,
-            taxRate = taxOptions.Value.Rate,
+            taxRate = costOptions.VatRate,
+            taxName = costOptions.VatName,
             categories = allCategories.Select(c => new { c.Id, c.Name }),
             items = allItems.Select(i => new
             {
