@@ -4,6 +4,7 @@ const SHELL = [
   '/css/base.css',
   '/css/layout.css',
   '/css/components.css',
+  '/css/motion.css',
   '/js/theme-init.js',
   '/manifest.webmanifest',
   '/images/brand/logo-light.png',

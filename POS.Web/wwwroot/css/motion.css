@@ -1,0 +1,74 @@
+/* Page & element motion — shared across every POS page (CSS-only, reduced-motion safe) */
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --dur-1: .15s;
+  --dur-2: .24s;
+  --dur-3: .38s;
+}
+
+@keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+
+/* Page enter: fade the page, cascade its top-level blocks */
+#main { animation: pageFade var(--dur-2) ease both; }
+#main > *:not(.modal-root):not(.toast-root):not(.music-dock):not(.page-panel) {
+  animation: riseIn var(--dur-3) var(--ease-out) backwards;
+}
+#main > *:nth-child(2) { animation-delay: 35ms; }
+#main > *:nth-child(3) { animation-delay: 70ms; }
+#main > *:nth-child(4) { animation-delay: 105ms; }
+#main > *:nth-child(5) { animation-delay: 140ms; }
+#main > *:nth-child(n+6) { animation-delay: 170ms; }
+
+/* Interactive elements: smooth colour, border, shadow, press and opacity changes */
+:where(a, button, summary, input, select, textarea, .btn, .icon-btn, .pill-btn, .chip, .badge,
+  .category-chip, .segmented button, .range-switch a, .bottom-item, .card, .kpi, .product-card,
+  .bento-tile, .ticket-card, .ticket-lines li, .list-row, tbody tr, .toast, .modal-card,
+  .music-track, .page-panel, .skeleton, .setting-row, .qty-btn, .tab-btn, .filter-chip) {
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity, filter;
+  transition-duration: var(--dur-1);
+  transition-timing-function: ease;
+}
+
+/* Theme switch & shell surfaces fade smoothly */
+body, #app-shell, .app-bar, .bottom-nav, .card, .modal-card, .toast {
+  transition: background-color var(--dur-2) ease, border-color var(--dur-2) ease, color var(--dur-2) ease;
+}
+
+/* Hover & press feedback (pointer devices only) */
+@media (hover: hover) and (pointer: fine) {
+  :where(.btn, .icon-btn, .pill-btn):not(:disabled):hover { transform: translateY(-1px); }
+  :where(.product-card, .ticket-card, .kpi, .card):hover { border-color: var(--border-strong); }
+  :where(.list-row, tbody tr):hover { background-color: var(--surface-2); }
+}
+
+:where(.btn, .icon-btn, .pill-btn, .category-chip, .bottom-item, .bento-tile, .product-card, .ticket-card, .qty-btn, .tab-btn, .filter-chip):active {
+  transform: scale(.97);
+}
+:where(.btn, .icon-btn, .pill-btn):disabled { transform: none; }
+
+/* Dynamically shown panels & overlays */
+.page-panel:not([hidden]) { animation: riseIn var(--dur-3) var(--ease-out) backwards; }
+dialog[open], .drawer.open, .sheet.open { animation: popIn var(--dur-2) var(--ease-out) backwards; }
+
+/* Motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  #main, #main > *, .page-panel, .bento-hero, .bento-grid, .module-head, dialog[open],
+  .drawer.open, .sheet.open, .modal-root.open .modal-card, .modal-root.open .backdrop, .toast, .skeleton {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  :where(.btn, .icon-btn, .pill-btn, .category-chip, .bottom-item, .bento-tile, .product-card, .ticket-card, .qty-btn, .tab-btn, .filter-chip):active,
+  :where(.btn, .icon-btn, .pill-btn):not(:disabled):hover { transform: none; }
+}
+
+@media print {
+  #main, #main > *, .page-panel { animation: none !important; }
+}
