@@ -43,7 +43,7 @@
             }
             <div class="product-facts">
               <span class="product-fact"><span>Bán</span><strong>@Vnd(p.SellPrice)</strong></span>
-              <span class="product-fact"><span>Vốn NL</span><strong>@(p.CostPrice.HasValue ? Vnd(p.CostPrice.Value) : "—")</strong></span>
+              <span class="product-fact"><span>Vốn NL</span><strong>@(p.CostPrice is > 0m ? Vnd(p.CostPrice.Value) : "—")</strong></span>
               @if (cost is not null && cost.TotalCost.HasValue)
               {
                 <span class="product-fact"><span>Tổng CP</span><strong>@Vnd(cost.TotalCost.Value)</strong></span>
