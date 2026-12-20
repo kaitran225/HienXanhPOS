@@ -156,6 +156,7 @@ app.UseRateLimiter();
 app.UseMiddleware<AntiforgeryValidationMiddleware>();
 app.MapPosHealthEndpoints();
 app.MapControllers();
+app.MapGet("/settings/costs", () => Results.Redirect("/costs", permanent: true));
 app.MapRazorPages();
 
 app.MapGet("/api/health", (IConfiguration config) => Results.Ok(new
