@@ -88,13 +88,6 @@ if (root && editor && hidden) {
       const text = selection?.toString() || '';
       if (text) document.execCommand('insertHTML', false, `<code>${escapeHtml(text)}</code>`);
       else document.execCommand('insertHTML', false, '<code>mã</code>');
-    } else if (cmd === 'link') {
-      const selection = window.getSelection();
-      const text = selection?.toString() || 'liên kết';
-      const url = window.prompt('Nhập liên kết (https://...)', 'https://');
-      if (url && /^https?:\/\//i.test(url.trim())) {
-        document.execCommand('insertHTML', false, `<a href="${escapeHtml(url.trim())}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`);
-      }
     }
     sync();
   };
@@ -102,5 +95,52 @@ if (root && editor && hidden) {
   root.querySelectorAll('[data-rich-cmd]').forEach((button) => {
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', () => run(button.dataset.richCmd));
+  });
+
+  let savedRange = null;
+  const saveRange = () => {
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount > 0 && editor.contains(selection.getRangeAt(0).startContainer)) {
+      savedRange = selection.getRangeAt(0).cloneRange();
+    }
+  };
+  editor.addEventListener('keyup', saveRange);
+  editor.addEventListener('mouseup', saveRange);
+  editor.addEventListener('blur', saveRange);
+
+  const insertIngredient = (name) => {
+    if (!name) return;
+    editor.focus();
+    const selection = window.getSelection();
+    if (!selection) return;
+    if (savedRange && editor.contains(savedRange.startContainer)) {
+      selection.removeAllRanges();
+      selection.addRange(savedRange);
+    } else {
+      const fallback = document.createRange();
+      const last = editor.lastElementChild || editor;
+      fallback.selectNodeContents(last);
+      fallback.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(fallback);
+    }
+    const range = selection.getRangeAt(0);
+    range.deleteContents();
+    const node = document.createTextNode(name);
+    range.insertNode(node);
+    range.setStartAfter(node);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    saveRange();
+    sync();
+  };
+
+  const ingredientSelect = root.querySelector('[data-step-ingredient]');
+  ingredientSelect?.addEventListener('mousedown', saveRange);
+  ingredientSelect?.addEventListener('focus', saveRange);
+  ingredientSelect?.addEventListener('change', () => {
+    insertIngredient(ingredientSelect.value);
+    ingredientSelect.value = '';
   });
 }

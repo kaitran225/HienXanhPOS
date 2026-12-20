@@ -41,6 +41,8 @@ public sealed class RecipesPageTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("placeholder=\"SL phụ\"", entryHtml);
         Assert.Contains("data-rich-editor", entryHtml);
         Assert.Contains("data-rich-cmd=\"bold\"", entryHtml);
+        Assert.Contains("data-step-ingredient", entryHtml);
+        Assert.DoesNotContain("data-rich-cmd=\"link\"", entryHtml);
         var recipes = await _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IRecipeRepository>().GetRecipesAsync();
         var saved = recipes.Single(r => r.Title == "Test Recipe");
         var editHtml = await client.GetStringAsync($"/recipes?tab=entry&editId={saved.Id}");
