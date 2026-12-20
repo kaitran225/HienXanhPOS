@@ -108,6 +108,8 @@ builder.Services.AddSingleton<CheckoutHandler>();
 builder.Services.AddSingleton<LegacyCheckoutRequestAdapter>();
 builder.Services.AddSingleton<IOrderTransactionStore, SqliteOrderTransactionStore>();
 builder.Services.AddSingleton<RefundOrderHandler>();
+builder.Services.AddSingleton<EditOrderHandler>();
+builder.Services.AddSingleton<DeleteOrderHandler>();
 builder.Services.AddSingleton<GetOrdersHandler>();
 builder.Services.AddSingleton<GetOrderDetailHandler>();
 builder.Services.AddSingleton<UpdateKitchenStatusHandler>();

@@ -21,6 +21,15 @@ function showToast(message, type = 'success', timeout = 3500) {
   window.setTimeout(() => { toast.classList.add('leaving'); window.setTimeout(() => toast.remove(), 200); }, timeout);
 }
 window.hxToast = showToast;
+// CSP-safe confirmation for destructive forms/buttons.
+document.addEventListener('submit', (event) => {
+  const form = event.target.closest?.('form[data-confirm]');
+  if (!form) return;
+  if (!window.confirm(form.dataset.confirm)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
 document.querySelectorAll('#main > .card[role="status"], #main > .form-error[role="alert"]').forEach((node) => {
   const text = (node.textContent || '').trim();
   if (!text) return;

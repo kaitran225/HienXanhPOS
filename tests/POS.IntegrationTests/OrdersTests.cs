@@ -36,6 +36,36 @@ public sealed class OrdersTests : IClassFixture<TestWebAppFactory>
     }
 
     [Fact]
+    public async Task Order_can_be_edited_and_deleted()
+    {
+        var (orderId, _, _) = await CreateOrderAsync();
+        var details = await _factory.Services.GetRequiredService<IOrderDetailRepository>().GetByOrderIdAsync(orderId);
+        var line = Assert.Single(details);
+        var editHandler = _factory.Services.GetRequiredService<EditOrderHandler>();
+        var edit = await editHandler.HandleAsync(new EditOrderRequest(
+            orderId, "Transfer", "Takeaway", "Sửa đơn", 0m,
+            new[] { new OrderLineEditInput { DetailId = line.Id, Quantity = 2, UnitPrice = 20000m } }, "admin"));
+        Assert.True(edit.IsSuccess, edit.Error?.Message);
+        var orders = _factory.Services.GetRequiredService<IOrderRepository>();
+        var updated = await orders.GetByIdAsync(orderId);
+        Assert.NotNull(updated);
+        Assert.Equal(40000m, updated!.Subtotal);
+        Assert.Equal("Transfer", updated.PaymentMethod);
+        Assert.Equal("Sửa đơn", updated.Note);
+        Assert.Equal(updated.Subtotal - updated.DiscountAmount + updated.TaxAmount + updated.DeliveryFee, updated.TotalPrice);
+        var editedLines = await _factory.Services.GetRequiredService<IOrderDetailRepository>().GetByOrderIdAsync(orderId);
+        Assert.Equal(2, Assert.Single(editedLines).Quantity);
+        var listHtml = System.Net.WebUtility.HtmlDecode(await (await AuthTestHelper.LoginClientAsync(_factory)).GetStringAsync("/orders"));
+        Assert.Contains("data-confirm=", listHtml);
+        var deleteHandler = _factory.Services.GetRequiredService<DeleteOrderHandler>();
+        var delete = await deleteHandler.HandleAsync(orderId, "admin");
+        Assert.True(delete.IsSuccess, delete.Error?.Message);
+        Assert.Null(await orders.GetByIdAsync(orderId));
+        var missing = await deleteHandler.HandleAsync(orderId, "admin");
+        Assert.False(missing.IsSuccess);
+        Assert.Equal("not_found", missing.Error!.Code);
+    }
+    [Fact]
     public async Task Concurrent_refunds_cannot_exceed_order_total()
     {
         var (orderId, _, total) = await CreateOrderAsync();

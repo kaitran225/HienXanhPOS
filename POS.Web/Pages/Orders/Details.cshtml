@@ -12,8 +12,64 @@
   var o = Model.View.Order;
   <div class="toolbar-row">
     <div><div class="music-kicker">Đơn hàng</div><h2>Đơn #@o.Id</h2><p class="hint">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm") • @o.ServiceType • @o.PaymentMethod@(Model.View.TableName is null ? "" : $" • {Model.View.TableName}")</p></div>
-    <a class="btn btn-secondary" href="/orders">Về danh sách</a>
+    <div class="row-actions">
+      <a class="btn btn-secondary" href="/orders">Về danh sách</a>
+      <a class="btn btn-primary" href="/orders/@o.Id?edit=true">Sửa đơn</a>
+      <form method="post" asp-page-handler="Delete" asp-route-id="@o.Id" data-confirm="Xoá đơn #@o.Id? Hành động này không thể hoàn tác.">
+        <button type="submit" class="btn btn-danger">Xoá đơn</button>
+      </form>
+    </div>
   </div>
+  @if (Model.EditMode)
+  {
+    <section class="card" id="edit-order">
+      <div class="section-title"><h2>Sửa đơn #@o.Id</h2></div>
+      <form method="post" asp-page-handler="Edit" asp-route-id="@o.Id">
+        <div class="data-list">
+          @for (var i = 0; i < Model.View.Lines.Count; i++)
+          {
+            var line = Model.View.Lines[i];
+            <div class="data-row">
+              <div>
+                <input type="hidden" name="lines[@i].DetailId" value="@line.Id" />
+                <strong>@line.ItemName</strong>
+                @if (line.Options.Count > 0) { <div class="muted">@string.Join(", ", line.Options.Select(x => $"{x.Label}: {x.Value}"))</div> }
+              </div>
+              <div class="order-edit-fields">
+                <label>SL <input name="lines[@i].Quantity" type="number" min="0" step="1" class="input" value="@line.Quantity" aria-label="Số lượng @line.ItemName"></label>
+                <label>Đơn giá <input name="lines[@i].UnitPrice" type="number" min="0" step="1000" class="input" value="@line.UnitPrice" aria-label="Đơn giá @line.ItemName"></label>
+              </div>
+            </div>
+          }
+        </div>
+        <p class="hint">Nhập số lượng 0 để xoá món khỏi đơn. Đơn giá có thể sửa trực tiếp.</p>
+        <div class="form-grid">
+          <div class="field"><label for="edit-payment">Phương thức thanh toán</label>
+            <select id="edit-payment" name="paymentMethod" class="input">
+              @foreach (var pm in new[] { "Cash", "Transfer", "QR", "Card" })
+              {
+                <option value="@pm" selected="@(string.Equals(o.PaymentMethod, pm, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@pm</option>
+              }
+            </select>
+          </div>
+          <div class="field"><label for="edit-service">Hình thức phục vụ</label>
+            <select id="edit-service" name="serviceType" class="input">
+              @foreach (var st in new[] { "Dine-in", "Takeaway", "Delivery" })
+              {
+                <option value="@st" selected="@(string.Equals(o.ServiceType, st, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@st</option>
+              }
+            </select>
+          </div>
+          <div class="field"><label for="edit-paid">Khách đưa</label><input id="edit-paid" name="amountPaid" type="number" min="0" step="1000" class="input" value="@o.AmountPaid"></div>
+          <div class="field"><label for="edit-note">Ghi chú</label><input id="edit-note" name="note" class="input" value="@o.Note"></div>
+        </div>
+        <div class="modal-actions">
+          <a class="btn btn-secondary" href="/orders/@o.Id">Huỷ</a>
+          <button type="submit" class="btn btn-primary">Lưu đơn</button>
+        </div>
+      </form>
+    </section>
+  }
   <section class="card">
     <div class="section-title"><h2>Món (@Model.View.Lines.Count)</h2></div>
     <div class="data-list">

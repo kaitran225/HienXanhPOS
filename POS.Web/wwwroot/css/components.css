@@ -295,3 +295,8 @@
 
 /* Keep bottom navigation out of the way while a modal is open */
 body.modal-open .bottom-nav { display: none !important; }
+
+.order-edit-fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.order-edit-fields label { display: inline-flex; align-items: center; gap: 5px; font-size: calc(11.5px * var(--type-scale)); color: var(--muted); }
+.order-edit-fields .input { width: 96px; min-height: 32px; padding: 4px 8px; font-size: calc(12px * var(--type-scale)); }
+.row-actions form[data-confirm] { margin: 0; }
