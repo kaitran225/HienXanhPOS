@@ -44,10 +44,10 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
     {
         using var client = AuthTestHelper.CreateNoRedirect(_factory);
         var dashboard = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/"));
-        Assert.Contains("/settings/costs", dashboard);
+        Assert.Contains("/costs", dashboard);
         Assert.Contains("Cấu hình chi phí", dashboard);
-        Assert.DoesNotContain("/settings/costs", await client.GetStringAsync("/settings"));
-        var page = await client.GetAsync("/settings/costs");
+        Assert.DoesNotContain("/costs", await client.GetStringAsync("/settings"));
+        var page = await client.GetAsync("/costs");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         var service = _factory.Services.GetRequiredService<CostBreakdownService>();
         var store = _factory.Services.GetRequiredService<CostConfigStore>();
@@ -55,7 +55,7 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         try
         {
             var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
-            var post = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/settings/costs", new Dictionary<string, string>
+            var post = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/costs", new Dictionary<string, string>
             {
                 ["DaysPerMonth"] = "30", ["CupsPerDay"] = "10", ["DailyLabor"] = "200000",
                 ["Operating[0].Name"] = "Điện", ["Operating[0].MonthlyAmount"] = "1000000",
@@ -67,7 +67,7 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
             Assert.Equal(800m, service.SuppliesPerCup);
             Assert.Equal(1000000m / 30m / 10m, service.OperatingPerCup);
             Assert.Equal(20000m, service.LaborPerCup);
-            var saved = await client.GetStringAsync("/settings/costs");
+            var saved = await client.GetStringAsync("/costs");
             Assert.Contains("value=\"10\"", saved);
         }
         finally
