@@ -10,7 +10,7 @@
   <form method="post" asp-page-handler="Save">
     <input type="hidden" name="Id" value="@Model.EditId" />
     <div class="form-grid">
-      <div class="field"><label for="d-name">Tên giảm giá</label><input id="d-name" name="Name" class="input" value="@Model.Name" required></div>
+      <div class="field"><label for="d-name">Mã giảm giá</label><input id="d-name" name="Name" class="input" value="@Model.Name" placeholder="VD: NGUOI NHA" required></div>
       <div class="field"><label for="d-pct">Phần trăm (%)</label><input id="d-pct" name="Percentage" type="number" min="1" max="100" class="input" value="@Model.Percentage"></div>
       <div class="field"><label for="d-start">Bắt đầu</label><input id="d-start" name="StartDate" type="date" class="input" value="@Model.StartDate?.ToString("yyyy-MM-dd")"></div>
       <div class="field"><label for="d-end">Kết thúc</label><input id="d-end" name="EndDate" type="date" class="input" value="@Model.EndDate?.ToString("yyyy-MM-dd")"></div>

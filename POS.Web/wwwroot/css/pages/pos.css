@@ -77,3 +77,9 @@
 .held-tab-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
 .split-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
 .split-row.total strong { font-family: var(--font-mono); font-size: calc(22px * var(--type-scale)); color: var(--primary); }
+
+/* Coupon apply in POS checkout */
+.coupon-apply { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.coupon-apply .btn { min-height: 38px; padding: 0 14px; }
+.coupon-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: calc(12px * var(--type-scale)); font-weight: 600; }
+.coupon-line strong { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }

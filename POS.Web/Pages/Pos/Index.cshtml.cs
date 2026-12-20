@@ -12,6 +12,7 @@ public sealed class IndexModel(
     IMenuItemRepository items,
     ICategoryRepository categories,
     IProductOptionRepository productOptions,
+    IDiscountRepository discounts,
     CostConfigStore costConfig,
     IOptions<ReceiptOptions> receiptOptions,
     IMenuStockEstimator stockEstimator) : PageModel
@@ -25,6 +26,7 @@ public sealed class IndexModel(
         var groups = await productOptions.GetOptionGroupsAsync(ct);
         var links = await productOptions.GetOptionGroupIdsByMenuItemAsync(ct);
         var estimates = await stockEstimator.EstimateAsync(ct);
+        var allDiscounts = await discounts.GetAllAsync(ct);
         var costOptions = costConfig.Get();
         var payload = new
         {
@@ -50,6 +52,15 @@ public sealed class IndexModel(
                 i.CategoryId,
                 ImageUrl = i.ImagePath,
                 OptionGroupIds = links.TryGetValue(i.Id, out var ids) ? ids : new List<int>()
+            }),
+            discounts = allDiscounts.Select(d => new
+            {
+                d.Id,
+                d.Name,
+                d.Percentage,
+                d.IsDisabled,
+                StartDate = d.StartDate.ToString("yyyy-MM-dd"),
+                EndDate = d.EndDate.ToString("yyyy-MM-dd")
             }),
             optionGroups = groups.Select(g => new
             {

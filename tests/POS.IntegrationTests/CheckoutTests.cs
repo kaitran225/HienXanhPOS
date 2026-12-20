@@ -68,6 +68,36 @@ public sealed class CheckoutTests : IClassFixture<TestWebAppFactory>
     }
 
     [Fact]
+    public async Task Checkout_applies_coupon_code_and_rejects_unknown_coupon()
+    {
+        var (itemId, price) = await PrepareProductAsync();
+        var connFactory = _factory.Services.GetRequiredService<IDbConnectionFactory>();
+        var couponCode = "TESTCOUPON" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        await using (var conn = connFactory.CreateConnection())
+        {
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "DELETE FROM discounts WHERE name = @Name; INSERT INTO discounts (name, description, percentage, is_disabled, start_date, end_date) VALUES (@Name, 'Test coupon', 10, 0, '2000-01-01 00:00:00', '2099-12-31 00:00:00')";
+            var p = cmd.CreateParameter(); p.ParameterName = "@Name"; p.Value = couponCode; cmd.Parameters.Add(p);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        var handler = _factory.Services.GetRequiredService<CheckoutHandler>();
+        var request = Request(itemId, 300000m, Guid.NewGuid().ToString("N"));
+        request.CouponCode = couponCode.ToLowerInvariant();
+        var applied = await handler.HandleAsync(request, "admin");
+        Assert.True(applied.IsSuccess, applied.Error?.Message);
+        var receipt = applied.Value!.Receipt;
+        Assert.Equal(couponCode, receipt.CouponCode);
+        var expectedDiscount = Math.Round(price * 10m / 100m, 0, MidpointRounding.AwayFromZero);
+        Assert.Equal(expectedDiscount, receipt.DiscountAmount);
+        Assert.Equal(price - expectedDiscount + receipt.TaxAmount + receipt.DeliveryFee, receipt.GrandTotal);
+        var invalidRequest = Request(itemId, 300000m, Guid.NewGuid().ToString("N"));
+        invalidRequest.CouponCode = "KHONGCOMA";
+        var invalid = await handler.HandleAsync(invalidRequest, "admin");
+        Assert.False(invalid.IsSuccess);
+        Assert.Contains("Mã giảm giá", invalid.Error!.Message);
+    }
+    [Fact]
     public async Task Same_key_same_payload_returns_snapshot_and_different_payload_conflicts()
     {
         var (itemId, _) = await PrepareProductAsync();
