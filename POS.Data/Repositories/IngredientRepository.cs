@@ -62,7 +62,7 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
         "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
         "(SELECT t.unit_price FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
         "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0), COALESCE(i.opened_shelf_life_days, 0), " +
+        "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0), COALESCE(i.opened_shelf_life_days, 0), COALESCE(i.image_path, ''), " +
         "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND (t.finished_date IS NULL OR TRIM(t.finished_date) = '') AND TRIM(COALESCE(t.opened_date, '')) <> '') " +
         "FROM ingredients i ORDER BY i.name COLLATE NOCASE";
     await using var cmd = conn.CreateTextCommand(sql);
@@ -90,7 +90,8 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
             Note = reader.IsDBNull(13) || string.IsNullOrWhiteSpace(reader.GetString(13)) ? null : reader.GetString(13).Trim(),
             MinStock = reader.IsDBNull(14) ? 0m : reader.GetDecimal(14),
             OpenedShelfLifeDays = reader.IsDBNull(15) ? 0m : reader.GetDecimal(15),
-            OpenedCount = reader.IsDBNull(16) ? 0 : reader.GetInt32(16),
+            ImagePath = reader.IsDBNull(16) ? string.Empty : reader.GetString(16).Trim(),
+            OpenedCount = reader.IsDBNull(17) ? 0 : reader.GetInt32(17),
             Conversions = conversions.TryGetValue(reader.GetInt32(0), out var conv)
                 ? conv
                 : new List<IngredientConversion>()
@@ -308,13 +309,14 @@ public async Task<int> CountLowStockAsync(string today, CancellationToken cancel
     cmd.Parameters.AddWithValue("@Today", today);
     return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0);
 }
-public async Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, decimal minStock = 0, decimal openedShelfLifeDays = 0, CancellationToken cancellationToken = default)
+public async Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, decimal minStock = 0, decimal openedShelfLifeDays = 0, string? imagePath = null, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();
     await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-    await using (var cmd = conn.CreateTextCommand("UPDATE ingredients SET name = @Name, unit = @Unit, sku = @Sku, brand = @Brand, category = @Category, storage = @Storage, note = @Note, min_stock = @MinStock, opened_shelf_life_days = @OpenedShelfLifeDays WHERE id = @Id"))
+    await using (var cmd = conn.CreateTextCommand("UPDATE ingredients SET name = @Name, unit = @Unit, sku = @Sku, brand = @Brand, category = @Category, storage = @Storage, note = @Note, min_stock = @MinStock, opened_shelf_life_days = @OpenedShelfLifeDays, image_path = @ImagePath WHERE id = @Id"))
     {
         cmd.Parameters.AddWithValue("@OpenedShelfLifeDays", Math.Max(0m, openedShelfLifeDays));
+        cmd.Parameters.AddWithValue("@ImagePath", (object?)NullIfBlank(imagePath) ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Name", name);
         cmd.Parameters.AddWithValue("@Unit", unit);
         cmd.Parameters.AddWithValue("@Sku", (object?)NullIfBlank(sku) ?? DBNull.Value);

@@ -97,6 +97,16 @@
         <details class="master-board" data-master-board data-search="@searchText" open>
           <summary class="master-board-head">
             <span class="ingredient-title">
+              <span class="ingredient-avatar" aria-hidden="true">
+                @if (!string.IsNullOrWhiteSpace(cat.ImagePath))
+                {
+                  <img src="@cat.ImagePath" alt="" loading="lazy">
+                }
+                else
+                {
+                  @(string.IsNullOrWhiteSpace(cat.Name) ? "?" : cat.Name.Trim()[..1].ToUpperInvariant())
+                }
+              </span>
               <strong>@cat.Name</strong>
               <span class="badge @status.Cls">@status.Label</span>
               @if (cat.OpenedCount > 0) { <span class="badge badge-info">Đã mở @cat.OpenedCount</span> }
@@ -160,6 +170,10 @@
                       var available = batch.RemainingQty ?? batch.Quantity;
                       <div class="master-batch-card @(string.IsNullOrWhiteSpace(batch.OpenedDate) ? "" : "is-opened")">
                         <div class="master-batch-top">
+                          <span class="ingredient-avatar sm" aria-hidden="true">
+                            @if (!string.IsNullOrWhiteSpace(cat.ImagePath)) { <img src="@cat.ImagePath" alt="" loading="lazy"> }
+                            else { @(string.IsNullOrWhiteSpace(cat.Name) ? "?" : cat.Name.Trim()[..1].ToUpperInvariant()) }
+                          </span>
                           <strong>@available.ToString("0.##") @batch.Unit</strong>
                           @if (batchCountdown is not null) { <span class="badge @batchCountdown.Value.Cls">@batchCountdown.Value.Label</span> }
                         </div>
@@ -299,6 +313,9 @@
           {
             Name = g.Key,
             Unit = g.First().Unit,
+            Image = (g.First().IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == g.First().IngredientId!.Value)?.ImagePath : null)
+              ?? Model.View.Catalog.FirstOrDefault(c => string.Equals(c.Name, g.Key, StringComparison.OrdinalIgnoreCase))?.ImagePath
+              ?? string.Empty,
             Items = g.OrderByDescending(x => x.PurchaseDate, StringComparer.Ordinal).ThenByDescending(x => x.Id).ToList()
           })
           .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
@@ -313,6 +330,10 @@
           <section class="ingredient-group" data-ingredient-group>
             <header class="ingredient-group-head">
               <div class="ingredient-group-title">
+                <span class="ingredient-avatar sm" aria-hidden="true">
+                  @if (!string.IsNullOrWhiteSpace(group.Image)) { <img src="@group.Image" alt="" loading="lazy"> }
+                  else { @(string.IsNullOrWhiteSpace(group.Name) ? "?" : group.Name.Trim()[..1].ToUpperInvariant()) }
+                </span>
                 <h3>@group.Name</h3>
                 <span class="ingredient-group-meta">@totalRemaining.ToString("0.##") @group.Unit còn lại • @group.Items.Count lô</span>
                 @if (openedCount > 0) { <span class="badge badge-info">Đã mở @openedCount</span> }

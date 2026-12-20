@@ -167,3 +167,9 @@
 details.master-board[open] .master-board-caret { transform: rotate(180deg); color: var(--text); }
 .master-board-body { display: grid; gap: 12px; }
 .master-board-head:hover .ingredient-title strong { color: var(--primary); }
+
+/* Master ingredient avatar / image */
+.ingredient-avatar { flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; overflow: hidden; background: var(--accent-soft); color: var(--primary); font-size: calc(15px * var(--type-scale)); font-weight: 700; line-height: 1; }
+.ingredient-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ingredient-avatar.sm { width: 24px; height: 24px; border-radius: 8px; font-size: calc(11px * var(--type-scale)); }
+.master-batch-top .ingredient-avatar.sm { margin-right: 2px; }
