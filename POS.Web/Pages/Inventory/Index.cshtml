@@ -107,8 +107,18 @@
           <summary class="master-board-head">
             <span class="ingredient-title">
               <strong>@cat.Name</strong>
-              <span class="badge @status.Cls">@status.Label</span>
-              @if (nearestCountdown is not null) { <span class="badge @nearestCountdown.Value.Cls">@nearestCountdown.Value.Label</span> }
+              @if (status.Label == "Chưa nhập")
+              {
+                <span class="badge @status.Cls">@status.Label</span>
+              }
+              else if (nearestCountdown is not null && (nearestCountdown.Value.Cls == "badge-warning" || nearestCountdown.Value.Cls == "badge-error"))
+              {
+                <span class="badge @nearestCountdown.Value.Cls">@nearestCountdown.Value.Label</span>
+              }
+              else if (status.Label is "Sắp hết hạn" or "Đã hết hạn")
+              {
+                <span class="badge @status.Cls">@status.Label</span>
+              }
               <span class="ingredient-title-actions">
                 <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
@@ -138,10 +148,6 @@
                 var col = group.Col;
                 var colBatches = group.Items;
                 <div class="master-kanban-col" data-master-col="@col.Key">
-                  <header class="master-kb-head">
-                    <span class="kanban-dot @col.Dot" aria-hidden="true"></span>
-                    <span>@col.Title</span>
-                  </header>
                   <div class="master-kb-body">
                     @foreach (var batch in colBatches)
                     {
@@ -152,8 +158,14 @@
                       <details class="master-batch-card @(string.IsNullOrWhiteSpace(batch.OpenedDate) ? "" : "is-opened")">
                         <summary class="master-batch-summary">
                           <strong>@available.ToString("0.##") @batch.Unit</strong>
-                          @if (batchCountdown is not null) { <span class="badge @batchCountdown.Value.Cls">@batchCountdown.Value.Label</span> }
-                          else { <span class="badge @batchStatus.Cls">@batchStatus.Label</span> }
+                          @if (batchCountdown is not null && batchCountdown.Value.Cls is "badge-warning" or "badge-error")
+                          {
+                            <span class="badge @batchCountdown.Value.Cls">@batchCountdown.Value.Label</span>
+                          }
+                          else if (batchStatus.Label is not "Còn hạn")
+                          {
+                            <span class="badge @batchStatus.Cls">@batchStatus.Label</span>
+                          }
                           <span class="master-batch-caret" aria-hidden="true">▾</span>
                         </summary>
                         <div class="master-batch-detail">

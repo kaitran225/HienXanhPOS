@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using POS.Application.Features.Menu;
 using POS.Application.Features.SalesLog;
+using POS.Web.ViewModels;
 
 namespace POS.Web.Pages.SalesLog;
 
@@ -10,6 +11,8 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
     public SalesLogPageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.DailySaleEntry>(),
         new SalesLogSummary(0m, 0m, 0, 0, 0, 0, 0, 0), Array.Empty<PosSalesLineDto>());
     public string ActiveTab { get; private set; } = "list";
+    public IReadOnlyList<string> PagedDates { get; private set; } = Array.Empty<string>();
+    public PagerModel Pager { get; private set; } = new();
     public IReadOnlyList<POS.Core.Models.MenuItem> MenuItems { get; private set; } = Array.Empty<POS.Core.Models.MenuItem>();
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string? SaleDate { get; set; }
@@ -21,10 +24,14 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, int page = 1, CancellationToken ct = default)
     {
         ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
         await LoadAsync(ct);
+        var allDates = View.Entries.Select(e => e.SaleDate).Concat(View.PosLines.Select(p => p.SaleDate)).Distinct().OrderByDescending(d => d).ToList();
+        var slice = PagerModel.Slice(allDates, page, 5);
+        PagedDates = slice.Items;
+        Pager = new PagerModel { Page = slice.Page, PageSize = 5, TotalCount = slice.TotalCount, BaseUrl = "/saleslog?tab=list", Label = "Phân trang sổ bán hàng" };
         if (SaleDate is null) SaleDate = DateTime.Today.ToString("yyyy-MM-dd");
         if (editId.HasValue)
         {

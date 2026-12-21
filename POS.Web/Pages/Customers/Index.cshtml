@@ -28,9 +28,9 @@
     <div class="kpi"><div class="kpi-label">Vàng</div><div class="kpi-value" style="color:var(--warning)">@gold</div><div class="kpi-sub">Từ 120 điểm</div></div>
   </div>
   <section class="card">
-    <div class="section-title"><h2>Khách hàng (@Model.Customers.Count)</h2><span class="hint">Hạng tự tính theo điểm tích luỹ</span></div>
+    <div class="section-title"><h2>Khách hàng (@Model.Pager.TotalCount)</h2><span class="hint">Hạng tự tính theo điểm tích luỹ</span></div>
     <div class="customer-list">
-      @foreach (var c in Model.Customers)
+      @foreach (var c in Model.PagedCustomers)
       {
         var tier = Tier(c.Point);
         var name = string.IsNullOrWhiteSpace(c.Name) ? "(chưa có tên)" : c.Name;
@@ -52,6 +52,7 @@
         </article>
       }
     </div>
+    <partial name="_Pager" model="Model.Pager" />
   </section>
 </section>
 
