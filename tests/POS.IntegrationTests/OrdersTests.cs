@@ -138,5 +138,10 @@ public sealed class OrdersTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
         Assert.Contains("Hoàn tiền", System.Net.WebUtility.HtmlDecode(await detail.Content.ReadAsStringAsync()));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/pos")).StatusCode);
+        var audit = await client.GetAsync("/admin?tab=audit");
+        Assert.Equal(HttpStatusCode.OK, audit.StatusCode);
+        var auditHtml = System.Net.WebUtility.HtmlDecode(await audit.Content.ReadAsStringAsync());
+        Assert.Contains("Nhật ký thao tác", auditHtml);
+        Assert.Contains("checkout", auditHtml);
     }
 }

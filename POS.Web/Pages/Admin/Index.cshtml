@@ -5,8 +5,9 @@
     var isQuery = Model.ActiveTab == "query";
     var isErd = Model.ActiveTab == "erd";
     var isData = Model.ActiveTab == "data";
+    var isAudit = Model.ActiveTab == "audit";
 }
-<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Truy vấn SQL", "/admin?tab=query", isQuery), new POS.Web.ViewModels.PageTabItem("Sơ đồ ERD", "/admin?tab=erd", isErd), new POS.Web.ViewModels.PageTabItem("Bảng dữ liệu", "/admin?tab=data", isData) }' />
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Truy vấn SQL", "/admin?tab=query", isQuery), new POS.Web.ViewModels.PageTabItem("Sơ đồ ERD", "/admin?tab=erd", isErd), new POS.Web.ViewModels.PageTabItem("Bảng dữ liệu", "/admin?tab=data", isData), new POS.Web.ViewModels.PageTabItem("Nhật ký", "/admin?tab=audit", isAudit) }' />
 
 <section id="admin-query-panel" class="page-panel" hidden="@(isQuery ? null : "hidden")">
   <div class="card">
@@ -108,3 +109,36 @@
 @section Scripts {
   <script type="module" src="/js/pages/admin/query.js" asp-append-version="true"></script>
 }
+
+<section id="admin-audit-panel" class="page-panel" hidden="@(isAudit ? null : "hidden")">
+  <div class="card">
+    <div class="section-title">
+      <h2>Nhật ký thao tác (200 gần nhất)</h2>
+      <span class="hint">@Model.AuditRows.Count dòng • checkout, sửa/xoá đơn, hoàn tiền</span>
+    </div>
+    @if (Model.AuditRows.Count == 0)
+    {
+      <p class="hint">Chưa có nhật ký.</p>
+    }
+    else
+    {
+      <div class="schema-table-wrap" tabindex="0" role="region" aria-label="Nhật ký thao tác">
+        <table class="schema-table">
+          <thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead>
+          <tbody>
+            @foreach (var row in Model.AuditRows)
+            {
+              <tr>
+                <td class="schema-table-name">@row.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td>@row.Username</td>
+                <td><span class="badge badge-info">@row.Action</span></td>
+                <td>@row.EntityType #@row.EntityId</td>
+                <td class="muted">@row.Details</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>

@@ -9,7 +9,7 @@ public sealed class IndexModel(GetOrdersHandler handler, DeleteOrderHandler dele
     public string? Q { get; private set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
-    public DateTime LocalTime(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), clock.TimeZone);
+    public DateTime LocalTime(DateTime utc) => POS.Core.Services.BusinessTime.FromUtc(utc, clock.TimeZone);
     public async Task OnGetAsync(string? q, CancellationToken ct)
     {
         Q = q;

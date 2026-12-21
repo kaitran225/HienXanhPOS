@@ -1,4 +1,4 @@
-﻿const CACHE = 'hienxanh-pos-v65';
+﻿const CACHE = 'hienxanh-pos-v66';
 const SHELL = [
   '/css/tokens.css',
   '/css/base.css',
@@ -7,6 +7,7 @@ const SHELL = [
   '/css/motion.css',
   '/js/theme-init.js',
   '/manifest.webmanifest',
+  '/offline.html',
   '/images/brand/logo-light.png',
   '/images/brand/logo-dark.png',
   '/images/brand/text-brown.png',
@@ -43,7 +44,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => new Response('Offline', {
+      fetch(request).catch(async () => (await caches.match('/offline.html')) || new Response('Offline', {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       }))

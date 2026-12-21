@@ -33,4 +33,24 @@ public sealed class OrderDetailRepository : IOrderDetailRepository
         return list;
     }
 
+    public async Task<IReadOnlyList<OrderDetail>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        var list = new List<OrderDetail>();
+        await using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var cmd = conn.CreateTextCommand("SELECT id, order_id, menu_item_id, quantity, price, is_combo, item_name FROM order_details ORDER BY order_id, id");
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            list.Add(new OrderDetail
+            {
+                Id = reader.GetInt32(0),
+                OrderId = reader.GetInt32(1),
+                MenuItemId = reader.GetInt32(2),
+                Quantity = reader.GetInt32(3),
+                Price = reader.GetDecimal(4),
+                IsCombo = reader.GetBooleanCompat(5),
+                ItemName = reader.FieldCount > 6 && !reader.IsDBNull(6) ? reader.GetString(6) : null
+            });
+        return list;
+    }
 }

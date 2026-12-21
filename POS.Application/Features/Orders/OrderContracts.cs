@@ -57,14 +57,14 @@ public sealed class GetOrdersHandler(IOrderRepository orders, IOrderDetailReposi
                 (o.PaymentMethod ?? "").Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
         }
         var tableNames = (await tables.GetAllAsync(ct).ConfigureAwait(false)).ToDictionary(t => t.Id, t => t.Name);
+        var lineCounts = (await details.GetAllAsync(ct).ConfigureAwait(false)).GroupBy(d => d.OrderId).ToDictionary(g => g.Key, g => g.Count());
         var take = Math.Clamp(limit <= 0 ? 80 : limit, 1, 200);
         var result = new List<OrderSummaryDto>();
         foreach (var o in all.Take(take))
         {
-            var lines = await details.GetByOrderIdAsync(o.Id, ct).ConfigureAwait(false);
             result.Add(new OrderSummaryDto(
                 o.Id, o.TotalPrice, o.CreatedAt, o.KitchenStatus, o.ServiceType, o.PaymentMethod,
-                lines.Count, o.TableId.HasValue && tableNames.TryGetValue(o.TableId.Value, out var name) ? name : null));
+                lineCounts.GetValueOrDefault(o.Id), o.TableId.HasValue && tableNames.TryGetValue(o.TableId.Value, out var name) ? name : null));
         }
         return Result<IReadOnlyList<OrderSummaryDto>>.Success(result);
     }

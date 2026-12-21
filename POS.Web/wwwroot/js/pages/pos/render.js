@@ -79,7 +79,7 @@ export function cartHtml(cart, totals, taxRate, heldCount = 0, taxName = 'VAT') 
         <button type="button" class="btn btn-secondary btn-sm" data-action="open-tabs">${icon('orders', 'icon-sm')} Đơn giữ${heldCount ? ` (${heldCount})` : ''}</button>
       </div>
       <button type="button" class="btn btn-primary btn-lg btn-block" id="open-checkout" ${lines.length ? '' : 'disabled'}>${icon('cash')} Thanh toán • ${money(totals.grand)}</button>
-      ${lines.length ? '<p class="hint cart-shortcut">F2 thanh toán • / tìm món</p>' : ''}
+      ${lines.length ? '<p class="hint cart-shortcut">F2 thanh toán • Ctrl+Enter xác nhận • / tìm món</p>' : ''}
     </div>`;
 }
 

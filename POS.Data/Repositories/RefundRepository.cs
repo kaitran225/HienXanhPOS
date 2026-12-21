@@ -35,4 +35,15 @@ public sealed class RefundRepository : IRefundRepository
             list.Add(new Refund { Id = reader.GetInt32(0), OrderId = reader.GetInt32(1), Amount = reader.GetDecimal(2), Method = reader.GetString(3), Reason = reader.IsDBNull(4) ? null : reader.GetString(4), CreatedAt = reader.GetDateTime(5) });
         return list;
     }
+    public async Task<IReadOnlyList<Refund>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        var list = new List<Refund>();
+        await using var conn = _factory.CreateConnection();
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var cmd = conn.CreateTextCommand("SELECT id, order_id, amount, method, reason, created_at FROM refunds ORDER BY order_id, id");
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            list.Add(new Refund { Id = reader.GetInt32(0), OrderId = reader.GetInt32(1), Amount = reader.GetDecimal(2), Method = reader.GetString(3), Reason = reader.IsDBNull(4) ? null : reader.GetString(4), CreatedAt = reader.GetDateTime(5) });
+        return list;
+    }
 }

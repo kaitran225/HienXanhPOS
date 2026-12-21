@@ -218,13 +218,51 @@ document.querySelector('#lang-toggle')?.addEventListener('click', () => {
 });
 
 // App-shell service worker: caches the shell so the installed app opens fast and stays current.
+function showUpdateBar() {
+  if (document.querySelector('#hx-update-bar')) return;
+  const bar = document.createElement('div');
+  bar.id = 'hx-update-bar';
+  bar.className = 'update-bar';
+  bar.setAttribute('role', 'status');
+  bar.innerHTML = '<span>Đã có bản cập nhật mới</span><button type="button" class="btn btn-primary btn-sm">Tải lại</button>';
+  bar.querySelector('button')?.addEventListener('click', () => window.location.reload());
+  document.body.appendChild(bar);
+}
 if ('serviceWorker' in navigator) {
   const registerShell = () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { /* insecure context or unsupported */ });
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let notified = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || notified) return;
+      notified = true;
+      showUpdateBar();
+    });
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((registration) => {
+      const check = () => registration.update().catch(() => null);
+      check();
+      window.setInterval(check, 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    }).catch(() => { /* insecure context or unsupported */ });
   };
   if (document.readyState === 'complete') registerShell();
   else window.addEventListener('load', registerShell, { once: true });
 }
+// Returning to the installed app after a while reloads safe list pages so data stays fresh across devices.
+let hiddenAt = 0;
+const SAFE_SYNC_PATHS = new Set(['/', '/orders', '/saleslog', '/finance', '/reports', '/barista', '/customers', '/inventory', '/recipes', '/menu', '/menu/products', '/menu/categories', '/menu/discounts']);
+function canAutoRefresh() {
+  const url = new URL(window.location.href);
+  if (!SAFE_SYNC_PATHS.has(url.pathname)) return false;
+  if (url.searchParams.get('tab') === 'entry' || url.searchParams.has('editId') || url.searchParams.has('editPhone') || url.searchParams.has('handler')) return false;
+  if (document.body.classList.contains('modal-open') || document.querySelector('.modal-root.open')) return false;
+  const active = document.activeElement;
+  if (active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)) return false;
+  return true;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt >= 60000 && canAutoRefresh()) window.location.reload();
+});
 
 // Top loading bar for internal navigation
 const progress = document.querySelector('#nav-progress');
