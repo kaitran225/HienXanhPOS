@@ -104,12 +104,13 @@ public sealed class IndexModel(
     private async Task<List<VatRow>> BuildVatRowsAsync(DateOnly fromDate, DateOnly toDate, CancellationToken ct)
     {
         var rows = new List<VatRow>();
+        var refundedByOrder = (await refundsRepo.GetAllAsync(ct).ConfigureAwait(false)).GroupBy(r => r.OrderId).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
         foreach (var order in await ordersRepo.GetAllAsync(ct).ConfigureAwait(false))
         {
-            var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.CreatedAt, DateTimeKind.Utc), clock.TimeZone);
+            var local = POS.Core.Services.BusinessTime.FromUtc(order.CreatedAt, clock.TimeZone);
             var day = DateOnly.FromDateTime(local);
             if (day < fromDate || day > toDate) continue;
-            var refunded = (await refundsRepo.GetByOrderIdAsync(order.Id, ct).ConfigureAwait(false)).Sum(r => r.Amount);
+            var refunded = refundedByOrder.GetValueOrDefault(order.Id);
             var netTotal = Math.Max(0m, order.TotalPrice - refunded);
             var netTax = order.TotalPrice > 0m ? Math.Round(order.TaxAmount * netTotal / order.TotalPrice, 0, MidpointRounding.AwayFromZero) : 0m;
             rows.Add(new VatRow(order.Id, local, order.PaymentMethod ?? "Cash", order.Subtotal, order.DiscountAmount, order.TaxAmount, order.TotalPrice, refunded, netTotal, netTax));

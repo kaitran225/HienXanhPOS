@@ -39,17 +39,19 @@ public sealed class GetSalesLogHandler(
         var posLines = new List<PosSalesLineDto>();
         decimal posRevenue = 0m;
         var posOrders = 0;
+        var detailsByOrder = (await details.GetAllAsync(ct).ConfigureAwait(false)).GroupBy(d => d.OrderId).ToDictionary(g => g.Key, g => g.ToList());
+        var refundedByOrder = (await refunds.GetAllAsync(ct).ConfigureAwait(false)).GroupBy(r => r.OrderId).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
         foreach (var order in await orders.GetAllAsync(ct).ConfigureAwait(false))
         {
-            var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.CreatedAt, DateTimeKind.Utc), clock.TimeZone);
-            var saleDate = local.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            var local = POS.Core.Services.BusinessTime.FromUtc(order.CreatedAt, clock.TimeZone);
+            var saleDate = POS.Core.Services.BusinessTime.DateKey(local);
             if (!string.IsNullOrWhiteSpace(from) && string.CompareOrdinal(saleDate, from.Trim()) < 0) continue;
             if (!string.IsNullOrWhiteSpace(to) && string.CompareOrdinal(saleDate, to.Trim()) > 0) continue;
-            var refunded = (await refunds.GetByOrderIdAsync(order.Id, ct).ConfigureAwait(false)).Sum(r => r.Amount);
+            var refunded = refundedByOrder.GetValueOrDefault(order.Id);
             var orderNet = Math.Max(0m, order.TotalPrice - refunded);
             posRevenue += orderNet;
             posOrders++;
-            var orderLines = (await details.GetByOrderIdAsync(order.Id, ct).ConfigureAwait(false)).ToList();
+            var orderLines = detailsByOrder.GetValueOrDefault(order.Id) ?? new List<OrderDetail>();
             var grossSubtotal = orderLines.Sum(l => l.Quantity * l.Price);
             var allocated = 0m;
             for (var index = 0; index < orderLines.Count; index++)

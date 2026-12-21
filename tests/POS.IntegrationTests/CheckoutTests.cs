@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using POS.Application.Features.Checkout;
+using POS.Application.Features.Orders;
 using POS.Core.Contracts;
 using Xunit;
 
@@ -96,6 +97,20 @@ public sealed class CheckoutTests : IClassFixture<TestWebAppFactory>
         var invalid = await handler.HandleAsync(invalidRequest, "admin");
         Assert.False(invalid.IsSuccess);
         Assert.Contains("Mã giảm giá", invalid.Error!.Message);
+        var detail = Assert.Single(await _factory.Services.GetRequiredService<IOrderDetailRepository>().GetByOrderIdAsync(applied.Value.Result.OrderId));
+        await using (var conn = connFactory.CreateConnection())
+        {
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "UPDATE discounts SET is_disabled = 1 WHERE name = @Name";
+            var p = cmd.CreateParameter(); p.ParameterName = "@Name"; p.Value = couponCode; cmd.Parameters.Add(p);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        var editExpired = await _factory.Services.GetRequiredService<EditOrderHandler>().HandleAsync(new EditOrderRequest(
+            applied.Value.Result.OrderId, "Cash", "Takeaway", null, 0m,
+            new[] { new OrderLineEditInput { DetailId = detail.Id, Quantity = detail.Quantity, UnitPrice = detail.Price } }, "admin"));
+        Assert.False(editExpired.IsSuccess);
+        Assert.Equal("conflict", editExpired.Error!.Code);
     }
     [Fact]
     public async Task Same_key_same_payload_returns_snapshot_and_different_payload_conflicts()

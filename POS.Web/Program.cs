@@ -129,6 +129,7 @@ builder.Services.AddSingleton<IMusicConverter, YoutubeMp3Converter>();
 builder.Services.AddSingleton<ConvertYoutubeHandler>();
 builder.Services.AddSingleton<MusicConversionJobStore>();
 
+builder.Services.AddHostedService<POS.Web.Services.BackupScheduler>();
 var app = builder.Build();
 
 await PosStartupRunner.RunAsync(app);

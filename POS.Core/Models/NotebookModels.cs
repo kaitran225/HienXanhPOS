@@ -44,7 +44,7 @@ public sealed class DailySaleEntry
     public decimal UnitPrice { get; set; }
     public string? Note { get; set; }
     public DateTime CreatedAt { get; set; }
-    /// <summary>auto = chỉ tính khi ngày chưa có đơn POS; include = luôn tính; exclude = không tính.</summary>
+    /// <summary>auto = tính vào báo cáo (mặc định); include = luôn tính; exclude = không tính.</summary>
     public string ReportMode { get; set; } = "auto";
     /// <summary>Ngày bán có ít nhất một đơn POS (tính lúc đọc số liệu).</summary>
     public bool HasPosOrders { get; set; }

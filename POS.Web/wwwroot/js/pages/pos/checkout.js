@@ -321,7 +321,14 @@ document.addEventListener('click', (event) => {
   if (dec) { cart.dec(dec.dataset.uid); renderAll(); return; }
   const remove = event.target.closest('[data-action="cart-remove"]');
   if (remove) { cart.remove(remove.dataset.uid); renderAll(); return; }
-  if (event.target.closest('[data-action="clear-cart"]')) { cart.clear(); renderAll(); return; }
+  if (event.target.closest('[data-action="clear-cart"]')) {
+    if (!cart.lines.length) return;
+    const message = 'Xoá toàn bộ giỏ hàng hiện tại?';
+    const clear = () => { cart.clear(); renderAll(); };
+    if (window.hxConfirm) window.hxConfirm(message, { title: 'Xoá giỏ hàng', confirmLabel: 'Xoá hết' }).then((ok) => { if (ok) clear(); });
+    else if (window.confirm(message)) clear();
+    return;
+  }
   if (event.target.closest('[data-action="open-cart"]')) { panel?.classList.add('open'); document.querySelector('#cart-backdrop')?.classList.add('show'); return; }
   if (event.target.closest('[data-action="close-cart"]')) { panel?.classList.remove('open'); document.querySelector('#cart-backdrop')?.classList.remove('show'); return; }
   if (event.target.closest('#open-checkout')) { openCheckoutModal(); return; }
@@ -386,6 +393,11 @@ document.querySelector('#pos-search-close')?.addEventListener('click', () => {
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') { closeModal(); panel?.classList.remove('open'); document.querySelector('#cart-backdrop')?.classList.remove('show'); return; }
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && document.querySelector('#confirm-checkout')) {
+    event.preventDefault();
+    document.querySelector('#confirm-checkout')?.click();
+    return;
+  }
   if (event.key === 'F2') {
     event.preventDefault();
     if (!modalRoot.classList.contains('open') && cart.lines.length) openCheckoutModal();

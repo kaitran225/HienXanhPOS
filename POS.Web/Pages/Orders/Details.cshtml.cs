@@ -18,7 +18,7 @@ public sealed class DetailsModel(
 {
     public OrderDetailDto? View { get; private set; }
     public IReadOnlyList<MenuItem> MenuItems { get; private set; } = Array.Empty<MenuItem>();
-    public DateTime LocalTime(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), clock.TimeZone);
+    public DateTime LocalTime(DateTime utc) => POS.Core.Services.BusinessTime.FromUtc(utc, clock.TimeZone);
     public bool EditMode { get; private set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
