@@ -23,6 +23,7 @@
     <a class="btn btn-secondary btn-sm" href="/finance?tab=list&from=@Model.ThisMonthFrom&to=@Model.ThisMonthTo">Tháng này</a>
     <a class="btn btn-secondary btn-sm" href="/finance?tab=list&from=@Model.LastMonthFrom&to=@Model.LastMonthTo">Tháng trước</a>
     <a class="btn btn-secondary btn-sm" href="/finance?tab=list">Tất cả</a>
+    <a class="btn btn-secondary btn-sm" href="/costs/breakdown">Giá vốn & chi phí mỗi ly</a>
     <a class="btn btn-secondary btn-sm" href="/reports?handler=VatExport&from=@(Model.From ?? Model.ThisMonthFrom)&to=@(Model.To ?? Model.ThisMonthTo)">Xuất VAT CSV</a>
   </form>
   <div class="kpi-grid">
@@ -42,48 +43,6 @@
       <span>Cân đối @Signed(Model.BalanceDelta)</span>
     </div>
   }
-  <section class="card finance-cost-card">
-    <div class="section-title">
-      <h2>Giá vốn & chi phí mỗi ly</h2>
-      <a class="btn btn-secondary btn-sm" href="/costs">Cấu hình chi phí</a>
-    </div>
-    <p class="hint">Vật tư @String.Format(vn, "{0:N0} ₫", Model.SuppliesPerCup)/ly • Vận hành @String.Format(vn, "{0:N0} ₫", Model.OperatingPerCup)/ly • Nhân công @String.Format(vn, "{0:N0} ₫", Model.LaborPerCup)/ly (@Model.CostSettings.DaysPerMonth ngày/tháng, @Model.CostSettings.CupsPerDay ly/ngày).</p>
-    @if (Model.CostRows.Count == 0)
-    {
-      <p class="hint">Chưa có món nào đủ giá vốn nguyên liệu để tính chi phí.</p>
-    }
-    else
-    {
-      <div class="finance-cost-list">
-        @foreach (var row in Model.CostRows)
-        {
-          <article class="finance-cost-row">
-            <div class="finance-cost-head">
-              <strong>@row.Name</strong>
-              <span class="muted">Bán @String.Format(vn, "{0:N0} ₫", row.SellPrice)</span>
-            </div>
-            <div class="cost-breakdown">
-              <span>NL @String.Format(vn, "{0:N0} ₫", row.IngredientCost ?? 0m)</span>
-              <span>Vật tư @String.Format(vn, "{0:N0} ₫", row.Supplies)</span>
-              <span>Vận hành @String.Format(vn, "{0:N0} ₫", row.Operating)</span>
-              <span>Nhân công @String.Format(vn, "{0:N0} ₫", row.Labor)</span>
-              <span>Tổng @String.Format(vn, "{0:N0} ₫", row.TotalCost ?? 0m)</span>
-            </div>
-            <div class="finance-cost-figures">
-              @if (row.CostRatio.HasValue)
-              {
-                <span class="product-fact"><span>Tỷ lệ</span><strong>@row.CostRatio.Value.ToString("0.0")%</strong></span>
-              }
-              @if (row.Profit.HasValue)
-              {
-                <span class="product-fact"><span>Lãi</span><strong class="@(row.Profit.Value < 0m ? "cost-loss" : "cost-gain")">@String.Format(vn, "{0:N0} ₫", row.Profit.Value)</strong></span>
-              }
-            </div>
-          </article>
-        }
-      </div>
-    }
-  </section>
   <div class="finance-split">
     <section class="card">
       <div class="section-title"><h2>Khoản thu (@Model.IncomePager.TotalCount)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=income">+ Thêm thu</a></div>

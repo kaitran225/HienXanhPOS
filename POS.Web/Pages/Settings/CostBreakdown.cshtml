@@ -1,0 +1,59 @@
+@page "/costs/breakdown"
+@model POS.Web.Pages.Settings.CostBreakdownModel
+@{
+    ViewData["Title"] = "Giá vốn & chi phí mỗi ly";
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+}
+<div class="module-head card">
+  <div>
+    <div class="music-kicker">Chi phí</div>
+    <h2>Giá vốn & chi phí mỗi ly</h2>
+    <p class="hint">Vật tư @String.Format(vn, "{0:N0} ₫", Model.SuppliesPerCup)/ly • Vận hành @String.Format(vn, "{0:N0} ₫", Model.OperatingPerCup)/ly • Nhân công @String.Format(vn, "{0:N0} ₫", Model.LaborPerCup)/ly (@Model.CostSettings.DaysPerMonth ngày/tháng, @Model.CostSettings.CupsPerDay ly/ngày).</p>
+  </div>
+  <div class="module-head-actions">
+    <a class="btn btn-secondary" href="/finance?tab=list">← Thu chi</a>
+    <a class="btn btn-secondary" href="/costs">Cấu hình chi phí</a>
+  </div>
+</div>
+<section class="card finance-cost-card">
+  <div class="section-title">
+    <h2>Theo món (@Model.Pager.TotalCount)</h2>
+    <span class="hint">Giá vốn nguyên liệu + chi phí cố định mỗi ly</span>
+  </div>
+  @if (Model.CostRows.Count == 0)
+  {
+    <p class="hint">Chưa có món nào đủ giá vốn nguyên liệu để tính chi phí.</p>
+  }
+  else
+  {
+    <div class="finance-cost-list">
+      @foreach (var row in Model.PagedCostRows)
+      {
+        <article class="finance-cost-row">
+          <div class="finance-cost-head">
+            <strong>@row.Name</strong>
+            <span class="muted">Bán @String.Format(vn, "{0:N0} ₫", row.SellPrice)</span>
+          </div>
+          <div class="cost-breakdown">
+            <span>NL @String.Format(vn, "{0:N0} ₫", row.IngredientCost ?? 0m)</span>
+            <span>Vật tư @String.Format(vn, "{0:N0} ₫", row.Supplies)</span>
+            <span>Vận hành @String.Format(vn, "{0:N0} ₫", row.Operating)</span>
+            <span>Nhân công @String.Format(vn, "{0:N0} ₫", row.Labor)</span>
+            <span>Tổng @String.Format(vn, "{0:N0} ₫", row.TotalCost ?? 0m)</span>
+          </div>
+          <div class="finance-cost-figures">
+            @if (row.CostRatio.HasValue)
+            {
+              <span class="product-fact"><span>Tỷ lệ</span><strong>@row.CostRatio.Value.ToString("0.0")%</strong></span>
+            }
+            @if (row.Profit.HasValue)
+            {
+              <span class="product-fact"><span>Lãi</span><strong class="@(row.Profit.Value < 0m ? "cost-loss" : "cost-gain")">@String.Format(vn, "{0:N0} ₫", row.Profit.Value)</strong></span>
+            }
+          </div>
+        </article>
+      }
+    </div>
+    <partial name="_Pager" model="Model.Pager" />
+  }
+</section>
