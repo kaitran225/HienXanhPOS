@@ -60,8 +60,8 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
         "(SELECT MAX(t.purchase_date) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
         "(SELECT t.expiry_date FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.finished_date IS NULL ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
         "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
-        "(SELECT t.unit_price FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price > 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
+        "(SELECT t.unit_price FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price >= 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
+        "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price >= 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
         "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0), COALESCE(i.opened_shelf_life_days, 0), " +
         "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND (t.finished_date IS NULL OR TRIM(t.finished_date) = '') AND TRIM(COALESCE(t.opened_date, '')) <> '') " +
         "FROM ingredients i ORDER BY i.name COLLATE NOCASE";

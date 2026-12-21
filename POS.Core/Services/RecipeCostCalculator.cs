@@ -39,7 +39,7 @@ public static class RecipeCostCalculator
             if (catalogItem is null) catalogByName.TryGetValue(name, out catalogItem);
 
             var unitPrice = catalogItem?.LatestUnitPrice ?? 0m;
-            if (catalogItem is null || unitPrice <= 0)
+            if (catalogItem is null || catalogItem.LatestUnitPrice is null)
             {
                 missing++;
                 result.Lines.Add(new RecipeLineCostResult { LineId = item.Id, Reason = "price" });
