@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Abstractions;
 using POS.Application.Features.Orders;
 namespace POS.Web.Pages.Orders;
-public sealed class IndexModel(GetOrdersHandler handler, DeleteOrderHandler deleteHandler) : PageModel
+public sealed class IndexModel(GetOrdersHandler handler, DeleteOrderHandler deleteHandler, IBusinessClock clock) : PageModel
 {
     public IReadOnlyList<OrderSummaryDto> Orders { get; private set; } = Array.Empty<OrderSummaryDto>();
     public string? Q { get; private set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
+    public DateTime LocalTime(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), clock.TimeZone);
     public async Task OnGetAsync(string? q, CancellationToken ct)
     {
         Q = q;

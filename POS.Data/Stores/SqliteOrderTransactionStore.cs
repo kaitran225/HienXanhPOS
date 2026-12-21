@@ -77,6 +77,14 @@ public sealed class SqliteOrderTransactionStore(IDbConnectionFactory factory, IB
             var taxRate = oldTaxable > 0m ? oldTax / oldTaxable : 0m;
             var tax = Math.Max(0m, Round(Math.Max(0m, subtotal - discount) * taxRate));
             var total = Math.Max(0m, subtotal - discount + tax + deliveryFee);
+            decimal refunded;
+            await using (var refundedCmd = ctx.CreateCommand("SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE order_id = @Id"))
+            {
+                refundedCmd.Parameters.AddWithValue("@Id", request.OrderId);
+                refunded = Convert.ToDecimal(await refundedCmd.ExecuteScalarAsync(token).ConfigureAwait(false));
+            }
+            if (total < refunded)
+                return Result.Failure(new Error("conflict", "Tổng đơn mới nhỏ hơn số tiền đã hoàn."));
             decimal amountPaid;
             decimal change;
             if (payment == "Cash")
