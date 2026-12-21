@@ -1,16 +1,28 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Abstractions;
 using POS.Application.Features.Finance;
 using POS.Application.Features.Menu;
+using POS.Core.Contracts;
 using POS.Web.Options;
 using POS.Web.Services;
 
 namespace POS.Web.Pages.Finance;
 
-public sealed class IndexModel(GetFinanceHandler getHandler, SaveFinanceHandler saveHandler, DeleteFinanceHandler deleteHandler, GetMenuCatalogHandler menuHandler, CostBreakdownService costBreakdown) : PageModel
+public sealed class IndexModel(
+    GetFinanceHandler getHandler,
+    SaveFinanceHandler saveHandler,
+    DeleteFinanceHandler deleteHandler,
+    GetMenuCatalogHandler menuHandler,
+    CostBreakdownService costBreakdown,
+    ISalesReportService reportService,
+    IBusinessClock clock) : PageModel
 {
     public sealed record CostRow(string Name, decimal SellPrice, decimal? IngredientCost, decimal Supplies, decimal Operating, decimal Labor, decimal? TotalCost, decimal? CostRatio, decimal? Profit);
     public FinancePageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.FinanceEntry>(), 0m, 0m, 0m);
+    public decimal SalesRevenue { get; private set; }
+    public decimal TotalIncome => View.Income + SalesRevenue;
+    public decimal Balance => TotalIncome - View.Expense;
     public IReadOnlyList<CostRow> CostRows { get; private set; } = Array.Empty<CostRow>();
     public CostOptions CostSettings => costBreakdown.Options;
     public decimal SuppliesPerCup => costBreakdown.SuppliesPerCup;
@@ -66,6 +78,9 @@ public sealed class IndexModel(GetFinanceHandler getHandler, SaveFinanceHandler 
     {
         var result = await getHandler.HandleAsync(null, null, ct);
         if (result.Value is not null) View = result.Value;
+        var today = clock.BusinessToday().ToDateTime(TimeOnly.MinValue);
+        var report = await reportService.GetReportAsync(new DateTime(2000, 1, 1), today, ct);
+        SalesRevenue = report.Summary.TotalRevenue;
         var menu = await menuHandler.HandleAsync(ct);
         if (menu.Value is null) return;
         CostRows = menu.Value.Products.Select(p =>

@@ -22,7 +22,7 @@
       <div class="data-row">
         <div>
           <strong><a href="/orders/@o.Id">Đơn #@o.Id</a></strong>
-          <span class="muted">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm") • @o.ServiceType • @o.PaymentMethod • @o.LineCount món@(o.TableName is null ? "" : $" • {o.TableName}")</span>
+          <span class="muted">@Model.LocalTime(o.CreatedAt).ToString("dd/MM/yyyy HH:mm") • @o.ServiceType • @o.PaymentMethod • @o.LineCount món@(o.TableName is null ? "" : $" • {o.TableName}")</span>
         </div>
         <div class="row-actions">
           <span class="badge badge-info">@o.KitchenStatus</span>

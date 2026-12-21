@@ -11,7 +11,7 @@
 {
   var o = Model.View.Order;
   <div class="toolbar-row">
-    <div><div class="music-kicker">Đơn hàng</div><h2>Đơn #@o.Id</h2><p class="hint">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm") • @o.ServiceType • @o.PaymentMethod@(Model.View.TableName is null ? "" : $" • {Model.View.TableName}")</p></div>
+    <div><div class="music-kicker">Đơn hàng</div><h2>Đơn #@o.Id</h2><p class="hint">@Model.LocalTime(o.CreatedAt).ToString("dd/MM/yyyy HH:mm") • @o.ServiceType • @o.PaymentMethod@(Model.View.TableName is null ? "" : $" • {Model.View.TableName}")</p></div>
     <div class="row-actions">
       <a class="btn btn-secondary" href="/orders">Về danh sách</a>
       <a class="btn btn-primary" href="/orders/@o.Id?edit=true">Sửa đơn</a>

@@ -36,6 +36,24 @@ public sealed class OrdersTests : IClassFixture<TestWebAppFactory>
     }
 
     [Fact]
+    public async Task Refunded_order_cannot_be_edited_below_refund_and_delete_blocked()
+    {
+        var (orderId, _, _) = await CreateOrderAsync();
+        var store = _factory.Services.GetRequiredService<IOrderTransactionStore>();
+        var refund = await store.RefundAsync(orderId, 5000m, "Cash", "test", "admin");
+        Assert.True(refund.IsSuccess, refund.Error?.Message);
+        var line = Assert.Single(await _factory.Services.GetRequiredService<IOrderDetailRepository>().GetByOrderIdAsync(orderId));
+        var editHandler = _factory.Services.GetRequiredService<EditOrderHandler>();
+        var tooLow = await editHandler.HandleAsync(new EditOrderRequest(
+            orderId, "Cash", "Takeaway", null, 0m,
+            new[] { new OrderLineEditInput { DetailId = line.Id, Quantity = 1, UnitPrice = 1000m } }, "admin"));
+        Assert.False(tooLow.IsSuccess);
+        Assert.Equal("conflict", tooLow.Error!.Code);
+        var delete = await _factory.Services.GetRequiredService<DeleteOrderHandler>().HandleAsync(orderId, "admin");
+        Assert.False(delete.IsSuccess);
+        Assert.Equal("conflict", delete.Error!.Code);
+    }
+    [Fact]
     public async Task Order_can_be_edited_and_deleted()
     {
         var (orderId, _, _) = await CreateOrderAsync();

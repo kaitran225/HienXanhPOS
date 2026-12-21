@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using POS.Application.Abstractions;
 using POS.Application.Features.Orders;
 
 namespace POS.Web.Pages.Orders;
@@ -9,9 +10,11 @@ public sealed class DetailsModel(
     UpdateKitchenStatusHandler kitchenHandler,
     RefundOrderHandler refundHandler,
     EditOrderHandler editHandler,
-    DeleteOrderHandler deleteHandler) : PageModel
+    DeleteOrderHandler deleteHandler,
+    IBusinessClock clock) : PageModel
 {
     public OrderDetailDto? View { get; private set; }
+    public DateTime LocalTime(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), clock.TimeZone);
     public bool EditMode { get; private set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
