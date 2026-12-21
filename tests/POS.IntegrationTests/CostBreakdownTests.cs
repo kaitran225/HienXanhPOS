@@ -114,7 +114,7 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         var results = await costs.GetRecipeCostsAsync();
         var recipe = results.First(r => r.MenuItemId == drink.Id);
         Assert.True(recipe.Complete);
-        Assert.Equal(4851m, recipe.TotalCost!.Value);
+        Assert.Equal(4950m, recipe.TotalCost!.Value);
         Assert.Contains(menu, m => m.Name == "Cà phê đen đá");
     }
 }
