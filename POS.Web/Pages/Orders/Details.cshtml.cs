@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using POS.Application.Abstractions;
 using POS.Application.Features.Orders;
+using POS.Core.Contracts;
+using POS.Core.Models;
 
 namespace POS.Web.Pages.Orders;
 
@@ -11,9 +13,11 @@ public sealed class DetailsModel(
     RefundOrderHandler refundHandler,
     EditOrderHandler editHandler,
     DeleteOrderHandler deleteHandler,
-    IBusinessClock clock) : PageModel
+    IBusinessClock clock,
+    IMenuItemRepository menuItems) : PageModel
 {
     public OrderDetailDto? View { get; private set; }
+    public IReadOnlyList<MenuItem> MenuItems { get; private set; } = Array.Empty<MenuItem>();
     public DateTime LocalTime(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), clock.TimeZone);
     public bool EditMode { get; private set; }
     [TempData] public string? Toast { get; set; }
@@ -25,6 +29,7 @@ public sealed class DetailsModel(
         if (!result.IsSuccess) return NotFound();
         View = result.Value;
         EditMode = edit == true;
+        if (EditMode) MenuItems = await menuItems.GetAllAsync(ct).ConfigureAwait(false);
         return Page();
     }
     public async Task<IActionResult> OnPostEditAsync(int id, string? paymentMethod, string? serviceType, string? note, decimal amountPaid, List<OrderLineEditInput>? lines, CancellationToken ct)

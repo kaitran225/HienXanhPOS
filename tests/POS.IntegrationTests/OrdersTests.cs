@@ -60,19 +60,27 @@ public sealed class OrdersTests : IClassFixture<TestWebAppFactory>
         var details = await _factory.Services.GetRequiredService<IOrderDetailRepository>().GetByOrderIdAsync(orderId);
         var line = Assert.Single(details);
         var editHandler = _factory.Services.GetRequiredService<EditOrderHandler>();
+        var menuItems = await _factory.Services.GetRequiredService<IMenuItemRepository>().GetAllAsync();
+        var addedItem = menuItems.First(m => m.Id != line.MenuItemId);
         var edit = await editHandler.HandleAsync(new EditOrderRequest(
             orderId, "Transfer", "Takeaway", "Sửa đơn", 0m,
-            new[] { new OrderLineEditInput { DetailId = line.Id, Quantity = 2, UnitPrice = 20000m } }, "admin"));
+            new[]
+            {
+                new OrderLineEditInput { DetailId = line.Id, Quantity = 2, UnitPrice = 20000m },
+                new OrderLineEditInput { DetailId = 0, MenuItemId = addedItem.Id, Quantity = 1, UnitPrice = 15000m }
+            }, "admin"));
         Assert.True(edit.IsSuccess, edit.Error?.Message);
         var orders = _factory.Services.GetRequiredService<IOrderRepository>();
         var updated = await orders.GetByIdAsync(orderId);
         Assert.NotNull(updated);
-        Assert.Equal(40000m, updated!.Subtotal);
+        Assert.Equal(55000m, updated!.Subtotal);
         Assert.Equal("Transfer", updated.PaymentMethod);
         Assert.Equal("Sửa đơn", updated.Note);
         Assert.Equal(updated.Subtotal - updated.DiscountAmount + updated.TaxAmount + updated.DeliveryFee, updated.TotalPrice);
         var editedLines = await _factory.Services.GetRequiredService<IOrderDetailRepository>().GetByOrderIdAsync(orderId);
-        Assert.Equal(2, Assert.Single(editedLines).Quantity);
+        Assert.Equal(2, editedLines.Count);
+        Assert.Contains(editedLines, l => l.Quantity == 2);
+        Assert.Contains(editedLines, l => l.MenuItemId == addedItem.Id && l.Quantity == 1 && l.Price == 15000m);
         var listHtml = System.Net.WebUtility.HtmlDecode(await (await AuthTestHelper.LoginClientAsync(_factory)).GetStringAsync("/orders"));
         Assert.Contains("data-confirm=", listHtml);
         var deleteHandler = _factory.Services.GetRequiredService<DeleteOrderHandler>();

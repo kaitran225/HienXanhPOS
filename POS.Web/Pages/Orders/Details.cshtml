@@ -25,7 +25,7 @@
     <section class="card" id="edit-order">
       <div class="section-title"><h2>Sửa đơn #@o.Id</h2></div>
       <form method="post" asp-page-handler="Edit" asp-route-id="@o.Id">
-        <div class="data-list">
+        <div class="data-list" id="order-edit-lines">
           @for (var i = 0; i < Model.View.Lines.Count; i++)
           {
             var line = Model.View.Lines[i];
@@ -42,7 +42,31 @@
             </div>
           }
         </div>
-        <p class="hint">Nhập số lượng 0 để xoá món khỏi đơn. Đơn giá có thể sửa trực tiếp.</p>
+        <div class="order-add-line">
+          <select id="order-add-item" class="input" aria-label="Chọn món cần thêm">
+            <option value="">— Thêm món vào đơn —</option>
+            @foreach (var m in Model.MenuItems)
+            {
+              <option value="@m.Id" data-name="@m.Name" data-price="@m.SellPrice.ToString("0.##", CultureInfo.InvariantCulture)">@m.Name — @String.Format(vn, "{0:N0} ₫", m.SellPrice)</option>
+            }
+          </select>
+          <input id="order-add-qty" type="number" min="1" step="1" value="1" class="input" aria-label="Số lượng món thêm" placeholder="SL">
+          <input id="order-add-price" type="number" min="0" step="1000" class="input" aria-label="Đơn giá món thêm" placeholder="Đơn giá">
+          <button type="button" class="btn btn-secondary" id="order-add-item-btn">Thêm món</button>
+        </div>
+        <template id="order-new-line-template">
+          <div class="data-row order-new-line" data-order-line>
+            <input type="hidden" name="lines[__index__].DetailId" value="0">
+            <input type="hidden" name="lines[__index__].MenuItemId" value="">
+            <div><strong class="order-new-line-name"></strong></div>
+            <div class="order-edit-fields">
+              <label>SL <input name="lines[__index__].Quantity" type="number" min="1" step="1" value="1" class="input"></label>
+              <label>Đơn giá <input name="lines[__index__].UnitPrice" type="number" min="0" step="1000" class="input"></label>
+              <button type="button" class="btn btn-secondary btn-sm" data-remove-new-line>Bỏ</button>
+            </div>
+          </div>
+        </template>
+        <p class="hint">Nhập số lượng 0 để xoá món khỏi đơn. Đơn giá có thể sửa trực tiếp; món mới được thêm vào cuối đơn và tính lại tổng/thuế/giảm giá.</p>
         <div class="form-grid">
           <div class="field"><label for="edit-payment">Phương thức thanh toán</label>
             <select id="edit-payment" name="paymentMethod" class="input">
@@ -131,4 +155,5 @@
 
 @section Scripts {
   <script type="module" src="/js/pages/orders/refund.js" asp-append-version="true"></script>
+  <script type="module" src="/js/pages/orders/edit.js" asp-append-version="true"></script>
 }

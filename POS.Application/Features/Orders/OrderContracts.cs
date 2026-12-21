@@ -13,6 +13,7 @@ public interface IOrderTransactionStore
 public sealed class OrderLineEditInput
 {
     public int DetailId { get; set; }
+    public int MenuItemId { get; set; }
     public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
 }
