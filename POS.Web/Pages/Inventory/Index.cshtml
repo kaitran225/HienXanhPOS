@@ -100,12 +100,15 @@
         var status = CatalogState(cat);
         var batches = Model.View.BatchesByIngredient.GetValueOrDefault(cat.Id) ?? Array.Empty<POS.Core.Models.IngredientEntry>();
         var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {cat.Category} {cat.Storage} {cat.Note} {string.Join(' ', cat.RecipeTitles)} {string.Join(' ', batches.Select(b => $"{b.PurchaseDate} {b.ExpiryDate} {b.Supplier}"))}";
-        var catCountdown = ExpiryCountdown(cat.ExpiryDate, null);
-        <details class="master-board" data-master-board data-search="@searchText" open>
+        var activeBatches = batches.Where(b => string.IsNullOrWhiteSpace(b.FinishedDate)).OrderBy(b => b.ExpiryDate ?? "9999-12-31").ToList();
+        var nearestBatch = activeBatches.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b.ExpiryDate));
+        var nearestCountdown = nearestBatch is not null ? ExpiryCountdown(nearestBatch.ExpiryDate, nearestBatch.FinishedDate) : null;
+        <details class="master-board" data-master-board data-search="@searchText">
           <summary class="master-board-head">
             <span class="ingredient-title">
               <strong>@cat.Name</strong>
               <span class="badge @status.Cls">@status.Label</span>
+              @if (nearestCountdown is not null) { <span class="badge @nearestCountdown.Value.Cls">@nearestCountdown.Value.Label</span> }
               <span class="ingredient-title-actions">
                 <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
@@ -113,7 +116,6 @@
                 <svg class="master-board-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
               </span>
             </span>
-            <span class="ingredient-meta">@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit) · @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa nhập") · @(batches.Count > 0 ? $"{batches.Count} lô" : "0 lô")@(cat.RecipeTitles.Count > 0 ? $" · {cat.RecipeTitles.Count} công thức" : "")</span>
           </summary>
           <div class="master-board-body">
           @if (batches.Count == 0)
@@ -139,7 +141,6 @@
                   <header class="master-kb-head">
                     <span class="kanban-dot @col.Dot" aria-hidden="true"></span>
                     <span>@col.Title</span>
-                    <span class="kanban-count">@colBatches.Count</span>
                   </header>
                   <div class="master-kb-body">
                     @foreach (var batch in colBatches)
@@ -148,28 +149,31 @@
                       var batchCountdown = ExpiryCountdown(batch.ExpiryDate, batch.FinishedDate);
                       var defaultDays = batch.OpenedShelfLifeDays > 0m ? batch.OpenedShelfLifeDays : cat.OpenedShelfLifeDays;
                       var available = batch.RemainingQty ?? batch.Quantity;
-                      <div class="master-batch-card @(string.IsNullOrWhiteSpace(batch.OpenedDate) ? "" : "is-opened")">
-                        <div class="master-batch-top">
+                      <details class="master-batch-card @(string.IsNullOrWhiteSpace(batch.OpenedDate) ? "" : "is-opened")">
+                        <summary class="master-batch-summary">
                           <strong>@available.ToString("0.##") @batch.Unit</strong>
                           @if (batchCountdown is not null) { <span class="badge @batchCountdown.Value.Cls">@batchCountdown.Value.Label</span> }
-                          else if (batchStatus.Label is not "Còn hạn") { <span class="badge @batchStatus.Cls">@batchStatus.Label</span> }
-                          <span class="master-batch-price">@String.Format("{0:N0} ₫", batch.UnitPrice)</span>
-                        </div>
-                        <div class="master-batch-meta">
-                          <span>Mua @VnDate(batch.PurchaseDate)</span>
-                          @if (!string.IsNullOrWhiteSpace(batch.ExpiryDate)) { <span>HSD @VnDate(batch.ExpiryDate)</span> }
-                          @if (!string.IsNullOrWhiteSpace(batch.OpenedDate)) { <span>Mở @VnDate(batch.OpenedDate)</span> }
-                        </div>
-                        <div class="master-batch-foot">
-                          <div class="master-batch-actions">
-                            @if (string.IsNullOrWhiteSpace(batch.OpenedDate) && available > 0m)
-                            {
-                              <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@batch.Id" data-name="@batch.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@batch.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
-                            }
-                            <a class="master-batch-link" href="/inventory?tab=imports&editId=@batch.Id">Sửa lô</a>
+                          else { <span class="badge @batchStatus.Cls">@batchStatus.Label</span> }
+                          <span class="master-batch-caret" aria-hidden="true">▾</span>
+                        </summary>
+                        <div class="master-batch-detail">
+                          <div class="master-batch-meta">
+                            <span>Mua @VnDate(batch.PurchaseDate)</span>
+                            @if (!string.IsNullOrWhiteSpace(batch.ExpiryDate)) { <span>HSD @VnDate(batch.ExpiryDate)</span> }
+                            @if (!string.IsNullOrWhiteSpace(batch.OpenedDate)) { <span>Mở @VnDate(batch.OpenedDate)</span> }
+                          </div>
+                          <div class="master-batch-foot">
+                            <span class="master-batch-price">@String.Format("{0:N0} ₫", batch.UnitPrice)</span>
+                            <div class="master-batch-actions">
+                              @if (string.IsNullOrWhiteSpace(batch.OpenedDate) && available > 0m)
+                              {
+                                <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@batch.Id" data-name="@batch.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@batch.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
+                              }
+                              <a class="master-batch-link" href="/inventory?tab=imports&editId=@batch.Id">Sửa lô</a>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      </details>
                     }
                   </div>
                 </div>
