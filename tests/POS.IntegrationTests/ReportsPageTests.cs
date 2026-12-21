@@ -49,5 +49,17 @@ public sealed class ReportsPageTests : IClassFixture<TestWebAppFactory>
         var vatText = await vatExport.Content.ReadAsStringAsync();
         Assert.Contains("Thuế GTGT", vatText);
         Assert.Contains("VAT thuần", vatText);
+        var lastMonth = await client.GetAsync("/reports?range=lastmonth");
+        Assert.Equal(HttpStatusCode.OK, lastMonth.StatusCode);
+        var lastHtml = System.Net.WebUtility.HtmlDecode(await lastMonth.Content.ReadAsStringAsync());
+        Assert.Contains("Chi tiết hiệu quả theo món", lastHtml);
+        Assert.Contains("Xuất CSV", lastHtml);
+        Assert.Contains("Xuất Excel", lastHtml);
+        var csv = await client.GetStringAsync("/reports?handler=ExportCsv&from=2026-12-01&to=2026-12-22");
+        Assert.Contains("TỔNG QUAN", csv);
+        Assert.Contains("CHI TIẾT THEO MÓN", csv);
+        var xls = await client.GetAsync("/reports?handler=ExportExcel&from=2026-12-01&to=2026-12-22");
+        Assert.Equal(HttpStatusCode.OK, xls.StatusCode);
+        Assert.Contains("Báo cáo kinh doanh", await xls.Content.ReadAsStringAsync());
     }
 }

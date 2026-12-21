@@ -35,28 +35,26 @@ public sealed class IndexModel(
         }
         else
         {
-            selectedRange = selectedRange is "week" or "month" ? selectedRange : "today";
-            fromDate = selectedRange == "week" ? today.AddDays(-6) : selectedRange == "month" ? today.AddDays(-29) : today;
-            toDate = today;
+            var monthStart = new DateOnly(today.Year, today.Month, 1);
+            var lastMonthStart = monthStart.AddMonths(-1);
+            var lastMonthEnd = monthStart.AddDays(-1);
+            switch (selectedRange)
+            {
+                case "yesterday": fromDate = today.AddDays(-1); toDate = fromDate; break;
+                case "week": fromDate = today.AddDays(-6); toDate = today; break;
+                case "thisweek": fromDate = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)); toDate = today; break;
+                case "month": fromDate = today.AddDays(-29); toDate = today; break;
+                case "thismonth": fromDate = monthStart; toDate = today; break;
+                case "lastmonth": fromDate = lastMonthStart; toDate = lastMonthEnd; break;
+                case "year": fromDate = new DateOnly(today.Year, 1, 1); toDate = today; break;
+                case "all": fromDate = new DateOnly(2000, 1, 1); toDate = today; break;
+                default: selectedRange = "today"; fromDate = today; toDate = today; break;
+            }
         }
         var report = await reportService.GetReportAsync(fromDate.ToDateTime(TimeOnly.MinValue), toDate.ToDateTime(TimeOnly.MinValue), ct);
-        var estimatedCost = 0m;
-        var missingCost = 0;
-        var menu = await menuHandler.HandleAsync(ct);
-        var products = (menu.Value?.Products ?? Array.Empty<POS.Core.Models.MenuItem>())
-            .GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-        foreach (var item in report.Items)
-        {
-            if (!products.TryGetValue(item.Name.Trim(), out var product))
-            {
-                missingCost++;
-                continue;
-            }
-            var breakdown = costBreakdown.For(product.CostPrice is > 0m ? product.CostPrice : null, product.SellPrice);
-            if (breakdown.TotalCost.HasValue) estimatedCost += item.Quantity * breakdown.TotalCost.Value;
-            else missingCost++;
-        }
+        var itemRows = await BuildItemRowsAsync(report.Items, ct).ConfigureAwait(false);
+        var estimatedCost = itemRows.Where(r => r.Cost.HasValue).Sum(r => r.Cost!.Value);
+        var missingCost = itemRows.Count(r => !r.Cost.HasValue);
         var profit = report.Summary.TotalRevenue - estimatedCost;
         var vatRows = await BuildVatRowsAsync(fromDate, toDate, ct);
         View = new ReportsPageViewModel
@@ -72,7 +70,8 @@ public sealed class IndexModel(
             MissingCostItems = missingCost,
             VatCollected = vatRows.Sum(x => x.NetTax),
             VatNetSales = vatRows.Sum(x => x.NetTotal),
-            VatOrderCount = vatRows.Count
+            VatOrderCount = vatRows.Count,
+            ItemRows = itemRows
         };
     }
     public async Task<IActionResult> OnGetVatExportAsync(string? from, string? to, CancellationToken ct)
@@ -119,4 +118,98 @@ public sealed class IndexModel(
     }
     private static string N(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
     private static string Quote(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
+    private async Task<IReadOnlyList<ReportsPageViewModel.ItemRow>> BuildItemRowsAsync(IReadOnlyList<POS.Core.Models.SalesReportItem> items, CancellationToken ct)
+    {
+        var menu = await menuHandler.HandleAsync(ct).ConfigureAwait(false);
+        var products = (menu.Value?.Products ?? Array.Empty<POS.Core.Models.MenuItem>())
+            .GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var rows = new List<ReportsPageViewModel.ItemRow>();
+        foreach (var item in items)
+        {
+            decimal? unitCost = null;
+            if (products.TryGetValue(item.Name.Trim(), out var product))
+            {
+                var breakdown = costBreakdown.For(product.CostPrice is > 0m ? product.CostPrice : null, product.SellPrice);
+                unitCost = breakdown.TotalCost;
+            }
+            var cost = unitCost.HasValue ? unitCost.Value * item.Quantity : (decimal?)null;
+            var profit = cost.HasValue ? item.Revenue - cost.Value : (decimal?)null;
+            rows.Add(new ReportsPageViewModel.ItemRow(item.Name, (int)Math.Round(item.Quantity), item.Revenue, unitCost, cost, profit,
+                profit.HasValue && item.Revenue > 0 ? profit.Value / item.Revenue * 100m : null));
+        }
+        return rows;
+    }
+    public async Task<IActionResult> OnGetExportCsvAsync(string? from, string? to, CancellationToken ct)
+    {
+        var today = clock.BusinessToday();
+        var fromDate = DateOnly.TryParseExact(from ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : today;
+        var toDate = DateOnly.TryParseExact(to ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : today;
+        if (toDate < fromDate) (fromDate, toDate) = (toDate, fromDate);
+        var report = await reportService.GetReportAsync(fromDate.ToDateTime(TimeOnly.MinValue), toDate.ToDateTime(TimeOnly.MinValue), ct).ConfigureAwait(false);
+        var items = await BuildItemRowsAsync(report.Items, ct).ConfigureAwait(false);
+        var vat = await BuildVatRowsAsync(fromDate, toDate, ct).ConfigureAwait(false);
+        var sb = new StringBuilder();
+        void Row(params string?[] cells) => sb.AppendLine(string.Join(",", cells.Select(c => Csv(c ?? string.Empty))));
+        Row("BÁO CÁO KINH DOANH HIÊN XANH");
+        Row("Từ ngày", fromDate.ToString("yyyy-MM-dd"), "Đến ngày", toDate.ToString("yyyy-MM-dd"));
+        Row();
+        Row("TỔNG QUAN"); Row("Chỉ tiêu", "Giá trị");
+        Row("Doanh thu POS", Num(report.Summary.PosRevenue)); Row("Doanh thu sổ tay", Num(report.Summary.SalesLogRevenue));
+        Row("Tổng doanh thu", Num(report.Summary.TotalRevenue)); Row("Số đơn POS", report.Summary.OrderCount.ToString(CultureInfo.InvariantCulture));
+        Row("Số dòng sổ tay", report.Summary.SalesLogCount.ToString(CultureInfo.InvariantCulture));
+        Row("Tổng ly", report.Summary.TotalQuantity.ToString(CultureInfo.InvariantCulture));
+        Row("Giá vốn ước tính", items.Where(x => x.Cost.HasValue).Sum(x => x.Cost!.Value).ToString("0.##", CultureInfo.InvariantCulture));
+        Row("Lợi nhuận ước tính", (report.Summary.TotalRevenue - items.Where(x => x.Cost.HasValue).Sum(x => x.Cost!.Value)).ToString("0.##", CultureInfo.InvariantCulture));
+        Row("VAT thu được", vat.Sum(x => x.NetTax).ToString("0.##", CultureInfo.InvariantCulture));
+        Row(); Row("DOANH THU THEO NGÀY"); Row("Ngày", "POS", "Sổ tay", "Tổng");
+        foreach (var d in report.Daily) Row(d.Date, Num(d.PosRevenue), Num(d.SalesLogRevenue), Num(d.TotalRevenue));
+        Row(); Row("CHI TIẾT THEO MÓN"); Row("Món", "Số lượng", "Doanh thu", "Giá vốn", "Lợi nhuận", "Biên %");
+        foreach (var i in items)
+            Row(i.Name, i.Quantity.ToString(CultureInfo.InvariantCulture), Num(i.Revenue), i.Cost.HasValue ? Num(i.Cost.Value) : "", i.Profit.HasValue ? Num(i.Profit.Value) : "", i.MarginPercent.HasValue ? i.MarginPercent.Value.ToString("0.0", CultureInfo.InvariantCulture) : "");
+        Row(); Row("PHƯƠNG THỨC THANH TOÁN"); Row("Phương thức", "Số đơn", "Doanh thu");
+        foreach (var p in report.PaymentMethods) Row(p.Name, p.Count.ToString(CultureInfo.InvariantCulture), Num(p.Revenue));
+        Row(); Row("HÌNH THỨC PHỤC VỤ"); Row("Hình thức", "Số đơn", "Doanh thu");
+        foreach (var st in report.ServiceTypes) Row(st.Name, st.Count.ToString(CultureInfo.InvariantCulture), Num(st.Revenue));
+        Row(); Row("DOANH THU THEO NHÓM MÓN"); Row("Nhóm", "Số lượng", "Doanh thu");
+        foreach (var c in report.Categories) Row(c.Name, c.Quantity.ToString(CultureInfo.InvariantCulture), Num(c.Revenue));
+        Row(); Row("THU CHI"); Row("Tổng thu", Num(report.Finance.Income)); Row("Vốn góp", Num(report.Finance.Capital));
+        Row("Tổng chi", Num(report.Finance.Expense)); Row("Cân đối", Num(report.Finance.Balance));
+        Row(); Row("VAT THEO ĐƠN"); Row("Mã đơn", "Thời gian", "Phương thức", "Tạm tính", "Giảm giá", "VAT", "Tổng", "Đã hoàn", "Doanh thu thuần", "VAT thuần");
+        foreach (var v in vat) Row(v.OrderId.ToString(CultureInfo.InvariantCulture), v.LocalTime.ToString("yyyy-MM-dd HH:mm"), v.PaymentMethod, Num(v.Subtotal), Num(v.Discount), Num(v.Tax), Num(v.Total), Num(v.Refunded), Num(v.NetTotal), Num(v.NetTax));
+        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", $"bao-cao-{fromDate:yyyyMMdd}-{toDate:yyyyMMdd}.csv");
+    }
+    public async Task<IActionResult> OnGetExportExcelAsync(string? from, string? to, CancellationToken ct)
+    {
+        var today = clock.BusinessToday();
+        var fromDate = DateOnly.TryParseExact(from ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : today;
+        var toDate = DateOnly.TryParseExact(to ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : today;
+        if (toDate < fromDate) (fromDate, toDate) = (toDate, fromDate);
+        var report = await reportService.GetReportAsync(fromDate.ToDateTime(TimeOnly.MinValue), toDate.ToDateTime(TimeOnly.MinValue), ct).ConfigureAwait(false);
+        var items = await BuildItemRowsAsync(report.Items, ct).ConfigureAwait(false);
+        var vat = await BuildVatRowsAsync(fromDate, toDate, ct).ConfigureAwait(false);
+        var sb = new StringBuilder();
+        sb.AppendLine("<html><head><meta charset=\"utf-8\"></head><body><h2>Báo cáo kinh doanh Hiên Xanh</h2>");
+        sb.AppendLine($"<p>Từ ngày {fromDate:dd/MM/yyyy} đến {toDate:dd/MM/yyyy}</p><table border=\"1\" cellspacing=\"0\" cellpadding=\"4\">");
+        void Tr(params string[] cells) { sb.Append("<tr>"); foreach (var c in cells) sb.Append($"<td>{System.Net.WebUtility.HtmlEncode(c)}</td>"); sb.AppendLine("</tr>"); }
+        void Head(string title) => sb.AppendLine($"<tr><th colspan=\"6\" style=\"background:#e8f0eb;text-align:left\">{System.Net.WebUtility.HtmlEncode(title)}</th></tr>");
+        Head("Tổng quan"); Tr("Doanh thu POS", Num(report.Summary.PosRevenue)); Tr("Doanh thu sổ tay", Num(report.Summary.SalesLogRevenue));
+        Tr("Tổng doanh thu", Num(report.Summary.TotalRevenue)); Tr("Số đơn", report.Summary.OrderCount.ToString(CultureInfo.InvariantCulture));
+        Tr("Tổng ly", report.Summary.TotalQuantity.ToString(CultureInfo.InvariantCulture));
+        Head("Theo ngày"); Tr("Ngày", "POS", "Sổ tay", "Tổng");
+        foreach (var d in report.Daily) Tr(d.Date, Num(d.PosRevenue), Num(d.SalesLogRevenue), Num(d.TotalRevenue));
+        Head("Theo món"); Tr("Món", "SL", "Doanh thu", "Giá vốn", "Lợi nhuận", "Biên %");
+        foreach (var i in items) Tr(i.Name, i.Quantity.ToString(CultureInfo.InvariantCulture), Num(i.Revenue), i.Cost.HasValue ? Num(i.Cost.Value) : "", i.Profit.HasValue ? Num(i.Profit.Value) : "", i.MarginPercent.HasValue ? i.MarginPercent.Value.ToString("0.0", CultureInfo.InvariantCulture) : "");
+        Head("Thanh toán"); Tr("Phương thức", "Số đơn", "Doanh thu");
+        foreach (var p in report.PaymentMethods) Tr(p.Name, p.Count.ToString(CultureInfo.InvariantCulture), Num(p.Revenue));
+        Head("Thu chi"); Tr("Tổng thu", Num(report.Finance.Income)); Tr("Vốn góp", Num(report.Finance.Capital)); Tr("Tổng chi", Num(report.Finance.Expense)); Tr("Cân đối", Num(report.Finance.Balance));
+        Head("VAT"); Tr("Mã đơn", "Thời gian", "VAT", "Doanh thu thuần", "VAT thuần");
+        foreach (var v in vat) Tr(v.OrderId.ToString(CultureInfo.InvariantCulture), v.LocalTime.ToString("yyyy-MM-dd HH:mm"), Num(v.Tax), Num(v.NetTotal), Num(v.NetTax));
+        sb.AppendLine("</table></body></html>");
+        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+        return File(bytes, "application/vnd.ms-excel; charset=utf-8", $"bao-cao-{fromDate:yyyyMMdd}-{toDate:yyyyMMdd}.xls");
+    }
+    private static string Num(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Csv(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
 }
