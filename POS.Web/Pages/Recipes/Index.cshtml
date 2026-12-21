@@ -169,6 +169,12 @@
       </div>
       <div class="field"><label for="r-note">Ghi chú</label><input id="r-note" name="Note" class="input" value="@Model.Note"></div>
       <h3>Nguyên liệu</h3>
+      <details class="recipe-import">
+        <summary>Nhập nhanh định lượng</summary>
+        <p class="hint">Mỗi dòng: Tên nguyên liệu SL đơn vị (VD: Bột cà phê 20 g). Có thể thêm <code>hoặc SL đơn vị</code> cho đơn vị phụ.</p>
+        <textarea id="recipe-import-text" class="input" rows="3" placeholder="Bột cà phê 20 g&#10;Nước sôi 80 ml&#10;Đường que 1 cái"></textarea>
+        <div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-action="recipe-import">Nhập vào bảng</button></div>
+      </details>
       <div id="recipe-items">
         @for (var i = 0; i < Model.Items.Count; i++)
         {
