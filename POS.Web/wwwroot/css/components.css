@@ -304,3 +304,8 @@ body.modal-open .bottom-nav { display: none !important; }
 .refund-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .refund-quick .btn { min-height: 30px; padding: 0 10px; }
 .refund-quick .btn.active { border-color: var(--primary); color: var(--primary); background: var(--accent-soft); font-weight: 700; }
+
+/* Custom in-app confirmation dialog */
+.confirm-card { width: min(430px, 100%); }
+.confirm-message { margin: 0; font-size: calc(13.5px * var(--type-scale)); line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.confirm-card .modal-actions .btn-danger { min-width: 120px; }

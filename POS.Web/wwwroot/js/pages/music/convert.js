@@ -426,8 +426,12 @@ document.addEventListener('input', (event) => {
   }
 });
 
-clearBtn?.addEventListener('click', () => {
-  if (!state.tracks.length || !confirm('Xoá toàn bộ danh sách phát đang hiển thị?')) return;
+clearBtn?.addEventListener('click', async () => {
+  if (!state.tracks.length) return;
+  const ok = window.hxConfirm
+    ? await window.hxConfirm('Xoá toàn bộ danh sách phát đang hiển thị?', { title: 'Xoá danh sách phát', confirmLabel: 'Xoá' })
+    : confirm('Xoá toàn bộ danh sách phát đang hiển thị?');
+  if (!ok) return;
   audio.pause();
   audio.removeAttribute('src');
   state.currentId = null;
