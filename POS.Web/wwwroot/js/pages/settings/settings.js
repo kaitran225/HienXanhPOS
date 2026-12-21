@@ -12,7 +12,11 @@ backupFile?.addEventListener('change', async () => {
   try {
     const text = await file.text();
     const payload = JSON.parse(text);
-    if (!confirm('Khôi phục dữ liệu từ tệp sao lưu? Dữ liệu hiện tại của các bảng danh mục sẽ bị thay thế.')) return;
+    const restoreMessage = 'Khôi phục dữ liệu từ tệp sao lưu? Dữ liệu hiện tại của các bảng danh mục sẽ bị thay thế.';
+    const confirmed = window.hxConfirm
+      ? await window.hxConfirm(restoreMessage, { title: 'Khôi phục dữ liệu', confirmLabel: 'Khôi phục' })
+      : confirm(restoreMessage);
+    if (!confirmed) return;
     const res = await apiFetch('/api/settings/restore', { method: 'POST', body: payload });
     if (backupStatus) backupStatus.textContent = res?.message || 'Đã khôi phục dữ liệu.';
     window.hxToast?.(res?.message || 'Đã khôi phục dữ liệu.');

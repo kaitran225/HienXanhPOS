@@ -21,14 +21,77 @@ function showToast(message, type = 'success', timeout = 3500) {
   window.setTimeout(() => { toast.classList.add('leaving'); window.setTimeout(() => toast.remove(), 200); }, timeout);
 }
 window.hxToast = showToast;
-// CSP-safe confirmation for destructive forms/buttons.
+// In-app confirmation dialog (works in installed PWA/WebView where native confirm can be suppressed).
+let confirmResolve = null;
+let confirmRoot = null;
+function ensureConfirmRoot() {
+  if (confirmRoot) return confirmRoot;
+  confirmRoot = document.createElement('div');
+  confirmRoot.id = 'hx-confirm-root';
+  confirmRoot.className = 'modal-root';
+  document.body.appendChild(confirmRoot);
+  modalObserver.observe(confirmRoot, { attributes: true, attributeFilter: ['class'] });
+  confirmRoot.addEventListener('click', (event) => {
+    const action = event.target.closest?.('[data-confirm-action]')?.dataset.confirmAction;
+    if (action === 'cancel') closeHxConfirm(false);
+    else if (action === 'ok') closeHxConfirm(true);
+  });
+  confirmRoot.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); closeHxConfirm(false); }
+  });
+  return confirmRoot;
+}
+function closeHxConfirm(result) {
+  if (!confirmRoot || !confirmRoot.classList.contains('open')) return;
+  confirmRoot.classList.remove('open');
+  confirmRoot.innerHTML = '';
+  document.body.classList.remove('modal-open');
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  if (resolve) resolve(result);
+}
+window.hxConfirm = (message, options = {}) => new Promise((resolve) => {
+  if (confirmResolve) closeHxConfirm(false);
+  const rootEl = ensureConfirmRoot();
+  const title = options.title || 'Xác nhận xoá';
+  const confirmLabel = options.confirmLabel || 'Xoá';
+  confirmResolve = resolve;
+  rootEl.setAttribute('role', 'alertdialog');
+  rootEl.setAttribute('aria-modal', 'true');
+  rootEl.setAttribute('aria-labelledby', 'hx-confirm-title');
+  rootEl.setAttribute('aria-describedby', 'hx-confirm-message');
+  rootEl.innerHTML = `<div class="backdrop" data-confirm-action="cancel"></div>
+    <div class="modal-card confirm-card" role="document">
+      <div class="modal-head">
+        <div><h2 id="hx-confirm-title">${title}</h2><p>Thao tác này không thể hoàn tác.</p></div>
+        <button type="button" class="icon-btn" data-confirm-action="cancel" aria-label="Đóng"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="modal-body"><p id="hx-confirm-message" class="confirm-message"></p></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-confirm-action="cancel">Huỷ</button>
+        <button type="button" class="btn btn-danger" data-confirm-action="ok">${confirmLabel}</button>
+      </div>
+    </div>`;
+  rootEl.querySelector('#hx-confirm-message').textContent = message || 'Bạn có chắc muốn tiếp tục?';
+  rootEl.classList.add('open');
+  document.body.classList.add('modal-open');
+  requestAnimationFrame(() => rootEl.querySelector('.modal-actions [data-confirm-action="cancel"]')?.focus());
+});
+// Custom confirmation for destructive forms/buttons (capture phase).
 document.addEventListener('submit', (event) => {
   const form = event.target.closest?.('form[data-confirm]');
   if (!form) return;
-  if (!window.confirm(form.dataset.confirm)) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
+  if (form.dataset.confirmBypass === '1') { delete form.dataset.confirmBypass; return; }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const message = form.dataset.confirm || 'Bạn có chắc muốn tiếp tục?';
+  window.hxConfirm(message, { confirmLabel: form.dataset.confirmLabel || 'Xoá' }).then((ok) => {
+    if (!ok) return;
+    form.dataset.confirmBypass = '1';
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    else form.submit();
+    setTimeout(() => { delete form.dataset.confirmBypass; }, 0);
+  });
 }, true);
 document.querySelectorAll('#main > .card[role="status"], #main > .form-error[role="alert"]').forEach((node) => {
   const text = (node.textContent || '').trim();
