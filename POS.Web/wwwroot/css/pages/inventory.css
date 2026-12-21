@@ -205,3 +205,11 @@ details.master-board[open] .master-board-caret { transform: rotate(180deg); colo
   details.master-board[open] > .master-board-head { border-radius: 20px 20px 0 0; }
   .master-board-body { padding: 0 14px 14px; }
 }
+
+.master-board-head { gap: 2px; padding: 10px 14px; }
+.master-board-head .ingredient-title .badge { padding: 1px 7px; font-size: calc(10.5px * var(--type-scale)); }
+.master-board-head .ingredient-meta { font-size: calc(11.5px * var(--type-scale)); color: var(--muted); line-height: 1.4; }
+.master-kanban[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.master-batch-foot { justify-content: flex-end; }
+.master-batch-card { padding: 6px 8px; }
+.master-kanban .master-batch-meta { font-size: calc(10.5px * var(--type-scale)); }
