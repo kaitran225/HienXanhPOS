@@ -43,15 +43,31 @@ public sealed class SqliteOrderTransactionStore(IDbConnectionFactory factory, IB
                     existing[reader.GetInt32(0)] = reader.GetInt32(1);
             }
             var submitted = new Dictionary<int, OrderLineEditInput>();
+            var newLines = new List<(int MenuItemId, int Quantity, decimal UnitPrice, string ItemName)>();
             foreach (var line in request.Lines ?? Array.Empty<OrderLineEditInput>())
             {
-                if (!existing.ContainsKey(line.DetailId))
-                    return Result.Failure(new Error("validation", "Món trong đơn không hợp lệ."));
                 if (line.Quantity < 0 || line.Quantity != decimal.Truncate(line.Quantity))
                     return Result.Failure(new Error("validation", "Số lượng món phải là số nguyên không âm."));
                 if (line.UnitPrice < 0)
                     return Result.Failure(new Error("validation", "Đơn giá món không hợp lệ."));
-                submitted[line.DetailId] = line;
+                if (line.DetailId > 0)
+                {
+                    if (!existing.ContainsKey(line.DetailId))
+                        return Result.Failure(new Error("validation", "Món trong đơn không hợp lệ."));
+                    submitted[line.DetailId] = line;
+                    continue;
+                }
+                if (line.MenuItemId <= 0 || line.Quantity <= 0)
+                    return Result.Failure(new Error("validation", "Món thêm mới không hợp lệ."));
+                string? itemName;
+                await using (var itemCmd = ctx.CreateCommand("SELECT name FROM menu_items WHERE id = @Id"))
+                {
+                    itemCmd.Parameters.AddWithValue("@Id", line.MenuItemId);
+                    itemName = await itemCmd.ExecuteScalarAsync(token).ConfigureAwait(false) as string;
+                }
+                if (string.IsNullOrWhiteSpace(itemName))
+                    return Result.Failure(new Error("validation", "Không tìm thấy món thêm mới trong thực đơn."));
+                newLines.Add((line.MenuItemId, (int)line.Quantity, line.UnitPrice, itemName.Trim()));
             }
             var merged = new Dictionary<int, (decimal Quantity, decimal UnitPrice)>();
             foreach (var id in existing.Keys)
@@ -61,17 +77,23 @@ public sealed class SqliteOrderTransactionStore(IDbConnectionFactory factory, IB
                 if (submitted.TryGetValue(id, out var edited)) { qty = (int)edited.Quantity; price = edited.UnitPrice; }
                 if (qty > 0) merged[id] = (qty, price);
             }
-            if (merged.Count == 0)
+            if (merged.Count == 0 && newLines.Count == 0)
                 return Result.Failure(new Error("validation", "Đơn hàng phải còn ít nhất một món."));
-            var subtotal = merged.Values.Sum(v => Round(v.Quantity * v.UnitPrice));
+            var subtotal = merged.Values.Sum(v => Round(v.Quantity * v.UnitPrice)) +
+                newLines.Sum(l => Round(l.Quantity * l.UnitPrice));
             decimal discount = 0m;
             if (!string.IsNullOrWhiteSpace(couponCode))
             {
-                await using var pctCmd = ctx.CreateCommand("SELECT percentage FROM discounts WHERE lower(name) = lower(@Name) LIMIT 1");
+                var today = clock.BusinessToday().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                await using var pctCmd = ctx.CreateCommand(
+                    "SELECT percentage FROM discounts WHERE lower(name) = lower(@Name) AND COALESCE(is_disabled, 0) = 0 " +
+                    "AND substr(start_date, 1, 10) <= @Today AND substr(end_date, 1, 10) >= @Today LIMIT 1");
                 pctCmd.Parameters.AddWithValue("@Name", couponCode.Trim());
+                pctCmd.Parameters.AddWithValue("@Today", today);
                 var pctValue = await pctCmd.ExecuteScalarAsync(token).ConfigureAwait(false);
-                if (pctValue is not null and not DBNull)
-                    discount = Math.Min(subtotal, Round(subtotal * Convert.ToDecimal(pctValue) / 100m));
+                if (pctValue is null or DBNull)
+                    return Result.Failure(new Error("conflict", "Mã giảm giá của đơn đã hết hiệu lực hoặc bị tắt."));
+                discount = Math.Min(subtotal, Round(subtotal * Convert.ToDecimal(pctValue) / 100m));
             }
             var oldTaxable = Math.Max(0m, oldSubtotal - oldDiscount);
             var taxRate = oldTaxable > 0m ? oldTax / oldTaxable : 0m;
@@ -116,6 +138,17 @@ public sealed class SqliteOrderTransactionStore(IDbConnectionFactory factory, IB
                 delLine.Parameters.AddWithValue("@Id", id);
                 await delLine.ExecuteNonQueryAsync(token).ConfigureAwait(false);
             }
+            foreach (var line in newLines)
+            {
+                await using var insert = ctx.CreateCommand(
+                    "INSERT INTO order_details (order_id, menu_item_id, quantity, price, is_combo, item_name) VALUES (@OrderId, @MenuItemId, @Qty, @Price, 0, @ItemName)");
+                insert.Parameters.AddWithValue("@OrderId", request.OrderId);
+                insert.Parameters.AddWithValue("@MenuItemId", line.MenuItemId);
+                insert.Parameters.AddWithValue("@Qty", line.Quantity);
+                insert.Parameters.AddWithValue("@Price", line.UnitPrice);
+                insert.Parameters.AddWithValue("@ItemName", line.ItemName);
+                await insert.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+            }
             await using (var update = ctx.CreateCommand(
                 "UPDATE orders SET subtotal = @Subtotal, discount_amount = @Discount, tax_amount = @Tax, total_price = @Total, payment_method = @Payment, service_type = @Service, note = @Note, amount_paid = @Paid, change_amount = @Change, receipt_snapshot = NULL WHERE id = @Id"))
             {
@@ -136,7 +169,7 @@ public sealed class SqliteOrderTransactionStore(IDbConnectionFactory factory, IB
             {
                 audit.Parameters.AddWithValue("@User", string.IsNullOrWhiteSpace(request.ActorUsername) ? "system" : request.ActorUsername);
                 audit.Parameters.AddWithValue("@OrderId", request.OrderId);
-                audit.Parameters.AddWithValue("@Details", $"total={total};lines={merged.Count}");
+                audit.Parameters.AddWithValue("@Details", $"total={total};lines={merged.Count + newLines.Count}");
                 await audit.ExecuteNonQueryAsync(token).ConfigureAwait(false);
             }
             return Result.Success();

@@ -318,3 +318,13 @@ body.modal-open .bottom-nav { display: none !important; }
 .pull-refresh.loading { opacity: 1; transform: translate(-50%, 0); transition: transform .16s ease, opacity .15s ease; }
 .pull-refresh.loading .icon { animation: hx-spin .8s linear infinite; }
 @keyframes hx-spin { to { transform: rotate(360deg); } }
+
+.order-add-line { display: grid; grid-template-columns: minmax(180px, 1fr) 82px 120px auto; gap: 8px; align-items: center; margin: 10px 0 6px; padding: 10px; border: 1px dashed var(--border); border-radius: 14px; background: var(--surface-2); }
+.order-add-line .input { min-width: 0; }
+.order-new-line { background: var(--accent-soft); }
+.order-new-line-name { color: var(--text); }
+@media (max-width: 640px) {
+  .order-add-line { grid-template-columns: 1fr 1fr; }
+  .order-add-line select { grid-column: 1 / -1; }
+  .order-add-line .btn { grid-column: 1 / -1; }
+}
