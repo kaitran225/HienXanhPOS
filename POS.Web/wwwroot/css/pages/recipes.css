@@ -24,9 +24,11 @@
 .sales-day { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface-2); }
 .sales-day-head { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: calc(13px * var(--type-scale)); }
 
-.recipe-item-row { display: grid; grid-template-columns: minmax(170px, 1.3fr) 76px 108px 40px 86px 124px minmax(140px, 1fr) 32px; gap: 6px; align-items: center; margin-bottom: 8px; }
-.recipe-item-remove { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--muted); cursor: pointer; transition: color .15s ease, border-color .15s ease, background .15s ease; }
-.recipe-item-remove:hover { color: var(--error); border-color: var(--error); background: var(--error-bg); }
+#recipe-items { display: grid; gap: 10px; margin-bottom: 12px; }
+.recipe-item-row { display: grid; grid-template-columns: minmax(170px, 1.3fr) 76px 108px 40px 86px 124px minmax(140px, 1fr) auto; gap: 7px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); }
+.recipe-item-row .input { background: var(--surface); }
+.recipe-item-remove { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; padding: 0 10px; border: 1px solid var(--error); border-radius: 10px; background: var(--error-bg); color: var(--error); font-size: calc(11.5px * var(--type-scale)); font-weight: 700; white-space: nowrap; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.recipe-item-remove:hover { background: var(--error); color: var(--surface); }
 .recipe-item-remove:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .recipe-item-row .input { min-width: 0; }
 .recipe-or { font-size: calc(11px * var(--type-scale)); font-weight: 600; color: var(--muted); text-align: center; white-space: nowrap; }
@@ -36,6 +38,7 @@
   .recipe-item-row select[data-recipe-ingredient] { grid-column: 1 / -1; }
   .recipe-item-row .recipe-or { grid-column: 1 / -1; justify-self: start; }
   .recipe-item-row input[name$=".Note"] { grid-column: 1 / -1; }
+  .recipe-item-row { padding: 10px; }
   .recipe-item-row .recipe-item-remove { grid-column: 1 / -1; justify-self: end; }
 }
 
