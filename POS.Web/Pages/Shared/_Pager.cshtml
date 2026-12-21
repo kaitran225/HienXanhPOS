@@ -1,0 +1,33 @@
+@model POS.Web.ViewModels.PagerModel
+@if (Model.TotalPages > 1)
+{
+  <nav class="pager" aria-label="@Model.Label">
+    <span class="pager-info">@Model.TotalCount mục • Trang @Model.Page/@Model.TotalPages</span>
+    <div class="pager-links">
+      @if (Model.Page > 1)
+      {
+        <a class="btn btn-secondary btn-sm" href="@Model.UrlFor(Model.Page - 1)" rel="prev">‹ Trước</a>
+      }
+      @{
+        var start = Math.Max(1, Model.Page - 2);
+        var end = Math.Min(Model.TotalPages, start + 4);
+        start = Math.Max(1, end - 4);
+      }
+      @for (var p = start; p <= end; p++)
+      {
+        if (p == Model.Page)
+        {
+          <span class="btn btn-primary btn-sm" aria-current="page">@p</span>
+        }
+        else
+        {
+          <a class="btn btn-secondary btn-sm" href="@Model.UrlFor(p)">@p</a>
+        }
+      }
+      @if (Model.Page < Model.TotalPages)
+      {
+        <a class="btn btn-secondary btn-sm" href="@Model.UrlFor(Model.Page + 1)" rel="next">Sau ›</a>
+      }
+    </div>
+  </nav>
+}

@@ -6,8 +6,8 @@
     var vn = CultureInfo.GetCultureInfo("vi-VN");
     var isList = Model.ActiveTab == "list";
     var isExpense = string.Equals(Model.EntryType, "expense", StringComparison.OrdinalIgnoreCase);
-    var incomeEntries = Model.View.Entries.Where(e => e.Income > 0m).ToList();
-    var expenseEntries = Model.View.Entries.Where(e => e.Expense > 0m).ToList();
+    var incomeEntries = Model.IncomeEntries;
+    var expenseEntries = Model.ExpenseEntries;
     string Signed(decimal value) => (value >= 0m ? "+" : "") + String.Format(vn, "{0:N0} ₫", value);
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
@@ -86,7 +86,7 @@
   </section>
   <div class="finance-split">
     <section class="card">
-      <div class="section-title"><h2>Khoản thu (@incomeEntries.Count)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=income">+ Thêm thu</a></div>
+      <div class="section-title"><h2>Khoản thu (@Model.IncomePager.TotalCount)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=income">+ Thêm thu</a></div>
       @if (incomeEntries.Count == 0)
       {
         <p class="hint">Chưa có khoản thu nào.</p>
@@ -106,9 +106,10 @@
           }
         </div>
       }
+      <partial name="_Pager" model="Model.IncomePager" />
     </section>
     <section class="card">
-      <div class="section-title"><h2>Khoản chi (@expenseEntries.Count)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=expense">+ Thêm chi</a></div>
+      <div class="section-title"><h2>Khoản chi (@Model.ExpensePager.TotalCount)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=expense">+ Thêm chi</a></div>
       @if (expenseEntries.Count == 0)
       {
         <p class="hint">Chưa có khoản chi nào.</p>
@@ -128,6 +129,7 @@
           }
         </div>
       }
+      <partial name="_Pager" model="Model.ExpensePager" />
     </section>
   </div>
 </section>

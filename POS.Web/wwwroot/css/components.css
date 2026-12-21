@@ -332,3 +332,9 @@ body.modal-open .bottom-nav { display: none !important; }
 /* New-version prompt for installed PWA */
 .update-bar { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 280; display: inline-flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: 0 12px 30px rgba(0,0,0,.22); transform: translateX(-50%); font-size: calc(12px * var(--type-scale)); font-weight: 600; }
 .update-bar .btn { min-height: 32px; }
+
+/* List pagination */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; margin-top: 8px; border-top: 1px solid var(--border); }
+.pager-info { font-size: calc(11.5px * var(--type-scale)); color: var(--muted); }
+.pager-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.pager-links .btn { min-height: 30px; padding: 0 9px; font-size: calc(11.5px * var(--type-scale)); }

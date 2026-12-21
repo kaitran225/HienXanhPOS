@@ -6,6 +6,7 @@ using POS.Application.Abstractions;
 using POS.Application.Features.Menu;
 using POS.Core.Contracts;
 using POS.Web.Services;
+using POS.Web.ViewModels;
 using POS.Web.ViewModels.Reports;
 
 namespace POS.Web.Pages.Reports;
@@ -20,8 +21,10 @@ public sealed class IndexModel(
 {
     public sealed record VatRow(int OrderId, DateTime LocalTime, string PaymentMethod, decimal Subtotal, decimal Discount, decimal Tax, decimal Total, decimal Refunded, decimal NetTotal, decimal NetTax);
     public ReportsPageViewModel View { get; private set; } = new();
+    public IReadOnlyList<ReportsPageViewModel.ItemRow> PagedItemRows { get; private set; } = Array.Empty<ReportsPageViewModel.ItemRow>();
+    public PagerModel ItemPager { get; private set; } = new();
 
-    public async Task OnGetAsync(string? range, string? from, string? to, CancellationToken ct)
+    public async Task OnGetAsync(string? range, string? from, string? to, int itemPage = 1, CancellationToken ct = default)
     {
         var today = clock.BusinessToday();
         var selectedRange = string.IsNullOrWhiteSpace(range) ? "today" : range.Trim().ToLowerInvariant();
@@ -55,6 +58,9 @@ public sealed class IndexModel(
         }
         var report = await reportService.GetReportAsync(fromDate.ToDateTime(TimeOnly.MinValue), toDate.ToDateTime(TimeOnly.MinValue), ct);
         var itemRows = await BuildItemRowsAsync(report.Items, ct).ConfigureAwait(false);
+        var itemSlice = PagerModel.Slice(itemRows, itemPage, 10);
+        PagedItemRows = itemSlice.Items;
+        ItemPager = new PagerModel { Page = itemSlice.Page, PageSize = 10, TotalCount = itemSlice.TotalCount, BaseUrl = $"/reports?range={selectedRange}&from={fromDate:yyyy-MM-dd}&to={toDate:yyyy-MM-dd}", ParamName = "itemPage", Label = "Phân trang chi tiết món" };
         var estimatedCost = itemRows.Where(r => r.Cost.HasValue).Sum(r => r.Cost!.Value);
         var missingCost = itemRows.Count(r => !r.Cost.HasValue);
         var profit = report.Summary.TotalRevenue - estimatedCost;

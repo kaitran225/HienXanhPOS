@@ -251,7 +251,7 @@
           <table class="schema-table">
             <thead><tr><th>Món</th><th class="num">SL</th><th class="num">Doanh thu</th><th class="num">Giá vốn</th><th class="num">Lợi nhuận</th><th class="num">Biên</th></tr></thead>
             <tbody>
-              @foreach (var row in Model.View.ItemRows)
+              @foreach (var row in Model.PagedItemRows)
               {
                 <tr>
                   <td class="schema-table-name">@row.Name</td>
@@ -265,6 +265,7 @@
             </tbody>
           </table>
         </div>
+        <partial name="_Pager" model="Model.ItemPager" />
       }
     </div>
   </div>

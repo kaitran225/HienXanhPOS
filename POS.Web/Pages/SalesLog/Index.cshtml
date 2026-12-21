@@ -21,13 +21,8 @@
     <div class="kpi"><div class="kpi-label">Ngày có bán</div><div class="kpi-value">@Model.View.Summary.Days</div></div>
   </div>
   <section class="card">
-    @{
-      var allDates = Model.View.Entries.Select(e => e.SaleDate)
-        .Concat(Model.View.PosLines.Select(p => p.SaleDate))
-        .Distinct().OrderByDescending(d => d).ToList();
-    }
-    <div class="section-title"><h2>Theo ngày (@allDates.Count)</h2></div>
-    @foreach (var dayKey in allDates)
+    <div class="section-title"><h2>Theo ngày (@Model.Pager.TotalCount)</h2></div>
+    @foreach (var dayKey in Model.PagedDates)
     {
       var day = Model.View.Entries.Where(e => e.SaleDate == dayKey).ToList();
       var dayPos = Model.View.PosLines.Where(p => p.SaleDate == dayKey).ToList();
@@ -61,7 +56,8 @@
         }
       </div>
     }
-    @if (allDates.Count == 0) { <p class="hint">Chưa có số liệu bán hàng.</p> }
+    @if (Model.PagedDates.Count == 0) { <p class="hint">Chưa có số liệu bán hàng.</p> }
+    <partial name="_Pager" model="Model.Pager" />
   </section>
 </section>
 

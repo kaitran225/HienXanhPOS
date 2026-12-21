@@ -6,6 +6,7 @@ using POS.Application.Features.Menu;
 using POS.Core.Contracts;
 using POS.Web.Options;
 using POS.Web.Services;
+using POS.Web.ViewModels;
 namespace POS.Web.Pages.Finance;
 public sealed class IndexModel(
     GetFinanceHandler getHandler,
@@ -46,6 +47,10 @@ public sealed class IndexModel(
     public decimal ExpenseDelta => View.Expense - PreviousExpense;
     public decimal CapitalDelta => Capital - PreviousCapital;
     public decimal BalanceDelta => Balance - PreviousBalance;
+    public IReadOnlyList<POS.Core.Models.FinanceEntry> IncomeEntries { get; private set; } = Array.Empty<POS.Core.Models.FinanceEntry>();
+    public IReadOnlyList<POS.Core.Models.FinanceEntry> ExpenseEntries { get; private set; } = Array.Empty<POS.Core.Models.FinanceEntry>();
+    public PagerModel IncomePager { get; private set; } = new();
+    public PagerModel ExpensePager { get; private set; } = new();
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string? EntryDate { get; set; }
     [BindProperty] public string? Description { get; set; }
@@ -55,7 +60,7 @@ public sealed class IndexModel(
     [BindProperty] public string? Note { get; set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
-    public async Task OnGetAsync(string? tab, int? editId, string? type, string? from, string? to, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, string? type, string? from, string? to, int incomePage = 1, int expensePage = 1, CancellationToken ct = default)
     {
         ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
         EntryType = string.Equals(type, "expense", StringComparison.OrdinalIgnoreCase) ? "expense" : "income";
@@ -73,6 +78,15 @@ public sealed class IndexModel(
         From = parsedFrom?.ToString("yyyy-MM-dd");
         To = parsedTo?.ToString("yyyy-MM-dd");
         await LoadAsync(ct, parsedFrom, parsedTo, today);
+        var baseUrl = "/finance?tab=list" + (string.IsNullOrWhiteSpace(From) ? "" : $"&from={From}") + (string.IsNullOrWhiteSpace(To) ? "" : $"&to={To}");
+        var allIncome = View.Entries.Where(e => e.Income > 0m).OrderByDescending(e => e.EntryDate).ThenByDescending(e => e.Id).ToList();
+        var incomeSlice = PagerModel.Slice(allIncome, incomePage, 8);
+        IncomeEntries = incomeSlice.Items;
+        IncomePager = new PagerModel { Page = incomeSlice.Page, PageSize = 8, TotalCount = incomeSlice.TotalCount, BaseUrl = baseUrl, ParamName = "incomePage", Label = "Phân trang khoản thu" };
+        var allExpense = View.Entries.Where(e => e.Expense > 0m).OrderByDescending(e => e.EntryDate).ThenByDescending(e => e.Id).ToList();
+        var expenseSlice = PagerModel.Slice(allExpense, expensePage, 8);
+        ExpenseEntries = expenseSlice.Items;
+        ExpensePager = new PagerModel { Page = expenseSlice.Page, PageSize = 8, TotalCount = expenseSlice.TotalCount, BaseUrl = baseUrl, ParamName = "expensePage", Label = "Phân trang khoản chi" };
         if (editId.HasValue)
         {
             var e = View.Entries.FirstOrDefault(x => x.Id == editId.Value);

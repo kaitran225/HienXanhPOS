@@ -15,9 +15,9 @@
   <a class="btn btn-primary" href="/pos">Bán hàng</a>
 </div>
 <section class="card">
-  <div class="section-title"><h2>Đơn hàng (@Model.Orders.Count)</h2></div>
+  <div class="section-title"><h2>Đơn hàng (@Model.Pager.TotalCount)</h2></div>
   <div class="data-list">
-    @foreach (var o in Model.Orders)
+    @foreach (var o in Model.PagedOrders)
     {
       <div class="data-row">
         <div>
@@ -36,4 +36,5 @@
     }
     @if (Model.Orders.Count == 0) { <p class="hint">Chưa có đơn hàng.</p> }
   </div>
+  <partial name="_Pager" model="Model.Pager" />
 </section>
