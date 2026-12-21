@@ -36,3 +36,6 @@ backups/
 **/data/admin-erd-cache.json
 # Local reference app (not part of solution)
 .ref/
+
+# Local music files (large, not tracked)
+POS.Web/wwwroot/music/*.mp3
