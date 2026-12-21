@@ -106,11 +106,6 @@
             <span class="ingredient-title">
               <strong>@cat.Name</strong>
               <span class="badge @status.Cls">@status.Label</span>
-              @if (cat.OpenedCount > 0) { <span class="badge badge-info">Đã mở @cat.OpenedCount</span> }
-              @if (catCountdown is not null) { <span class="badge @catCountdown.Value.Cls">@catCountdown.Value.Label</span> }
-              @if (!string.IsNullOrWhiteSpace(cat.Sku)) { <span class="badge badge-info ingredient-sku">@cat.Sku</span> }
-              @if (!string.IsNullOrWhiteSpace(cat.Brand)) { <span class="ingredient-brand">@cat.Brand</span> }
-              @if (!string.IsNullOrWhiteSpace(cat.Category)) { <span class="ingredient-cat">@cat.Category</span> }
               <span class="ingredient-title-actions">
                 <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
@@ -118,45 +113,29 @@
                 <svg class="master-board-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
               </span>
             </span>
-            <span class="ingredient-meta">Đơn vị: <strong>@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit)</strong>@(string.IsNullOrWhiteSpace(cat.Brand) ? "" : $" • Thương hiệu: {cat.Brand}")@(string.IsNullOrWhiteSpace(cat.Sku) ? "" : $" • SKU: {cat.Sku}")@(string.IsNullOrWhiteSpace(cat.Category) ? "" : $" • Nhóm: {cat.Category}")@(string.IsNullOrWhiteSpace(cat.Storage) ? "" : $" • Bảo quản: {cat.Storage}")@(cat.MinStock > 0 ? $" • Tối thiểu {cat.MinStock:0.##} {cat.Unit}" : "") • @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa có lịch sử nhập") • @(batches.Count > 0 ? $"{batches.Count} lô" : "Chưa có lô")</span>
-            @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) || !string.IsNullOrWhiteSpace(cat.ExpiryDate))
-            {
-              <span class="ingredient-dates">
-                @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate)) { <span>Nhập gần nhất @cat.LastPurchaseDate</span> }
-                @if (!string.IsNullOrWhiteSpace(cat.LastPurchaseDate) && !string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span> • </span> }
-                @if (!string.IsNullOrWhiteSpace(cat.ExpiryDate)) { <span>HSD gần nhất @cat.ExpiryDate</span> }
-              </span>
-            }
-            @if (!string.IsNullOrWhiteSpace(cat.Note))
-            {
-              <span class="ingredient-note">@cat.Note</span>
-            }
+            <span class="ingredient-meta">@(string.IsNullOrWhiteSpace(cat.Unit) ? "—" : cat.Unit) · @(cat.TrackingCount > 0 ? $"{cat.TrackingCount} lần nhập" : "Chưa nhập") · @(batches.Count > 0 ? $"{batches.Count} lô" : "0 lô")@(cat.RecipeTitles.Count > 0 ? $" · {cat.RecipeTitles.Count} công thức" : "")</span>
           </summary>
           <div class="master-board-body">
-          @if (cat.RecipeTitles.Count > 0)
-          {
-            <details class="ingredient-recipes">
-              <summary>Dùng trong @cat.RecipeTitles.Count công thức</summary>
-              <div class="ingredient-recipe-list">
-                @foreach (var title in cat.RecipeTitles) { <span class="recipe-pill">@title</span> }
-              </div>
-            </details>
-          }
           @if (batches.Count == 0)
           {
             <p class="hint master-board-empty">Chưa có lần nhập nào.</p>
           }
           else
           {
-            <div class="master-kanban">
-              @foreach (var col in batchCols)
+            var visibleCols = batchCols
+              .Select(c => (Col: c, Items: batches.Where(b => BatchColumn(b) == c.Key)
+                .OrderBy(b => string.IsNullOrWhiteSpace(b.FinishedDate) ? 0 : 1)
+                .ThenBy(b => b.ExpiryDate ?? "9999-12-31")
+                .ThenBy(b => b.Id).ToList()))
+              .Where(x => x.Items.Count > 0)
+              .ToList();
+            string VnDate(string? value) => DateTime.TryParseExact(value ?? string.Empty, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dt) ? dt.ToString("dd/MM/yyyy") : value ?? "—";
+            <div class="master-kanban" data-count="@visibleCols.Count">
+              @foreach (var group in visibleCols)
               {
-                var colBatches = batches.Where(b => BatchColumn(b) == col.Key)
-                  .OrderBy(b => string.IsNullOrWhiteSpace(b.FinishedDate) ? 0 : 1)
-                  .ThenBy(b => b.ExpiryDate ?? "9999-12-31")
-                  .ThenBy(b => b.Id)
-                  .ToList();
-                <div class="master-kanban-col @(colBatches.Count == 0 ? "is-empty" : "")" data-master-col="@col.Key">
+                var col = group.Col;
+                var colBatches = group.Items;
+                <div class="master-kanban-col" data-master-col="@col.Key">
                   <header class="master-kb-head">
                     <span class="kanban-dot @col.Dot" aria-hidden="true"></span>
                     <span>@col.Title</span>
@@ -173,15 +152,15 @@
                         <div class="master-batch-top">
                           <strong>@available.ToString("0.##") @batch.Unit</strong>
                           @if (batchCountdown is not null) { <span class="badge @batchCountdown.Value.Cls">@batchCountdown.Value.Label</span> }
+                          else if (batchStatus.Label is not "Còn hạn") { <span class="badge @batchStatus.Cls">@batchStatus.Label</span> }
                           <span class="master-batch-price">@String.Format("{0:N0} ₫", batch.UnitPrice)</span>
                         </div>
                         <div class="master-batch-meta">
-                          <span>Mua @(batch.PurchaseDate ?? "—")</span>
-                          <span>HSD @(batch.ExpiryDate ?? "—")</span>
-                          @if (!string.IsNullOrWhiteSpace(batch.OpenedDate)) { <span>Mở @batch.OpenedDate</span> }
+                          <span>Mua @VnDate(batch.PurchaseDate)</span>
+                          @if (!string.IsNullOrWhiteSpace(batch.ExpiryDate)) { <span>HSD @VnDate(batch.ExpiryDate)</span> }
+                          @if (!string.IsNullOrWhiteSpace(batch.OpenedDate)) { <span>Mở @VnDate(batch.OpenedDate)</span> }
                         </div>
                         <div class="master-batch-foot">
-                          <span class="badge @batchStatus.Cls">@batchStatus.Label</span>
                           <div class="master-batch-actions">
                             @if (string.IsNullOrWhiteSpace(batch.OpenedDate) && available > 0m)
                             {
@@ -192,7 +171,6 @@
                         </div>
                       </div>
                     }
-                    @if (colBatches.Count == 0) { <p class="master-kb-empty">Trống</p> }
                   </div>
                 </div>
               }
