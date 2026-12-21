@@ -8,7 +8,7 @@ namespace POS.Web.Pages.SalesLog;
 public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandler saveHandler, DeleteSalesLogHandler deleteHandler, GetMenuCatalogHandler menuHandler) : PageModel
 {
     public SalesLogPageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.DailySaleEntry>(),
-        new SalesLogSummary(0m, 0m, 0, 0, 0, 0, 0, 0));
+        new SalesLogSummary(0m, 0m, 0, 0, 0, 0, 0, 0), Array.Empty<PosSalesLineDto>());
     public string ActiveTab { get; private set; } = "list";
     public IReadOnlyList<POS.Core.Models.MenuItem> MenuItems { get; private set; } = Array.Empty<POS.Core.Models.MenuItem>();
     [BindProperty] public int? EditId { get; set; }

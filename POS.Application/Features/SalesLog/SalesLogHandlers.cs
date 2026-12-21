@@ -1,6 +1,7 @@
 using POS.Application.Abstractions;
 using POS.Application.Abstractions.Persistence;
 using POS.Application.Common;
+using POS.Core.Contracts;
 using POS.Core.Models;
 using POS.Core.Services;
 
@@ -14,29 +15,65 @@ public sealed record SalesLogSummary(
     int ExcludedCount,
     int AutoExcludedCount,
     int Days,
-    int Items);
-
-public sealed record SalesLogPageDto(IReadOnlyList<DailySaleEntry> Entries, SalesLogSummary Summary);
-
-public sealed class GetSalesLogHandler(ISalesLogRepository repo)
+    int Items,
+    decimal PosRevenue = 0m,
+    int PosQuantity = 0,
+    int PosOrderCount = 0);
+public sealed record PosSalesLineDto(
+    int OrderId, string SaleDate, string ItemName, int Quantity, decimal UnitPrice, decimal LineTotal, string PaymentMethod);
+public sealed record SalesLogPageDto(
+    IReadOnlyList<DailySaleEntry> Entries,
+    SalesLogSummary Summary,
+    IReadOnlyList<PosSalesLineDto> PosLines);
+public sealed class GetSalesLogHandler(
+    ISalesLogRepository repo,
+    IOrderRepository orders,
+    IOrderDetailRepository details,
+    IRefundRepository refunds,
+    IBusinessClock clock)
 {
     public async Task<Result<SalesLogPageDto>> HandleAsync(string? from, string? to, CancellationToken ct = default)
     {
         var entries = await repo.GetDailySalesAsync(from, to, ct).ConfigureAwait(false);
         var counted = entries.Where(e => SalesLogPolicy.Counts(e.ReportMode, e.HasPosOrders)).ToList();
+        var posLines = new List<PosSalesLineDto>();
+        decimal posRevenue = 0m;
+        var posOrders = 0;
+        foreach (var order in await orders.GetAllAsync(ct).ConfigureAwait(false))
+        {
+            var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.CreatedAt, DateTimeKind.Utc), clock.TimeZone);
+            var saleDate = local.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(from) && string.CompareOrdinal(saleDate, from.Trim()) < 0) continue;
+            if (!string.IsNullOrWhiteSpace(to) && string.CompareOrdinal(saleDate, to.Trim()) > 0) continue;
+            var refunded = (await refunds.GetByOrderIdAsync(order.Id, ct).ConfigureAwait(false)).Sum(r => r.Amount);
+            posRevenue += Math.Max(0m, order.TotalPrice - refunded);
+            posOrders++;
+            foreach (var line in await details.GetByOrderIdAsync(order.Id, ct).ConfigureAwait(false))
+            {
+                var name = string.IsNullOrWhiteSpace(line.ItemName) ? $"Món #{line.MenuItemId}" : line.ItemName!.Trim();
+                posLines.Add(new PosSalesLineDto(order.Id, saleDate, name, line.Quantity, line.Price, line.Quantity * line.Price, order.PaymentMethod ?? "Cash"));
+            }
+        }
+        var manualTotal = entries.Sum(e => e.LineTotal);
+        var manualCounted = counted.Sum(e => e.LineTotal);
+        var posQuantity = posLines.Sum(l => l.Quantity);
+        var dates = entries.Select(e => e.SaleDate).Concat(posLines.Select(l => l.SaleDate)).Distinct().ToList();
+        var items = entries.Select(e => e.ItemName).Concat(posLines.Select(l => l.ItemName)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         var summary = new SalesLogSummary(
-            entries.Sum(e => e.LineTotal),
-            counted.Sum(e => e.LineTotal),
-            entries.Sum(e => e.Quantity),
-            counted.Sum(e => e.Quantity),
+            manualTotal + posRevenue,
+            manualCounted + posRevenue,
+            counted.Sum(e => e.Quantity) + posQuantity,
+            counted.Sum(e => e.Quantity) + posQuantity,
             entries.Count - counted.Count,
             entries.Count(e => SalesLogPolicy.NormalizeReportMode(e.ReportMode) == "auto" && !SalesLogPolicy.Counts(e.ReportMode, e.HasPosOrders)),
-            entries.Select(e => e.SaleDate).Distinct().Count(),
-            entries.Select(e => e.ItemName).Distinct().Count());
-        return Result<SalesLogPageDto>.Success(new SalesLogPageDto(entries, summary));
+            dates.Count,
+            items,
+            posRevenue,
+            posQuantity,
+            posOrders);
+        return Result<SalesLogPageDto>.Success(new SalesLogPageDto(entries, summary, posLines));
     }
 }
-
 public sealed record SaveSalesLogRequest(
     int? Id,
     string? SaleDate,

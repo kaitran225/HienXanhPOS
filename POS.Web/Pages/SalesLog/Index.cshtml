@@ -12,22 +12,40 @@
 
 <section class="page-panel" hidden="@(isList ? null : "hidden")">
   <div class="module-head card">
-    <div><div class="music-kicker">Sổ bán hàng</div><h2>Số lượng món bán theo ngày</h2><p class="hint">Sổ ghi tay riêng — không tự tạo từ đơn POS. Số liệu nhập tay được tính vào báo cáo doanh thu; chỉ chọn Không tính cho từng dòng khi muốn loại trừ.</p></div>
+    <div><div class="music-kicker">Sổ bán hàng</div><h2>Số lượng món bán theo ngày</h2><p class="hint">Đồng bộ trực tiếp với đơn POS và số liệu nhập tay. Sửa/xoá đơn POS tại mục Đơn hàng; số liệu nhập tay được tính vào báo cáo doanh thu trừ khi chọn Không tính.</p></div>
     <a class="btn btn-primary" href="/saleslog?tab=entry">Thêm số liệu</a>
   </div>
   <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">Doanh thu tính vào báo cáo</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.Summary.CountedRevenue)</div><div class="kpi-sub">Sổ tay: @String.Format(vn, "{0:N0} ₫", Model.View.Summary.TotalRevenue)@(Model.View.Summary.ExcludedCount > 0 ? $" • bỏ qua {Model.View.Summary.ExcludedCount} dòng" : "")</div></div>
-    <div class="kpi"><div class="kpi-label">Tổng ly</div><div class="kpi-value">@Model.View.Summary.TotalQuantity</div><div class="kpi-sub">@Model.View.Summary.Items món</div></div>
+    <div class="kpi"><div class="kpi-label">Doanh thu tính vào báo cáo</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.Summary.CountedRevenue)</div><div class="kpi-sub">Sổ tay: @String.Format(vn, "{0:N0} ₫", Model.View.Entries.Sum(e => e.LineTotal)) • POS: @String.Format(vn, "{0:N0} ₫", Model.View.Summary.PosRevenue)@(Model.View.Summary.ExcludedCount > 0 ? $" • bỏ qua {Model.View.Summary.ExcludedCount} dòng" : "")</div></div>
+    <div class="kpi"><div class="kpi-label">Tổng ly</div><div class="kpi-value">@Model.View.Summary.TotalQuantity</div><div class="kpi-sub">@Model.View.Summary.Items món • @Model.View.Summary.PosOrderCount đơn POS</div></div>
     <div class="kpi"><div class="kpi-label">Ngày có bán</div><div class="kpi-value">@Model.View.Summary.Days</div></div>
   </div>
   <section class="card">
-    <div class="section-title"><h2>Theo ngày (@Model.View.Entries.Select(e => e.SaleDate).Distinct().Count())</h2></div>
-    @foreach (var day in Model.View.Entries.GroupBy(e => e.SaleDate).OrderByDescending(g => g.Key))
+    @{
+      var allDates = Model.View.Entries.Select(e => e.SaleDate)
+        .Concat(Model.View.PosLines.Select(p => p.SaleDate))
+        .Distinct().OrderByDescending(d => d).ToList();
+    }
+    <div class="section-title"><h2>Theo ngày (@allDates.Count)</h2></div>
+    @foreach (var dayKey in allDates)
     {
+      var day = Model.View.Entries.Where(e => e.SaleDate == dayKey).ToList();
+      var dayPos = Model.View.PosLines.Where(p => p.SaleDate == dayKey).ToList();
       var counted = day.Where(e => POS.Core.Services.SalesLogPolicy.Counts(e.ReportMode, e.HasPosOrders)).ToList();
-      var skipped = day.Count() - counted.Count;
+      var skipped = day.Count - counted.Count;
       <div class="sales-day">
-        <div class="sales-day-head"><strong>@day.Key</strong><span>@counted.Sum(e => e.Quantity) ly • @String.Format(vn, "{0:N0} ₫", counted.Sum(e => e.LineTotal))@(skipped > 0 ? $" • bỏ qua {skipped} dòng" : "")</span></div>
+        <div class="sales-day-head"><strong>@dayKey</strong><span>@(counted.Sum(e => e.Quantity) + dayPos.Sum(p => p.Quantity)) ly • @String.Format(vn, "{0:N0} ₫", counted.Sum(e => e.LineTotal) + dayPos.Sum(p => p.LineTotal))@(skipped > 0 ? $" • bỏ qua {skipped} dòng" : "")</span></div>
+        @foreach (var p in dayPos)
+        {
+          <div class="sales-row">
+            <span class="sales-item"><span>@p.ItemName</span><span class="badge badge-info">POS • Đơn #@p.OrderId</span></span>
+            <span class="muted">@p.Quantity × @String.Format(vn, "{0:N0} ₫", p.UnitPrice)</span>
+            <span class="num sales-total">@String.Format(vn, "{0:N0} ₫", p.LineTotal)</span>
+            <div class="row-actions">
+              <a class="btn btn-secondary btn-sm" href="/orders/@p.OrderId?edit=true">Sửa đơn</a>
+            </div>
+          </div>
+        }
         @foreach (var e in day)
         {
           var badge = Model.ModeBadge(e).Split('|');
@@ -43,7 +61,7 @@
         }
       </div>
     }
-    @if (Model.View.Entries.Count == 0) { <p class="hint">Chưa có số liệu bán hàng.</p> }
+    @if (allDates.Count == 0) { <p class="hint">Chưa có số liệu bán hàng.</p> }
   </section>
 </section>
 

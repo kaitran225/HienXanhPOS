@@ -48,6 +48,12 @@ public sealed class SalesLogPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(20000m, autoReport.Summary.SalesLogRevenue);
         Assert.Equal(1, autoReport.Summary.SalesLogCount);
         Assert.Equal(0, autoReport.Summary.SalesLogExcludedCount);
+        var salesLogPage = await _factory.Services.GetRequiredService<POS.Application.Features.SalesLog.GetSalesLogHandler>()
+            .HandleAsync(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Assert.True(salesLogPage.IsSuccess);
+        Assert.Equal(20000m, salesLogPage.Value!.Summary.PosRevenue);
+        Assert.Equal(1, salesLogPage.Value.Summary.PosOrderCount);
+        Assert.Equal(40000m, salesLogPage.Value.Summary.CountedRevenue);
         var financeEntries = await _factory.Services.GetRequiredService<IFinanceRepository>().GetFinanceAsync(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         var manualFinanceIncome = financeEntries.Sum(e => e.Income);
         var manualFinanceExpense = financeEntries.Sum(e => e.Expense);
