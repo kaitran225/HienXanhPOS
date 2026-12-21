@@ -379,7 +379,7 @@
                       <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
                     }
                     <a class="btn btn-secondary btn-sm" href="/inventory?tab=imports&editId=@item.Id">Sửa</a>
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id">
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" data-confirm="Xoá lần nhập &quot;@item.ItemName&quot;? Hành động này không thể hoàn tác.">
                       <button type="submit" class="icon-btn ingredient-delete" aria-label="Xoá lần nhập">
                         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>
                       </button>

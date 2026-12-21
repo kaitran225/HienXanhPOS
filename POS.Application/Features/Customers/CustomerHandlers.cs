@@ -16,7 +16,7 @@ public sealed class SearchCustomersHandler(ICustomerRepository repo)
 }
 
 public sealed record SaveCustomerRequest(
-    int? Id, string? Name, string? PhoneNumber, string? Email, string? Address, int? Point);
+    int? Id, string? Name, string? PhoneNumber, string? Email, string? Address, int? Point, string? OriginalPhone = null);
 
 public sealed class SaveCustomerHandler(ICustomerRepository repo)
 {
@@ -25,6 +25,26 @@ public sealed class SaveCustomerHandler(ICustomerRepository repo)
         if (string.IsNullOrWhiteSpace(request.PhoneNumber))
             return Result<int>.Failure(new Error("validation", "Số điện thoại không được trống."));
         var phone = request.PhoneNumber.Trim();
+        var originalPhone = string.IsNullOrWhiteSpace(request.OriginalPhone) ? null : request.OriginalPhone.Trim();
+        if (originalPhone is not null)
+        {
+            var current = await repo.GetByPhoneAsync(originalPhone, ct).ConfigureAwait(false);
+            if (current is null)
+                return Result<int>.Failure(new Error("not_found", "Không tìm thấy khách hàng."));
+            if (!string.Equals(phone, originalPhone, StringComparison.Ordinal))
+            {
+                var taken = await repo.GetByPhoneAsync(phone, ct).ConfigureAwait(false);
+                if (taken is not null)
+                    return Result<int>.Failure(new Error("conflict", "Số điện thoại đã được dùng cho khách hàng khác."));
+            }
+            current.Name = string.IsNullOrWhiteSpace(request.Name) ? current.Name : request.Name.Trim();
+            current.PhoneNumber = phone;
+            current.Email = string.IsNullOrWhiteSpace(request.Email) ? current.Email : request.Email.Trim();
+            current.Address = string.IsNullOrWhiteSpace(request.Address) ? current.Address : request.Address.Trim();
+            if (request.Point.HasValue) current.Point = Math.Max(0, request.Point.Value);
+            await repo.UpdateAsync(current, ct).ConfigureAwait(false);
+            return Result<int>.Success(current.Id);
+        }
         var existing = await repo.GetByPhoneAsync(phone, ct).ConfigureAwait(false);
         if (existing is null)
         {

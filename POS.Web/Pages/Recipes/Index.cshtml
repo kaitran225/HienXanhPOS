@@ -82,7 +82,7 @@
               </div>
               <div class="row-actions">
                 <a class="btn btn-secondary btn-sm" href="/recipes?tab=entry&editId=@r.Id">Sửa</a>
-                <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" data-confirm="Xoá công thức &quot;@r.Title&quot;? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
               </div>
             </header>
             <div class="recipe-bento-section">
