@@ -36,17 +36,19 @@ public sealed class IndexModel(
         else
         {
             var monthStart = new DateOnly(today.Year, today.Month, 1);
+            var monthEnd = monthStart.AddMonths(1).AddDays(-1);
             var lastMonthStart = monthStart.AddMonths(-1);
             var lastMonthEnd = monthStart.AddDays(-1);
+            var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
             switch (selectedRange)
             {
                 case "yesterday": fromDate = today.AddDays(-1); toDate = fromDate; break;
                 case "week": fromDate = today.AddDays(-6); toDate = today; break;
-                case "thisweek": fromDate = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)); toDate = today; break;
+                case "thisweek": fromDate = weekStart; toDate = weekStart.AddDays(6); break;
                 case "month": fromDate = today.AddDays(-29); toDate = today; break;
-                case "thismonth": fromDate = monthStart; toDate = today; break;
+                case "thismonth": fromDate = monthStart; toDate = monthEnd; break;
                 case "lastmonth": fromDate = lastMonthStart; toDate = lastMonthEnd; break;
-                case "year": fromDate = new DateOnly(today.Year, 1, 1); toDate = today; break;
+                case "year": fromDate = new DateOnly(today.Year, 1, 1); toDate = new DateOnly(today.Year, 12, 31); break;
                 case "all": fromDate = new DateOnly(2000, 1, 1); toDate = today; break;
                 default: selectedRange = "today"; fromDate = today; toDate = today; break;
             }
