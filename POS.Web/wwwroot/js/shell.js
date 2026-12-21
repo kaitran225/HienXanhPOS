@@ -93,13 +93,8 @@ document.addEventListener('submit', (event) => {
     setTimeout(() => { delete form.dataset.confirmBypass; }, 0);
   });
 }, true);
-// In-app refresh control: updates the service worker then reloads current page with fresh data.
-const appRefreshBtn = document.querySelector('#app-refresh');
+// Natural pull-to-refresh gesture for touch devices / installed PWA.
 async function refreshApp() {
-  if (!appRefreshBtn || appRefreshBtn.dataset.busy === '1') return;
-  appRefreshBtn.dataset.busy = '1';
-  appRefreshBtn.classList.add('spinning');
-  appRefreshBtn.setAttribute('aria-busy', 'true');
   try {
     if ('serviceWorker' in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
@@ -108,13 +103,73 @@ async function refreshApp() {
   } catch { /* reload anyway */ }
   window.location.reload();
 }
-appRefreshBtn?.addEventListener('click', refreshApp);
-window.addEventListener('pageshow', () => {
-  if (!appRefreshBtn) return;
-  delete appRefreshBtn.dataset.busy;
-  appRefreshBtn.classList.remove('spinning');
-  appRefreshBtn.removeAttribute('aria-busy');
-});
+const PULL_TRIGGER = 52;
+const pullIndicator = document.createElement('div');
+pullIndicator.id = 'pull-refresh';
+pullIndicator.className = 'pull-refresh';
+pullIndicator.setAttribute('aria-hidden', 'true');
+pullIndicator.innerHTML = '<svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"></use></svg><span class="pull-refresh-label">Kéo để tải lại</span>';
+document.body.appendChild(pullIndicator);
+const pullLabel = pullIndicator.querySelector('.pull-refresh-label');
+let pullStart = null;
+let pullDistance = 0;
+let pullArmed = true;
+function canPullFrom(target) {
+  if (document.body.classList.contains('modal-open') || document.querySelector('.modal-root.open')) return false;
+  if (target?.closest?.('.bottom-nav, input, textarea, select, [contenteditable="true"]')) return false;
+  if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) return false;
+  let node = target instanceof Element ? target : null;
+  while (node && node !== document.body) {
+    const style = getComputedStyle(node);
+    if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 2 && node.scrollTop > 0) return false;
+    node = node.parentElement;
+  }
+  return true;
+}
+function resetPull() {
+  pullStart = null;
+  pullDistance = 0;
+  pullIndicator.classList.remove('visible', 'ready');
+  pullIndicator.style.removeProperty('--pull');
+  if (!pullIndicator.classList.contains('loading')) pullLabel.textContent = 'Kéo để tải lại';
+}
+document.addEventListener('touchstart', (event) => {
+  if (event.touches.length !== 1 || !canPullFrom(event.target)) { pullStart = null; return; }
+  const touch = event.touches[0];
+  pullStart = { x: touch.clientX, y: touch.clientY };
+  pullDistance = 0;
+  pullArmed = true;
+}, { passive: true });
+document.addEventListener('touchmove', (event) => {
+  if (!pullStart || !pullArmed || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  const dx = touch.clientX - pullStart.x;
+  const dy = touch.clientY - pullStart.y;
+  if (dy <= 0) { if (pullDistance > 0) resetPull(); return; }
+  if (Math.abs(dx) > Math.abs(dy) && pullDistance === 0) { pullArmed = false; return; }
+  if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) { resetPull(); return; }
+  if (pullDistance === 0) pullIndicator.classList.remove('loading');
+  pullDistance = dy;
+  const pull = Math.min(84, pullDistance * 0.55);
+  pullIndicator.style.setProperty('--pull', `${pull}px`);
+  pullIndicator.classList.add('visible');
+  const ready = pull >= PULL_TRIGGER;
+  pullIndicator.classList.toggle('ready', ready);
+  pullLabel.textContent = ready ? 'Thả để tải lại' : 'Kéo để tải lại';
+  if (event.cancelable) event.preventDefault();
+}, { passive: false });
+document.addEventListener('touchend', () => {
+  if (!pullStart) return;
+  const ready = pullDistance * 0.55 >= PULL_TRIGGER;
+  pullStart = null;
+  if (!ready) { resetPull(); return; }
+  pullIndicator.classList.add('loading');
+  pullIndicator.classList.remove('visible', 'ready');
+  pullIndicator.style.setProperty('--pull', '0px');
+  pullLabel.textContent = 'Đang tải lại...';
+  refreshApp();
+}, { passive: true });
+document.addEventListener('touchcancel', resetPull, { passive: true });
 document.querySelectorAll('#main > .card[role="status"], #main > .form-error[role="alert"]').forEach((node) => {
   const text = (node.textContent || '').trim();
   if (!text) return;
@@ -131,7 +186,7 @@ const translations = {
     dashboard: 'Bảng điều khiển', brandHome: 'Hiên Xanh', todayLower: 'hôm nay', thisWeek: 'tuần này',
     today: 'Hôm nay', week7: '7 ngày', storeInfo: 'Thông tin quán', themeToggle: 'Sáng / tối',
     taxLoyalty: 'Thuế và tích điểm', music: 'Nhạc', languageInstall: 'Ngôn ngữ & cài đặt ứng dụng',
-    langToggle: 'VI | EN', refresh: 'Tải lại',
+    langToggle: 'VI | EN',
     backupTitle: 'Sao lưu & khôi phục dữ liệu', backupHint: 'Xuất danh mục, thực đơn, nguyên liệu, công thức, khách hàng và bàn dưới dạng JSON. Khôi phục sẽ thay thế các bảng này.',
     exportJson: 'Xuất JSON', importJson: 'Nhập JSON'
   },
@@ -140,7 +195,7 @@ const translations = {
     dashboard: 'Dashboard', brandHome: 'Hien Xanh', todayLower: 'today', thisWeek: 'this week',
     today: 'Today', week7: '7 days', storeInfo: 'Store information', themeToggle: 'Light / dark',
     taxLoyalty: 'Tax & loyalty', music: 'Music', languageInstall: 'Language & app install',
-    langToggle: 'EN | VI', refresh: 'Reload',
+    langToggle: 'EN | VI',
     backupTitle: 'Backup & restore data', backupHint: 'Exports categories, menu, ingredients, recipes, customers and tables as JSON. Restoring replaces these tables.',
     exportJson: 'Export JSON', importJson: 'Import JSON'
   }
