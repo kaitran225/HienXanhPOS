@@ -17,13 +17,7 @@ public sealed class IndexModel(
     ISalesReportService reportService,
     IBusinessClock clock) : PageModel
 {
-    public sealed record CostRow(string Name, decimal SellPrice, decimal? IngredientCost, decimal Supplies, decimal Operating, decimal Labor, decimal? TotalCost, decimal? CostRatio, decimal? Profit);
     public FinancePageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.FinanceEntry>(), 0m, 0m, 0m);
-    public IReadOnlyList<CostRow> CostRows { get; private set; } = Array.Empty<CostRow>();
-    public CostOptions CostSettings => costBreakdown.Options;
-    public decimal SuppliesPerCup => costBreakdown.SuppliesPerCup;
-    public decimal OperatingPerCup => costBreakdown.OperatingPerCup;
-    public decimal LaborPerCup => costBreakdown.LaborPerCup;
     public string ActiveTab { get; private set; } = "list";
     public string? From { get; private set; }
     public string? To { get; private set; }
@@ -130,13 +124,11 @@ public sealed class IndexModel(
         var menu = await menuHandler.HandleAsync(ct);
         if (menu.Value is null) return;
         var products = menu.Value.Products;
-        CostRows = products.Select(p =>
-        {
-            var b = costBreakdown.For(p.CostPrice is > 0m ? p.CostPrice : null, p.SellPrice);
-            return new CostRow(p.Name, p.SellPrice, b.IngredientCost, b.SuppliesPerCup, b.OperatingPerCup, b.LaborPerCup, b.TotalCost, b.CostRatioPercent, b.Profit);
-        }).Where(r => r.TotalCost.HasValue).ToList();
-        var costByName = CostRows.GroupBy(r => r.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First().TotalCost!.Value, StringComparer.OrdinalIgnoreCase);
+        var costByName = products
+            .Select(p => (p.Name, Breakdown: costBreakdown.For(p.CostPrice is > 0m ? p.CostPrice : null, p.SellPrice)))
+            .Where(x => x.Breakdown.TotalCost.HasValue)
+            .GroupBy(x => x.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().Breakdown.TotalCost!.Value, StringComparer.OrdinalIgnoreCase);
         decimal estimated = 0m;
         var missing = 0;
         foreach (var item in report.Items)
