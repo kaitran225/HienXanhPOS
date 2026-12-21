@@ -8,17 +8,40 @@
     var isExpense = string.Equals(Model.EntryType, "expense", StringComparison.OrdinalIgnoreCase);
     var incomeEntries = Model.View.Entries.Where(e => e.Income > 0m).ToList();
     var expenseEntries = Model.View.Entries.Where(e => e.Expense > 0m).ToList();
+    string Signed(decimal value) => (value >= 0m ? "+" : "") + String.Format(vn, "{0:N0} ₫", value);
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
 <partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sổ thu/chi", "/finance?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue && !isExpense ? "Sửa khoản thu" : "Nhập thu", "/finance?tab=entry&type=income", !isList && !isExpense), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue && isExpense ? "Sửa khoản chi" : "Nhập chi", "/finance?tab=entry&type=expense", !isList && isExpense) }' />
 
 <section class="page-panel" hidden="@(isList ? null : "hidden")">
+  <form method="get" class="card toolbar-row finance-filter" aria-label="Lọc kỳ thu chi">
+    <input type="hidden" name="tab" value="list">
+    <label class="field-inline"><span>Từ ngày</span><input type="date" name="from" value="@Model.From" class="input"></label>
+    <label class="field-inline"><span>Đến ngày</span><input type="date" name="to" value="@Model.To" class="input"></label>
+    <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+    <a class="btn btn-secondary btn-sm" href="/finance?tab=list&from=@Model.ThisMonthFrom&to=@Model.ThisMonthTo">Tháng này</a>
+    <a class="btn btn-secondary btn-sm" href="/finance?tab=list&from=@Model.LastMonthFrom&to=@Model.LastMonthTo">Tháng trước</a>
+    <a class="btn btn-secondary btn-sm" href="/finance?tab=list">Tất cả</a>
+    <a class="btn btn-secondary btn-sm" href="/reports?handler=VatExport&from=@(Model.From ?? Model.ThisMonthFrom)&to=@(Model.To ?? Model.ThisMonthTo)">Xuất VAT CSV</a>
+  </form>
   <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.TotalIncome)</div><div class="kpi-sub">Bán hàng (POS + sổ tay): @String.Format(vn, "{0:N0} ₫", Model.SalesRevenue) • Sổ thu: @String.Format(vn, "{0:N0} ₫", Model.View.Income)</div></div>
+    <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.TotalIncome)</div><div class="kpi-sub">Bán hàng: @String.Format(vn, "{0:N0} ₫", Model.SalesRevenue) • Sổ thu: @String.Format(vn, "{0:N0} ₫", Model.View.Income)</div></div>
+    <div class="kpi"><div class="kpi-label">Vốn góp</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.Capital)</div><div class="kpi-sub">Tách khỏi doanh thu</div></div>
     <div class="kpi"><div class="kpi-label">Tổng chi</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.Expense)</div><div class="kpi-sub">@Model.View.Entries.Count(e => e.Expense > 0m) khoản chi</div></div>
-    <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.Balance)</div><div class="kpi-sub">Tổng thu − Tổng chi</div></div>
+    <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.Balance)</div><div class="kpi-sub">Tổng thu + Vốn góp − Tổng chi</div></div>
+    <div class="kpi"><div class="kpi-label">Chi phí ước tính</div><div class="kpi-value">@(Model.EstimatedCost.HasValue ? String.Format(vn, "{0:N0} ₫", Model.EstimatedCost.Value) : "—")</div><div class="kpi-sub">Theo ly bán ra@(Model.EstimatedCostMissing > 0 ? $" • thiếu {Model.EstimatedCostMissing} món" : "")</div></div>
   </div>
+  @if (Model.HasComparison)
+  {
+    <div class="card finance-compare" role="status">
+      <strong>So với kỳ trước (@Model.PreviousLabel):</strong>
+      <span>Tổng thu @Signed(Model.IncomeDelta)</span>
+      <span>Vốn góp @Signed(Model.CapitalDelta)</span>
+      <span>Tổng chi @Signed(Model.ExpenseDelta)</span>
+      <span>Cân đối @Signed(Model.BalanceDelta)</span>
+    </div>
+  }
   <section class="card finance-cost-card">
     <div class="section-title">
       <h2>Giá vốn & chi phí mỗi ly</h2>
@@ -74,7 +97,7 @@
           @foreach (var e in incomeEntries)
           {
             <div class="data-row">
-              <div><strong>@e.EntryDate</strong> — @e.Description <span class="finance-amount finance-amount-in">+@String.Format(vn, "{0:N0} ₫", e.Income)</span></div>
+              <div><strong>@e.EntryDate</strong> — @e.Description @if (string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)) { <span class="badge badge-info">Vốn góp</span> } <span class="finance-amount finance-amount-in">+@String.Format(vn, "{0:N0} ₫", e.Income)</span></div>
               <div class="row-actions">
                 <a class="btn btn-secondary btn-sm" href="/finance?tab=entry&type=income&editId=@e.Id">Sửa</a>
                 <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" data-confirm="Xoá dòng thu chi &quot;@e.Description&quot;? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
@@ -120,6 +143,12 @@
         <div class="field"><label for="f-desc">Diễn giải</label><input id="f-desc" name="Description" class="input" value="@Model.Description" required></div>
         <div class="field"><label for="f-amount">@(isExpense ? "Số tiền chi" : "Số tiền thu")</label><input id="f-amount" name="Amount" type="number" min="0" step="1000" class="input" value="@Model.Amount" required></div>
         <div class="field"><label for="f-note">Ghi chú</label><input id="f-note" name="Note" class="input" value="@Model.Note"></div>
+        <div class="field"><label for="f-kind">Phân loại khoản thu</label>
+          <select id="f-kind" name="EntryKind" class="input">
+            <option value="normal" selected="@(!string.Equals(Model.EntryKind, "capital", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Thu hoạt động / khác</option>
+            <option value="capital" selected="@(string.Equals(Model.EntryKind, "capital", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Vốn chủ sở hữu (góp vốn)</option>
+          </select>
+        </div>
       </div>
       <div class="modal-actions">
         <a class="btn btn-secondary" href="/finance?tab=list">Huỷ</a>

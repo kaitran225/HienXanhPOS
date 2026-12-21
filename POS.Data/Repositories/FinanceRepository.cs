@@ -11,7 +11,7 @@ public async Task<IReadOnlyList<FinanceEntry>> GetFinanceAsync(string? from, str
     var list = new List<FinanceEntry>();
     await using var conn = factory.CreateConnection();
     await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-    var sql = "SELECT id, entry_date, COALESCE(description, ''), COALESCE(income, 0), COALESCE(expense, 0), note, created_at FROM finance_entries WHERE 1=1";
+    var sql = "SELECT id, entry_date, COALESCE(description, ''), COALESCE(income, 0), COALESCE(expense, 0), note, created_at, COALESCE(entry_kind, 'normal') FROM finance_entries WHERE 1=1";
     if (!string.IsNullOrWhiteSpace(from)) sql += " AND entry_date >= @From";
     if (!string.IsNullOrWhiteSpace(to)) sql += " AND entry_date <= @To";
     sql += " ORDER BY entry_date, id";
@@ -29,7 +29,8 @@ public async Task<IReadOnlyList<FinanceEntry>> GetFinanceAsync(string? from, str
             Income = reader.GetDecimal(3),
             Expense = reader.GetDecimal(4),
             Note = reader.IsDBNull(5) ? null : reader.GetString(5),
-            CreatedAt = reader.ReadDateTime(6)
+            CreatedAt = reader.ReadDateTime(6),
+            EntryKind = reader.IsDBNull(7) ? "normal" : reader.GetString(7)
         });
     }
     return list;
@@ -40,12 +41,13 @@ public async Task<FinanceEntry> AddFinanceAsync(FinanceEntry entry, Cancellation
     await using var conn = factory.CreateConnection();
     await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
     await using var cmd = conn.CreateTextCommand(
-        "INSERT INTO finance_entries (entry_date, description, income, expense, note) VALUES (@Date, @Description, @Income, @Expense, @Note) RETURNING id");
+        "INSERT INTO finance_entries (entry_date, description, income, expense, note, entry_kind) VALUES (@Date, @Description, @Income, @Expense, @Note, @Kind) RETURNING id");
     cmd.Parameters.AddWithValue("@Date", entry.EntryDate);
     cmd.Parameters.AddWithValue("@Description", entry.Description ?? "");
     cmd.Parameters.AddWithValue("@Income", entry.Income);
     cmd.Parameters.AddWithValue("@Expense", entry.Expense);
     cmd.Parameters.AddWithValue("@Note", (object?)entry.Note ?? DBNull.Value);
+    cmd.Parameters.AddWithValue("@Kind", string.IsNullOrWhiteSpace(entry.EntryKind) ? "normal" : entry.EntryKind.Trim().ToLowerInvariant());
     entry.Id = Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
     entry.CreatedAt = DateTime.Now;
     return entry;
@@ -56,12 +58,13 @@ public async Task<bool> UpdateFinanceAsync(FinanceEntry entry, CancellationToken
     await using var conn = factory.CreateConnection();
     await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
     await using var cmd = conn.CreateTextCommand(
-        "UPDATE finance_entries SET entry_date = @Date, description = @Description, income = @Income, expense = @Expense, note = @Note WHERE id = @Id");
+        "UPDATE finance_entries SET entry_date = @Date, description = @Description, income = @Income, expense = @Expense, note = @Note, entry_kind = @Kind WHERE id = @Id");
     cmd.Parameters.AddWithValue("@Date", entry.EntryDate);
     cmd.Parameters.AddWithValue("@Description", entry.Description ?? "");
     cmd.Parameters.AddWithValue("@Income", entry.Income);
     cmd.Parameters.AddWithValue("@Expense", entry.Expense);
     cmd.Parameters.AddWithValue("@Note", (object?)entry.Note ?? DBNull.Value);
+    cmd.Parameters.AddWithValue("@Kind", string.IsNullOrWhiteSpace(entry.EntryKind) ? "normal" : entry.EntryKind.Trim().ToLowerInvariant());
     cmd.Parameters.AddWithValue("@Id", entry.Id);
     return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) > 0;
 }

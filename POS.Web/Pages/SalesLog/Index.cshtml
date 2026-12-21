@@ -40,7 +40,7 @@
           <div class="sales-row">
             <span class="sales-item"><span>@p.ItemName</span><span class="badge badge-info">POS • Đơn #@p.OrderId</span></span>
             <span class="muted">@p.Quantity × @String.Format(vn, "{0:N0} ₫", p.UnitPrice)</span>
-            <span class="num sales-total">@String.Format(vn, "{0:N0} ₫", p.LineTotal)</span>
+            <span class="num sales-total" title="@(p.GrossLineTotal > 0m && p.GrossLineTotal != p.LineTotal ? $"Giá gốc {String.Format(vn, "{0:N0} ₫", p.GrossLineTotal)} — đã phân bổ giảm giá/thuế/hoàn tiền" : null)">@String.Format(vn, "{0:N0} ₫", p.LineTotal)@if (p.GrossLineTotal > 0m && p.GrossLineTotal != p.LineTotal) { <small class="muted"> (gốc @String.Format(vn, "{0:N0} ₫", p.GrossLineTotal))</small> }</span>
             <div class="row-actions">
               <a class="btn btn-secondary btn-sm" href="/orders/@p.OrderId?edit=true">Sửa đơn</a>
             </div>

@@ -20,7 +20,7 @@ public sealed record SalesLogSummary(
     int PosQuantity = 0,
     int PosOrderCount = 0);
 public sealed record PosSalesLineDto(
-    int OrderId, string SaleDate, string ItemName, int Quantity, decimal UnitPrice, decimal LineTotal, string PaymentMethod);
+    int OrderId, string SaleDate, string ItemName, int Quantity, decimal UnitPrice, decimal LineTotal, string PaymentMethod, decimal GrossLineTotal = 0m);
 public sealed record SalesLogPageDto(
     IReadOnlyList<DailySaleEntry> Entries,
     SalesLogSummary Summary,
@@ -46,12 +46,22 @@ public sealed class GetSalesLogHandler(
             if (!string.IsNullOrWhiteSpace(from) && string.CompareOrdinal(saleDate, from.Trim()) < 0) continue;
             if (!string.IsNullOrWhiteSpace(to) && string.CompareOrdinal(saleDate, to.Trim()) > 0) continue;
             var refunded = (await refunds.GetByOrderIdAsync(order.Id, ct).ConfigureAwait(false)).Sum(r => r.Amount);
-            posRevenue += Math.Max(0m, order.TotalPrice - refunded);
+            var orderNet = Math.Max(0m, order.TotalPrice - refunded);
+            posRevenue += orderNet;
             posOrders++;
-            foreach (var line in await details.GetByOrderIdAsync(order.Id, ct).ConfigureAwait(false))
+            var orderLines = (await details.GetByOrderIdAsync(order.Id, ct).ConfigureAwait(false)).ToList();
+            var grossSubtotal = orderLines.Sum(l => l.Quantity * l.Price);
+            var allocated = 0m;
+            for (var index = 0; index < orderLines.Count; index++)
             {
+                var line = orderLines[index];
                 var name = string.IsNullOrWhiteSpace(line.ItemName) ? $"Món #{line.MenuItemId}" : line.ItemName!.Trim();
-                posLines.Add(new PosSalesLineDto(order.Id, saleDate, name, line.Quantity, line.Price, line.Quantity * line.Price, order.PaymentMethod ?? "Cash"));
+                var gross = line.Quantity * line.Price;
+                var net = index == orderLines.Count - 1
+                    ? Math.Max(0m, orderNet - allocated)
+                    : grossSubtotal > 0m ? Math.Round(gross * orderNet / grossSubtotal, 0, MidpointRounding.AwayFromZero) : 0m;
+                allocated += net;
+                posLines.Add(new PosSalesLineDto(order.Id, saleDate, name, line.Quantity, line.Price, net, order.PaymentMethod ?? "Cash", gross));
             }
         }
         var manualTotal = entries.Sum(e => e.LineTotal);

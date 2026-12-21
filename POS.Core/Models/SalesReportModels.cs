@@ -71,6 +71,7 @@ public sealed class SalesDailyRevenue
 public sealed class FinanceSummary
 {
     public decimal Income { get; set; }
+    public decimal Capital { get; set; }
     public decimal Expense { get; set; }
     public decimal Balance { get; set; }
     public int Count { get; set; }

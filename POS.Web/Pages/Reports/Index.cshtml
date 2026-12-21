@@ -144,8 +144,21 @@
 <section class="card">
   <div class="section-title"><h2>Thu chi trong khoảng</h2></div>
   <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-value" style="color:var(--success)">@String.Format(vn, "{0:N0} ₫", r.Finance.Income)</div><div class="kpi-sub">@r.Finance.Count dòng sổ</div></div>
+    <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-value" style="color:var(--success)">@String.Format(vn, "{0:N0} ₫", r.Finance.Income)</div><div class="kpi-sub">@r.Finance.Count dòng sổ • chưa gồm vốn góp</div></div>
+    <div class="kpi"><div class="kpi-label">Vốn góp</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", r.Finance.Capital)</div><div class="kpi-sub">Tách khỏi doanh thu</div></div>
     <div class="kpi"><div class="kpi-label">Tổng chi</div><div class="kpi-value" style="color:var(--error)">@String.Format(vn, "{0:N0} ₫", r.Finance.Expense)</div></div>
-    <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value" style="color:var(--accent)">@String.Format(vn, "{0:N0} ₫", r.Finance.Balance)</div></div>
+    <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value" style="color:var(--accent)">@String.Format(vn, "{0:N0} ₫", r.Finance.Balance)</div><div class="kpi-sub">Tổng thu + Vốn góp − Tổng chi</div></div>
   </div>
+</section>
+<section class="card">
+  <div class="section-title">
+    <h2>Thuế GTGT (VAT)</h2>
+    <a class="btn btn-secondary btn-sm" href="/reports?handler=VatExport&from=@r.From&to=@r.To">Xuất CSV VAT</a>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">VAT thu được</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.VatCollected)</div><div class="kpi-sub">Đã trừ theo hoàn tiền</div></div>
+    <div class="kpi"><div class="kpi-label">Doanh thu POS thuần</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.VatNetSales)</div><div class="kpi-sub">@Model.View.VatOrderCount đơn POS</div></div>
+    <div class="kpi"><div class="kpi-label">Tỷ lệ VAT hiệu dụng</div><div class="kpi-value">@(Model.View.VatNetSales > 0m ? (Model.View.VatCollected / Model.View.VatNetSales * 100m).ToString("0.0") + "%" : "—")</div><div class="kpi-sub">Theo cấu hình VAT</div></div>
+  </div>
+  <p class="hint">CSV gồm từng đơn POS trong khoảng: tạm tính, giảm giá, VAT, tổng thanh toán, đã hoàn, doanh thu thuần và VAT thuần.</p>
 </section>

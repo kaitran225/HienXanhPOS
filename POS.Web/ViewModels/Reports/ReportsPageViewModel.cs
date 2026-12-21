@@ -13,4 +13,7 @@ public sealed class ReportsPageViewModel
     public decimal? ProfitMarginPercent { get; init; }
     public decimal? CostRatioPercent { get; init; }
     public int MissingCostItems { get; init; }
+    public decimal VatCollected { get; init; }
+    public decimal VatNetSales { get; init; }
+    public int VatOrderCount { get; init; }
 }

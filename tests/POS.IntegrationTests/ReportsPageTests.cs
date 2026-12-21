@@ -41,5 +41,13 @@ public sealed class ReportsPageTests : IClassFixture<TestWebAppFactory>
         Assert.NotNull(report.Categories);
         Assert.NotNull(report.Daily);
         Assert.Equal(7, report.Daily.Count);
+        var december = await _factory.Services.GetRequiredService<ISalesReportService>().GetReportAsync(new DateTime(2026, 12, 1), new DateTime(2026, 12, 21));
+        Assert.Equal(5000000m, december.Finance.Capital);
+        Assert.Equal(december.Finance.Income + december.Finance.Capital - december.Finance.Expense, december.Finance.Balance);
+        var vatExport = await client.GetAsync("/reports?handler=VatExport&from=2026-12-12&to=2026-12-18");
+        Assert.Equal(HttpStatusCode.OK, vatExport.StatusCode);
+        var vatText = await vatExport.Content.ReadAsStringAsync();
+        Assert.Contains("Thuế GTGT", vatText);
+        Assert.Contains("VAT thuần", vatText);
     }
 }

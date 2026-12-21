@@ -95,10 +95,11 @@ public sealed class SalesReportService : ISalesReportService
             row.Revenue += item.Revenue;
         }
 
-        var financeIncome = finance.Sum(e => e.Income);
+        var financeIncome = finance.Where(e => !string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)).Sum(e => e.Income);
+        var financeCapital = finance.Where(e => string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)).Sum(e => e.Income);
         var financeExpense = finance.Sum(e => e.Expense);
-        // Sales revenue (POS orders + counted manual sales-log lines) is income for the period,
-        // alongside any manually recorded finance income entries.
+        // Sales revenue (POS orders + counted manual sales-log lines) is operating income for the period,
+        // alongside manually recorded non-capital income entries. Owner capital is shown separately.
         var totalIncome = financeIncome + totalRevenue;
         var dailySalesLog = countedSalesLog
             .GroupBy(e => e.SaleDate)
@@ -163,9 +164,10 @@ public sealed class SalesReportService : ISalesReportService
             Finance = new FinanceSummary
             {
                 Income = totalIncome,
+                Capital = financeCapital,
                 Expense = financeExpense,
                 Count = finance.Count,
-                Balance = totalIncome - financeExpense
+                Balance = totalIncome + financeCapital - financeExpense
             }
         };
     }
