@@ -8,6 +8,7 @@ public sealed class FinanceEntry
     public decimal Income { get; set; }
     public decimal Expense { get; set; }
     public string? Note { get; set; }
+    public string EntryKind { get; set; } = "normal";
     public DateTime CreatedAt { get; set; }
 }
 

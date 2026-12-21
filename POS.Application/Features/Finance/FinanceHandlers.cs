@@ -10,16 +10,18 @@ public sealed record FinancePageDto(
     IReadOnlyList<FinanceEntry> Entries,
     decimal Income,
     decimal Expense,
-    decimal Balance);
+    decimal Balance,
+    decimal Capital = 0m);
 
 public sealed class GetFinanceHandler(IFinanceRepository repo)
 {
     public async Task<Result<FinancePageDto>> HandleAsync(string? from, string? to, CancellationToken ct = default)
     {
         var entries = await repo.GetFinanceAsync(from, to, ct).ConfigureAwait(false);
-        var income = entries.Sum(e => e.Income);
+        var income = entries.Where(e => !string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)).Sum(e => e.Income);
+        var capital = entries.Where(e => string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)).Sum(e => e.Income);
         var expense = entries.Sum(e => e.Expense);
-        return Result<FinancePageDto>.Success(new FinancePageDto(entries, income, expense, income - expense));
+        return Result<FinancePageDto>.Success(new FinancePageDto(entries, income, expense, income - expense, capital));
     }
 }
 
@@ -29,7 +31,8 @@ public sealed record SaveFinanceRequest(
     string? Description,
     decimal Income,
     decimal Expense,
-    string? Note);
+    string? Note,
+    string? EntryKind = null);
 
 public sealed class SaveFinanceHandler(IFinanceRepository repo, IBusinessClock clock)
 {
@@ -52,6 +55,7 @@ public sealed class SaveFinanceHandler(IFinanceRepository repo, IBusinessClock c
             if (all.All(e => e.Id != request.Id.Value))
                 return Result<int>.Failure(new Error("not_found", "Không tìm thấy dòng thu chi."));
         }
+        var kind = request.Income > 0m && string.Equals(request.EntryKind, "capital", StringComparison.OrdinalIgnoreCase) ? "capital" : "normal";
         var entry = new FinanceEntry
         {
             Id = request.Id ?? 0,
@@ -59,7 +63,8 @@ public sealed class SaveFinanceHandler(IFinanceRepository repo, IBusinessClock c
             Description = request.Description.Trim(),
             Income = request.Income,
             Expense = request.Expense,
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim()
+            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
+            EntryKind = kind
         };
         if (entry.Id == 0) await repo.AddFinanceAsync(entry, ct).ConfigureAwait(false);
         else await repo.UpdateFinanceAsync(entry, ct).ConfigureAwait(false);

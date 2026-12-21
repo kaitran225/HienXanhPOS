@@ -55,11 +55,13 @@ public sealed class SalesLogPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(1, salesLogPage.Value.Summary.PosOrderCount);
         Assert.Equal(40000m, salesLogPage.Value.Summary.CountedRevenue);
         var financeEntries = await _factory.Services.GetRequiredService<IFinanceRepository>().GetFinanceAsync(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        var manualFinanceIncome = financeEntries.Sum(e => e.Income);
+        var manualFinanceIncome = financeEntries.Where(e => !string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)).Sum(e => e.Income);
+        var manualFinanceCapital = financeEntries.Where(e => string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)).Sum(e => e.Income);
         var manualFinanceExpense = financeEntries.Sum(e => e.Expense);
         Assert.Equal(autoReport.Summary.TotalRevenue + manualFinanceIncome, autoReport.Finance.Income);
+        Assert.Equal(manualFinanceCapital, autoReport.Finance.Capital);
         Assert.Equal(manualFinanceExpense, autoReport.Finance.Expense);
-        Assert.Equal(autoReport.Finance.Income - autoReport.Finance.Expense, autoReport.Finance.Balance);
+        Assert.Equal(autoReport.Finance.Income + manualFinanceCapital - autoReport.Finance.Expense, autoReport.Finance.Balance);
 
         var update = await _factory.Services.GetRequiredService<SaveSalesLogHandler>().HandleAsync(
             new SaveSalesLogRequest(save.Value, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "Cà phê đen", 1, 20000m, null, "exclude"));

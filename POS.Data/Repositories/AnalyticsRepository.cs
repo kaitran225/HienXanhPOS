@@ -56,9 +56,12 @@ public sealed class AnalyticsRepository : IAnalyticsRepository
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "SELECT m.name, COALESCE(SUM(od.quantity), 0), COALESCE(SUM(od.quantity * od.price), 0) " +
-            "FROM order_details od JOIN menu_items m ON od.menu_item_id = m.id JOIN orders o ON od.order_id = o.id " +
-            "WHERE o.created_at >= @From AND o.created_at <= @To GROUP BY m.id, m.name ORDER BY 3 DESC");
+            "SELECT name, SUM(quantity), SUM(net_revenue) FROM (" +
+            "SELECT COALESCE(NULLIF(TRIM(od.item_name), ''), m.name, 'Món #' || od.menu_item_id) AS name, od.quantity AS quantity, " +
+            "CASE WHEN COALESCE(o.subtotal, 0) > 0 THEN od.quantity * od.price * MAX(0, o.total_price - COALESCE(r.refunded, 0)) / o.subtotal ELSE 0 END AS net_revenue " +
+            "FROM order_details od JOIN orders o ON od.order_id = o.id LEFT JOIN menu_items m ON m.id = od.menu_item_id " +
+            "LEFT JOIN (SELECT order_id, SUM(amount) AS refunded FROM refunds GROUP BY order_id) r ON r.order_id = o.id " +
+            "WHERE o.created_at >= @From AND o.created_at <= @To) GROUP BY name ORDER BY 3 DESC");
         cmd.Parameters.AddWithValue("@From", from.ToString("yyyy-MM-dd HH:mm:ss"));
         cmd.Parameters.AddWithValue("@To", to.ToString("yyyy-MM-dd HH:mm:ss"));
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);

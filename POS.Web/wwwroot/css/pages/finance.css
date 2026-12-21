@@ -44,3 +44,8 @@
 .finance-amount-out { color: var(--error); }
 .finance-split .data-row { align-items: flex-start; }
 @media (max-width: 820px) { .finance-split { grid-template-columns: 1fr; } }
+
+.finance-filter { flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; }
+.finance-filter .field-inline { min-width: 140px; }
+.finance-compare { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 14px; font-size: calc(12px * var(--type-scale)); color: var(--muted); }
+.finance-compare strong { color: var(--text); }
