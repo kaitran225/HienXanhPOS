@@ -213,3 +213,16 @@ details.master-board[open] .master-board-caret { transform: rotate(180deg); colo
 .master-batch-foot { justify-content: flex-end; }
 .master-batch-card { padding: 6px 8px; }
 .master-kanban .master-batch-meta { font-size: calc(10.5px * var(--type-scale)); }
+
+/* Spoilage-first batch cards: summary shows qty + expiry state, tap to reveal details */
+.master-board { display: block; }
+.master-batch-card { display: block !important; }
+.master-batch-summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; padding: 1px 0; }
+.master-batch-summary::-webkit-details-marker { display: none; }
+.master-batch-summary strong { font-family: var(--font-mono); font-size: calc(12px * var(--type-scale)); font-variant-numeric: tabular-nums; }
+.master-batch-summary .badge { padding: 1px 6px; font-size: calc(10px * var(--type-scale)); }
+.master-batch-caret { margin-left: auto; color: var(--muted); font-size: 11px; line-height: 1; transition: transform .15s ease; }
+details.master-batch-card[open] .master-batch-caret { transform: rotate(180deg); }
+.master-batch-detail { display: grid; gap: 4px; margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border); }
+.master-batch-detail .master-batch-foot { justify-content: space-between; }
+.master-batch-detail .master-batch-meta { font-size: calc(10.5px * var(--type-scale)); }
