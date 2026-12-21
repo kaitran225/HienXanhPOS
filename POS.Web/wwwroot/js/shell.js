@@ -93,6 +93,28 @@ document.addEventListener('submit', (event) => {
     setTimeout(() => { delete form.dataset.confirmBypass; }, 0);
   });
 }, true);
+// In-app refresh control: updates the service worker then reloads current page with fresh data.
+const appRefreshBtn = document.querySelector('#app-refresh');
+async function refreshApp() {
+  if (!appRefreshBtn || appRefreshBtn.dataset.busy === '1') return;
+  appRefreshBtn.dataset.busy = '1';
+  appRefreshBtn.classList.add('spinning');
+  appRefreshBtn.setAttribute('aria-busy', 'true');
+  try {
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((registration) => registration.update().catch(() => null)));
+    }
+  } catch { /* reload anyway */ }
+  window.location.reload();
+}
+appRefreshBtn?.addEventListener('click', refreshApp);
+window.addEventListener('pageshow', () => {
+  if (!appRefreshBtn) return;
+  delete appRefreshBtn.dataset.busy;
+  appRefreshBtn.classList.remove('spinning');
+  appRefreshBtn.removeAttribute('aria-busy');
+});
 document.querySelectorAll('#main > .card[role="status"], #main > .form-error[role="alert"]').forEach((node) => {
   const text = (node.textContent || '').trim();
   if (!text) return;
@@ -109,7 +131,7 @@ const translations = {
     dashboard: 'Bảng điều khiển', brandHome: 'Hiên Xanh', todayLower: 'hôm nay', thisWeek: 'tuần này',
     today: 'Hôm nay', week7: '7 ngày', storeInfo: 'Thông tin quán', themeToggle: 'Sáng / tối',
     taxLoyalty: 'Thuế và tích điểm', music: 'Nhạc', languageInstall: 'Ngôn ngữ & cài đặt ứng dụng',
-    langToggle: 'VI | EN',
+    langToggle: 'VI | EN', refresh: 'Tải lại',
     backupTitle: 'Sao lưu & khôi phục dữ liệu', backupHint: 'Xuất danh mục, thực đơn, nguyên liệu, công thức, khách hàng và bàn dưới dạng JSON. Khôi phục sẽ thay thế các bảng này.',
     exportJson: 'Xuất JSON', importJson: 'Nhập JSON'
   },
@@ -118,7 +140,7 @@ const translations = {
     dashboard: 'Dashboard', brandHome: 'Hien Xanh', todayLower: 'today', thisWeek: 'this week',
     today: 'Today', week7: '7 days', storeInfo: 'Store information', themeToggle: 'Light / dark',
     taxLoyalty: 'Tax & loyalty', music: 'Music', languageInstall: 'Language & app install',
-    langToggle: 'EN | VI',
+    langToggle: 'EN | VI', refresh: 'Reload',
     backupTitle: 'Backup & restore data', backupHint: 'Exports categories, menu, ingredients, recipes, customers and tables as JSON. Restoring replaces these tables.',
     exportJson: 'Export JSON', importJson: 'Import JSON'
   }
