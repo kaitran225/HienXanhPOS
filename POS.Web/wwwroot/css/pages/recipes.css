@@ -176,3 +176,8 @@ a.recipe-ing-ref:hover, a.recipe-ing-ref:focus-visible { border-color: var(--acc
   .recipe-step-card { padding: 9px 10px; border-radius: 12px; }
   .recipe-step-text { font-size: calc(12.5px * var(--type-scale)); }
 }
+
+.recipe-import { margin: 0 0 10px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface-2); }
+.recipe-import summary { cursor: pointer; font-size: calc(12.5px * var(--type-scale)); font-weight: 650; color: var(--accent); }
+.recipe-import textarea { margin-top: 6px; font-family: var(--font-mono); font-size: calc(12px * var(--type-scale)); }
+.recipe-import .modal-actions { margin-top: 6px; }
