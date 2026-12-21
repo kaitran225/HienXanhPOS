@@ -197,7 +197,7 @@
   .topbar-title h1 { font-size: calc(16px * var(--type-scale)); line-height: 1.15; }
   .topbar-title p { display: none; }
   .bottom-nav {
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px;
     position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 70;
     width: min(520px, calc(100% - 20px)); transform: translateX(-50%);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
@@ -309,3 +309,9 @@ body.modal-open .bottom-nav { display: none !important; }
 .confirm-card { width: min(430px, 100%); }
 .confirm-message { margin: 0; font-size: calc(13.5px * var(--type-scale)); line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
 .confirm-card .modal-actions .btn-danger { min-width: 120px; }
+
+/* Mobile/PWA refresh control in bottom navigation */
+.bottom-item.bottom-refresh { color: var(--primary); border: 0; background: transparent; cursor: pointer; font: inherit; }
+.bottom-item.bottom-refresh:active { transform: scale(.96); }
+.bottom-refresh.spinning .icon { animation: hx-spin .8s linear infinite; }
+@keyframes hx-spin { to { transform: rotate(360deg); } }
