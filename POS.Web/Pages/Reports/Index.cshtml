@@ -16,6 +16,42 @@
     var maxService = Math.Max(1m, r.ServiceTypes.DefaultIfEmpty(new POS.Core.Models.SalesReportBreakdown()).Max(x => x.Revenue));
     var maxCategory = Math.Max(1m, r.Categories.DefaultIfEmpty(new POS.Core.Models.SalesReportCategory()).Max(x => x.Revenue));
     string Vnd(decimal value) => String.Format(vn, "{0:N0} ₫", value);
+    var weekdayTotals = new decimal[7];
+    var monthTotals = new Dictionary<string, decimal>(StringComparer.Ordinal);
+    foreach (var d in r.Daily)
+    {
+        if (DateOnly.TryParseExact(d.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dd))
+            weekdayTotals[((int)dd.DayOfWeek + 6) % 7] += d.TotalRevenue;
+        var mk = d.Date.Length >= 7 ? d.Date[..7] : d.Date;
+        monthTotals[mk] = monthTotals.GetValueOrDefault(mk) + d.TotalRevenue;
+    }
+    var weekdayLabels = new[] { "T2", "T3", "T4", "T5", "T6", "T7", "CN" };
+    var maxWeekday = Math.Max(1m, weekdayTotals.DefaultIfEmpty(0m).Max());
+    var monthEntries = monthTotals.OrderBy(x => x.Key).ToList();
+    var maxMonth = Math.Max(1m, monthEntries.DefaultIfEmpty(new KeyValuePair<string, decimal>("", 0m)).Max(x => x.Value));
+    string? DonutGradient(IEnumerable<(string Label, decimal Value)> data)
+    {
+        var palette = new[] { "#1C4B38", "#3D9A72", "#6EE7B7", "#F5C77A", "#8B5CF6", "#F09A90", "#64748B", "#AEC7C0" };
+        var list = data.Where(x => x.Value > 0).ToList();
+        var total = list.Sum(x => x.Value);
+        if (total <= 0) return null;
+        var parts = new List<string>();
+        var start = 0m;
+        for (var i = 0; i < list.Count; i++)
+        {
+            var end = i == list.Count - 1 ? 100m : start + list[i].Value / total * 100m;
+            parts.Add($"{palette[i % palette.Length]} {start.ToString("0.0", CultureInfo.InvariantCulture)}% {end.ToString("0.0", CultureInfo.InvariantCulture)}%");
+            start = end;
+        }
+        return $"conic-gradient({string.Join(", ", parts)})";
+    }
+    var paymentMix = r.PaymentMethods.Select(x => (x.Name, x.Revenue)).ToList();
+    var categoryMix = r.Categories.Select(x => (x.Name, x.Revenue)).ToList();
+    var serviceMix = r.ServiceTypes.Select(x => (x.Name, x.Revenue)).ToList();
+    var paymentGradient = DonutGradient(paymentMix);
+    var categoryGradient = DonutGradient(categoryMix);
+    var serviceGradient = DonutGradient(serviceMix);
+    var palette = new[] { "#1C4B38", "#3D9A72", "#6EE7B7", "#F5C77A", "#8B5CF6", "#F09A90", "#64748B", "#AEC7C0" };
 }
 @{
     var reportRanges = new[]
@@ -63,149 +99,202 @@
     <p class="hint">Sổ bán hàng thủ công: bỏ qua @s.SalesLogExcludedCount dòng được đánh dấu không tính vào báo cáo.</p>
   }
 }
-<section class="card">
-  <div class="section-title"><h2>Hiệu quả kinh doanh</h2></div>
-  <div class="kpi-grid report-kpi-grid">
-    <div class="kpi"><div class="kpi-label">Tổng ly đã bán</div><div class="kpi-value">@s.TotalQuantity</div><div class="kpi-sub">POS @s.PosQuantity ly • Sổ tay @s.SalesLogQuantity ly</div></div>
-    <div class="kpi"><div class="kpi-label">Giá vốn ước tính</div><div class="kpi-value">@Vnd(Model.View.EstimatedCost)</div><div class="kpi-sub">Nguyên liệu + vật tư + vận hành + nhân công</div></div>
-    <div class="kpi"><div class="kpi-label">Lợi nhuận ước tính</div><div class="kpi-value" style="color:var(--accent)">@Vnd(Model.View.EstimatedProfit)</div><div class="kpi-sub">@(Model.View.ProfitMarginPercent.HasValue ? $"Biên lợi nhuận {Model.View.ProfitMarginPercent.Value:0.0}%" : "Chưa có doanh thu")</div></div>
-    <div class="kpi"><div class="kpi-label">Tỷ lệ giá vốn</div><div class="kpi-value">@(Model.View.CostRatioPercent.HasValue ? $"{Model.View.CostRatioPercent.Value:0.0}%" : "—")</div><div class="kpi-sub">@(Model.View.MissingCostItems > 0 ? $"{Model.View.MissingCostItems} món chưa đủ giá vốn" : "Đã tính đủ giá vốn")</div></div>
-  </div>
-  <p class="hint">Giá vốn ước tính theo cấu hình chi phí hiện tại (trang Cấu hình chi phí) nhân với số lượng từng món đã bán.</p>
-</section>
-<section class="card">
-  <div class="section-title"><h2>Doanh thu theo ngày</h2></div>
-  <p class="hint">POS và sổ bán hàng thủ công cộng lại theo từng ngày.</p>
-  <div class="chart-bars report-daily" role="img" aria-label="Doanh thu theo ngày">
-    @for (var i = 0; i < r.Daily.Count; i++)
-    {
-      var d = r.Daily[i];
-      var height = Math.Max(2, (int)Math.Round(d.TotalRevenue / maxDaily * 100m));
-      <div class="chart-bar-wrap" title="@VnDate(d.Date): @Vnd(d.TotalRevenue) (POS @Vnd(d.PosRevenue) • sổ tay @Vnd(d.SalesLogRevenue))">
-        <div class="chart-bar" style="height:@(height)%"></div>
-        <span class="chart-label">@((i % dailyLabelStep == 0 || i == r.Daily.Count - 1) ? VnDate(d.Date)[..5] : "")</span>
-      </div>
-    }
-  </div>
-</section>
-<div class="report-split">
-  <section class="card">
-    <div class="section-title"><h2>Phương thức thanh toán</h2></div>
-    @if (r.PaymentMethods.Count == 0) { <p class="hint">Chưa có dữ liệu thanh toán.</p> }
-    else
-    {
-      @foreach (var p in r.PaymentMethods)
-      {
-        <div class="top-item">
-          <div class="top-item-head"><strong>@p.Name <span class="muted">(@p.Count đơn)</span></strong><span>@Vnd(p.Revenue)</span></div>
-          <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(p.Revenue / maxPayment * 100)))%"></div></div>
-        </div>
-      }
-    }
-  </section>
-  <section class="card">
-    <div class="section-title"><h2>Hình thức phục vụ</h2></div>
-    @if (r.ServiceTypes.Count == 0) { <p class="hint">Chưa có dữ liệu phục vụ.</p> }
-    else
-    {
-      @foreach (var st in r.ServiceTypes)
-      {
-        <div class="top-item">
-          <div class="top-item-head"><strong>@st.Name <span class="muted">(@st.Count đơn)</span></strong><span>@Vnd(st.Revenue)</span></div>
-          <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(st.Revenue / maxService * 100)))%"></div></div>
-        </div>
-      }
-    }
-  </section>
-</div>
-<section class="card">
-  <div class="section-title"><h2>Doanh thu theo nhóm món</h2></div>
-  @if (r.Categories.Count == 0) { <p class="hint">Chưa có dữ liệu bán hàng.</p> }
-  else
-  {
-    @foreach (var c in r.Categories)
-    {
-      <div class="top-item">
-        <div class="top-item-head"><strong>@c.Name <span class="muted">(@c.Quantity.ToString("0.##") ly)</span></strong><span>@Vnd(c.Revenue)</span></div>
-        <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(c.Revenue / maxCategory * 100)))%"></div></div>
-      </div>
-    }
-  }
-</section>
-<section class="card">
-  <div class="section-title"><h2>Doanh thu theo giờ (@VnDate(Model.View.From) → @VnDate(Model.View.To))</h2></div>
-  <p class="hint">Từ đơn POS, theo múi giờ kinh doanh.</p>
-  <div class="chart-bars">
-    @for (var i = 0; i < r.Hourly.Count; i++)
-    {
-      var v = r.Hourly[i];
-      <div class="chart-bar-wrap" title="@i:00 — @String.Format(vn, "{0:N0} ₫", v)">
-        <div class="chart-bar" style="height:@(Math.Max(2, (int)Math.Round(v / maxHour * 100)))%"></div>
-        <span class="chart-label">@(i % 3 == 0 ? $"{i}h" : "")</span>
-      </div>
-    }
-  </div>
-</section>
-<section class="card">
-  <div class="section-title"><h2>Chi tiết hiệu quả theo món</h2><span class="hint">@Model.View.ItemRows.Count món</span></div>
-  @if (Model.View.ItemRows.Count == 0) { <p class="hint">Chưa có dữ liệu món trong khoảng này.</p> }
-  else
-  {
-    <div class="schema-table-wrap" tabindex="0" role="region" aria-label="Chi tiết hiệu quả theo món">
-      <table class="schema-table">
-        <thead><tr><th>Món</th><th class="num">SL</th><th class="num">Doanh thu</th><th class="num">Giá vốn</th><th class="num">Lợi nhuận</th><th class="num">Biên</th></tr></thead>
-        <tbody>
-          @foreach (var row in Model.View.ItemRows)
-          {
-            <tr>
-              <td class="schema-table-name">@row.Name</td>
-              <td class="num">@row.Quantity</td>
-              <td class="num">@Vnd(row.Revenue)</td>
-              <td class="num">@(row.Cost.HasValue ? Vnd(row.Cost.Value) : "—")</td>
-              <td class="num">@(row.Profit.HasValue ? Vnd(row.Profit.Value) : "—")</td>
-              <td class="num">@(row.MarginPercent.HasValue ? row.MarginPercent.Value.ToString("0.0") + "%" : "—")</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+<details class="report-section card" open>
+  <summary class="report-section-head"><span><h2>Biểu đồ</h2><span class="hint">Xu hướng doanh thu, thanh toán và nhóm món</span></span><span class="report-caret" aria-hidden="true">▾</span></summary>
+  <div class="report-section-body">
+    <div class="report-tabs" role="tablist" aria-label="Biểu đồ báo cáo" data-report-tabs>
+      <button type="button" class="report-tab active" role="tab" aria-selected="true" data-report-tab="tab-daily">Doanh thu theo ngày</button>
+      <button type="button" class="report-tab" role="tab" aria-selected="false" data-report-tab="tab-hourly">Doanh thu theo giờ</button>
+      <button type="button" class="report-tab" role="tab" aria-selected="false" data-report-tab="tab-weekday">Theo thứ</button>
+      <button type="button" class="report-tab" role="tab" aria-selected="false" data-report-tab="tab-month">Theo tháng</button>
+      <button type="button" class="report-tab" role="tab" aria-selected="false" data-report-tab="tab-payment">Phương thức thanh toán</button>
+      <button type="button" class="report-tab" role="tab" aria-selected="false" data-report-tab="tab-service">Hình thức phục vụ</button>
+      <button type="button" class="report-tab" role="tab" aria-selected="false" data-report-tab="tab-category">Doanh thu theo nhóm món</button>
     </div>
-  }
-</section>
-<section class="card">
-  <div class="section-title"><h2>Top món bán chạy</h2></div>
-  @if (top.Count == 0) { <p class="hint">Chưa có đơn hàng hoặc số liệu bán trong khoảng thời gian này.</p> }
-  else
-  {
-    @foreach (var t in top)
-    {
-      <div class="top-item">
-        <div class="top-item-head"><strong>@t.Name <span class="muted">(@t.Quantity ly)</span></strong><span>@String.Format(vn, "{0:N0} ₫", t.Revenue)</span></div>
-        <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(t.Revenue / maxTop * 100)))%"></div></div>
+    <div class="report-tab-panel" data-report-panel="tab-daily">
+      <p class="hint">POS và sổ bán hàng thủ công cộng lại theo từng ngày.</p>
+      <div class="chart-bars report-daily" role="img" aria-label="Doanh thu theo ngày">
+        @for (var i = 0; i < r.Daily.Count; i++)
+        {
+          var d = r.Daily[i];
+          var height = Math.Max(2, (int)Math.Round(d.TotalRevenue / maxDaily * 100m));
+          <div class="chart-bar-wrap" title="@VnDate(d.Date): @Vnd(d.TotalRevenue) (POS @Vnd(d.PosRevenue) • sổ tay @Vnd(d.SalesLogRevenue))">
+            <div class="chart-bar" style="height:@(height)%"></div>
+            <span class="chart-label">@((i % dailyLabelStep == 0 || i == r.Daily.Count - 1) ? VnDate(d.Date)[..5] : "")</span>
+          </div>
+        }
       </div>
-    }
-  }
-</section>
-<section class="card">
-  <div class="section-title"><h2>Thu chi trong khoảng</h2></div>
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-value" style="color:var(--success)">@String.Format(vn, "{0:N0} ₫", r.Finance.Income)</div><div class="kpi-sub">@r.Finance.Count dòng sổ • chưa gồm vốn góp</div></div>
-    <div class="kpi"><div class="kpi-label">Vốn góp</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", r.Finance.Capital)</div><div class="kpi-sub">Tách khỏi doanh thu</div></div>
-    <div class="kpi"><div class="kpi-label">Tổng chi</div><div class="kpi-value" style="color:var(--error)">@String.Format(vn, "{0:N0} ₫", r.Finance.Expense)</div></div>
-    <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value" style="color:var(--accent)">@String.Format(vn, "{0:N0} ₫", r.Finance.Balance)</div><div class="kpi-sub">Tổng thu + Vốn góp − Tổng chi</div></div>
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-hourly" hidden>
+      <p class="hint">Doanh thu POS theo giờ trong ngày (múi giờ kinh doanh).</p>
+      <div class="chart-bars" role="img" aria-label="Doanh thu theo giờ">
+        @for (var i = 0; i < r.Hourly.Count; i++)
+        {
+          var v = r.Hourly[i];
+          <div class="chart-bar-wrap" title="@i:00 — @String.Format(vn, "{0:N0} ₫", v)">
+            <div class="chart-bar" style="height:@(Math.Max(2, (int)Math.Round(v / maxHour * 100)))%"></div>
+            <span class="chart-label">@(i % 3 == 0 ? $"{i}h" : "")</span>
+          </div>
+        }
+      </div>
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-weekday" hidden>
+      <p class="hint">Tổng doanh thu theo thứ trong tuần.</p>
+      <div class="chart-bars report-compact-chart" role="img" aria-label="Doanh thu theo thứ">
+        @for (var i = 0; i < weekdayLabels.Length; i++)
+        {
+          var val = weekdayTotals[i];
+          <div class="chart-bar-wrap" title="@weekdayLabels[i]: @Vnd(val)">
+            <div class="chart-bar" style="height:@(Math.Max(2, (int)Math.Round(val / maxWeekday * 100)))%"></div>
+            <span class="chart-label">@weekdayLabels[i]</span>
+          </div>
+        }
+      </div>
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-month" hidden>
+      <p class="hint">Tổng doanh thu theo tháng.</p>
+      @if (monthEntries.Count == 0) { <p class="hint">Chưa có dữ liệu tháng.</p> }
+      else
+      {
+        <div class="chart-bars report-compact-chart" role="img" aria-label="Doanh thu theo tháng">
+          @foreach (var m in monthEntries)
+          {
+            <div class="chart-bar-wrap" title="@m.Key: @Vnd(m.Value)">
+              <div class="chart-bar" style="height:@(Math.Max(2, (int)Math.Round(m.Value / maxMonth * 100)))%"></div>
+              <span class="chart-label">@m.Key[5..]/@m.Key[2..4]</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-payment" hidden>
+      @if (r.PaymentMethods.Count == 0) { <p class="hint">Chưa có dữ liệu thanh toán.</p> }
+      else
+      {
+        <div class="donut-layout">
+          @if (paymentGradient is not null) { <div class="donut" style="background:@paymentGradient" role="img" aria-label="Tỷ trọng phương thức thanh toán"></div> }
+          <ul class="donut-legend">
+            @for (var i = 0; i < r.PaymentMethods.Count; i++)
+            {
+              var item = r.PaymentMethods[i];
+              <li><span class="donut-dot" style="background:@palette[i % palette.Length]"></span><strong>@item.Name</strong><span class="muted">@item.Count đơn</span><span class="donut-value">@Vnd(item.Revenue)</span></li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-service" hidden>
+      @if (r.ServiceTypes.Count == 0) { <p class="hint">Chưa có dữ liệu phục vụ.</p> }
+      else
+      {
+        <div class="donut-layout">
+          @if (serviceGradient is not null) { <div class="donut" style="background:@serviceGradient" role="img" aria-label="Tỷ trọng hình thức phục vụ"></div> }
+          <ul class="donut-legend">
+            @for (var i = 0; i < r.ServiceTypes.Count; i++)
+            {
+              var item = r.ServiceTypes[i];
+              <li><span class="donut-dot" style="background:@palette[i % palette.Length]"></span><strong>@item.Name</strong><span class="muted">@item.Count đơn</span><span class="donut-value">@Vnd(item.Revenue)</span></li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-category" hidden>
+      @if (r.Categories.Count == 0) { <p class="hint">Chưa có dữ liệu bán hàng.</p> }
+      else
+      {
+        <div class="donut-layout">
+          @if (categoryGradient is not null) { <div class="donut" style="background:@categoryGradient" role="img" aria-label="Tỷ trọng nhóm món"></div> }
+          <ul class="donut-legend">
+            @for (var i = 0; i < r.Categories.Count; i++)
+            {
+              var item = r.Categories[i];
+              <li><span class="donut-dot" style="background:@palette[i % palette.Length]"></span><strong>@item.Name</strong><span class="muted">@item.Quantity.ToString("0.##") ly</span><span class="donut-value">@Vnd(item.Revenue)</span></li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
   </div>
-</section>
-<section class="card">
-  <div class="section-title">
-    <h2>Thuế GTGT (VAT)</h2>
-    <a class="btn btn-secondary btn-sm" href="/reports?handler=VatExport&from=@r.From&to=@r.To">Xuất CSV VAT</a>
+</details>
+<details class="report-section card" open>
+  <summary class="report-section-head"><span><h2>Hiệu quả kinh doanh</h2><span class="hint">Lợi nhuận và giá vốn theo món</span></span><span class="report-caret" aria-hidden="true">▾</span></summary>
+  <div class="report-section-body">
+    <div class="kpi-grid report-kpi-grid">
+      <div class="kpi"><div class="kpi-label">Tổng ly đã bán</div><div class="kpi-value">@s.TotalQuantity</div><div class="kpi-sub">POS @s.PosQuantity ly • Sổ tay @s.SalesLogQuantity ly</div></div>
+      <div class="kpi"><div class="kpi-label">Giá vốn ước tính</div><div class="kpi-value">@Vnd(Model.View.EstimatedCost)</div><div class="kpi-sub">Nguyên liệu + vật tư + vận hành + nhân công</div></div>
+      <div class="kpi"><div class="kpi-label">Lợi nhuận ước tính</div><div class="kpi-value" style="color:var(--accent)">@Vnd(Model.View.EstimatedProfit)</div><div class="kpi-sub">@(Model.View.ProfitMarginPercent.HasValue ? $"Biên lợi nhuận {Model.View.ProfitMarginPercent.Value:0.0}%" : "Chưa có doanh thu")</div></div>
+      <div class="kpi"><div class="kpi-label">Tỷ lệ giá vốn</div><div class="kpi-value">@(Model.View.CostRatioPercent.HasValue ? $"{Model.View.CostRatioPercent.Value:0.0}%" : "—")</div><div class="kpi-sub">@(Model.View.MissingCostItems > 0 ? $"{Model.View.MissingCostItems} món chưa đủ giá vốn" : "Đã tính đủ giá vốn")</div></div>
+    </div>
+    <div class="report-tabs" role="tablist" aria-label="Chi tiết món" data-report-tabs>
+      <button type="button" class="report-tab active" role="tab" aria-selected="true" data-report-tab="tab-top-items">Top món bán chạy</button>
+      <button type="button" class="report-tab" role="tab" aria-selected="false" data-report-tab="tab-item-table">Chi tiết hiệu quả theo món</button>
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-top-items">
+      @if (top.Count == 0) { <p class="hint">Chưa có đơn hàng hoặc số liệu bán trong khoảng thời gian này.</p> }
+      else
+      {
+        @foreach (var t in top)
+        {
+          <div class="top-item">
+            <div class="top-item-head"><strong>@t.Name <span class="muted">(@t.Quantity ly)</span></strong><span>@String.Format(vn, "{0:N0} ₫", t.Revenue)</span></div>
+            <div class="top-track"><div class="top-fill" style="width:@(Math.Max(3, (int)Math.Round(t.Revenue / maxTop * 100)))%"></div></div>
+          </div>
+        }
+      }
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-item-table" hidden>
+      @if (Model.View.ItemRows.Count == 0) { <p class="hint">Chưa có dữ liệu món trong khoảng này.</p> }
+      else
+      {
+        <div class="schema-table-wrap" tabindex="0" role="region" aria-label="Chi tiết hiệu quả theo món">
+          <table class="schema-table">
+            <thead><tr><th>Món</th><th class="num">SL</th><th class="num">Doanh thu</th><th class="num">Giá vốn</th><th class="num">Lợi nhuận</th><th class="num">Biên</th></tr></thead>
+            <tbody>
+              @foreach (var row in Model.View.ItemRows)
+              {
+                <tr>
+                  <td class="schema-table-name">@row.Name</td>
+                  <td class="num">@row.Quantity</td>
+                  <td class="num">@Vnd(row.Revenue)</td>
+                  <td class="num">@(row.Cost.HasValue ? Vnd(row.Cost.Value) : "—")</td>
+                  <td class="num">@(row.Profit.HasValue ? Vnd(row.Profit.Value) : "—")</td>
+                  <td class="num">@(row.MarginPercent.HasValue ? row.MarginPercent.Value.ToString("0.0") + "%" : "—")</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
   </div>
-  <div class="kpi-grid">
-    <div class="kpi"><div class="kpi-label">VAT thu được</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.VatCollected)</div><div class="kpi-sub">Đã trừ theo hoàn tiền</div></div>
-    <div class="kpi"><div class="kpi-label">Doanh thu POS thuần</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.VatNetSales)</div><div class="kpi-sub">@Model.View.VatOrderCount đơn POS</div></div>
-    <div class="kpi"><div class="kpi-label">Tỷ lệ VAT hiệu dụng</div><div class="kpi-value">@(Model.View.VatNetSales > 0m ? (Model.View.VatCollected / Model.View.VatNetSales * 100m).ToString("0.0") + "%" : "—")</div><div class="kpi-sub">Theo cấu hình VAT</div></div>
+</details>
+<details class="report-section card" open>
+  <summary class="report-section-head"><span><h2>Thu chi trong khoảng</h2><span class="hint">Dòng tiền và thuế GTGT</span></span><span class="report-caret" aria-hidden="true">▾</span></summary>
+  <div class="report-section-body">
+    <div class="report-tabs" role="tablist" aria-label="Thu chi và VAT" data-report-tabs>
+      <button type="button" class="report-tab active" role="tab" aria-selected="true" data-report-tab="tab-finance">Thu chi</button>
+      <button type="button" class="report-tab" role="tab" aria-selected="false" data-report-tab="tab-vat">Thuế GTGT (VAT)</button>
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-finance">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-value" style="color:var(--success)">@String.Format(vn, "{0:N0} ₫", r.Finance.Income)</div><div class="kpi-sub">@r.Finance.Count dòng sổ • chưa gồm vốn góp</div></div>
+        <div class="kpi"><div class="kpi-label">Vốn góp</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", r.Finance.Capital)</div><div class="kpi-sub">Tách khỏi doanh thu</div></div>
+        <div class="kpi"><div class="kpi-label">Tổng chi</div><div class="kpi-value" style="color:var(--error)">@String.Format(vn, "{0:N0} ₫", r.Finance.Expense)</div></div>
+        <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value" style="color:var(--accent)">@String.Format(vn, "{0:N0} ₫", r.Finance.Balance)</div><div class="kpi-sub">Tổng thu + Vốn góp − Tổng chi</div></div>
+      </div>
+    </div>
+    <div class="report-tab-panel" data-report-panel="tab-vat" hidden>
+      <div class="section-title"><h2>Thuế GTGT (VAT)</h2><a class="btn btn-secondary btn-sm" href="/reports?handler=VatExport&from=@r.From&to=@r.To">Xuất CSV VAT</a></div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">VAT thu được</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.VatCollected)</div><div class="kpi-sub">Đã trừ theo hoàn tiền</div></div>
+        <div class="kpi"><div class="kpi-label">Doanh thu POS thuần</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.VatNetSales)</div><div class="kpi-sub">@Model.View.VatOrderCount đơn POS</div></div>
+        <div class="kpi"><div class="kpi-label">Tỷ lệ VAT hiệu dụng</div><div class="kpi-value">@(Model.View.VatNetSales > 0m ? (Model.View.VatCollected / Model.View.VatNetSales * 100m).ToString("0.0") + "%" : "—")</div><div class="kpi-sub">Theo cấu hình VAT</div></div>
+      </div>
+      <p class="hint">CSV gồm từng đơn POS trong khoảng: tạm tính, giảm giá, VAT, tổng thanh toán, đã hoàn, doanh thu thuần và VAT thuần.</p>
+    </div>
   </div>
-  <p class="hint">CSV gồm từng đơn POS trong khoảng: tạm tính, giảm giá, VAT, tổng thanh toán, đã hoàn, doanh thu thuần và VAT thuần.</p>
-</section>
+</details>
 
 @section Scripts {
   <script type="module" src="/js/pages/reports/reports.js" asp-append-version="true"></script>
