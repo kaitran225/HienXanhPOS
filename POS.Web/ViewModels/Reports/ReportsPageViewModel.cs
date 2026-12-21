@@ -4,6 +4,7 @@ namespace POS.Web.ViewModels.Reports;
 
 public sealed class ReportsPageViewModel
 {
+    public sealed record ItemRow(string Name, int Quantity, decimal Revenue, decimal? UnitCost, decimal? Cost, decimal? Profit, decimal? MarginPercent);
     public SalesReportResult Report { get; init; } = new();
     public string Range { get; init; } = "today";
     public string From { get; init; } = string.Empty;
@@ -16,4 +17,5 @@ public sealed class ReportsPageViewModel
     public decimal VatCollected { get; init; }
     public decimal VatNetSales { get; init; }
     public int VatOrderCount { get; init; }
+    public IReadOnlyList<ItemRow> ItemRows { get; init; } = Array.Empty<ItemRow>();
 }

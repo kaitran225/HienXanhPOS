@@ -18,10 +18,16 @@
     string Vnd(decimal value) => String.Format(vn, "{0:N0} ₫", value);
 }
 <div class="toolbar-row reports-toolbar">
-  <div class="segmented reports-range">
+  <div class="segmented reports-range" role="group" aria-label="Khoảng thời gian báo cáo">
     <a class="segmented-item @(Model.View.Range == "today" ? "active" : "")" href="/reports?range=today">Hôm nay</a>
+    <a class="segmented-item @(Model.View.Range == "yesterday" ? "active" : "")" href="/reports?range=yesterday">Hôm qua</a>
     <a class="segmented-item @(Model.View.Range == "week" ? "active" : "")" href="/reports?range=week">7 ngày</a>
+    <a class="segmented-item @(Model.View.Range == "thisweek" ? "active" : "")" href="/reports?range=thisweek">Tuần này</a>
     <a class="segmented-item @(Model.View.Range == "month" ? "active" : "")" href="/reports?range=month">30 ngày</a>
+    <a class="segmented-item @(Model.View.Range == "thismonth" ? "active" : "")" href="/reports?range=thismonth">Tháng này</a>
+    <a class="segmented-item @(Model.View.Range == "lastmonth" ? "active" : "")" href="/reports?range=lastmonth">Tháng trước</a>
+    <a class="segmented-item @(Model.View.Range == "year" ? "active" : "")" href="/reports?range=year">Năm nay</a>
+    <a class="segmented-item @(Model.View.Range == "all" ? "active" : "")" href="/reports?range=all">Tất cả</a>
   </div>
   <form method="get" class="report-date-filter">
     <input type="hidden" name="range" value="custom">
@@ -30,6 +36,11 @@
     <input type="date" name="to" class="input" value="@Model.View.To" aria-label="Đến ngày">
     <button type="submit" class="btn btn-secondary btn-sm">Xem</button>
   </form>
+  <div class="report-exports" role="group" aria-label="Xuất báo cáo">
+    <a class="btn btn-secondary btn-sm" href="/reports?handler=ExportCsv&from=@Model.View.From&to=@Model.View.To">Xuất CSV</a>
+    <a class="btn btn-secondary btn-sm" href="/reports?handler=ExportExcel&from=@Model.View.From&to=@Model.View.To">Xuất Excel</a>
+    <button type="button" class="btn btn-secondary btn-sm" data-action="print-report">In / PDF</button>
+  </div>
 </div>
 <div class="kpi-grid kpi-strip">
   <div class="kpi"><div class="kpi-label">Doanh thu • @VnDate(Model.View.From) → @VnDate(Model.View.To)</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", s.TotalRevenue)</div><div class="kpi-sub">POS @String.Format(vn, "{0:N0} ₫", s.PosRevenue) · Sổ bán hàng thủ công @String.Format(vn, "{0:N0} ₫", s.SalesLogRevenue)</div></div>
@@ -128,6 +139,31 @@
   </div>
 </section>
 <section class="card">
+  <div class="section-title"><h2>Chi tiết hiệu quả theo món</h2><span class="hint">@Model.View.ItemRows.Count món</span></div>
+  @if (Model.View.ItemRows.Count == 0) { <p class="hint">Chưa có dữ liệu món trong khoảng này.</p> }
+  else
+  {
+    <div class="schema-table-wrap" tabindex="0" role="region" aria-label="Chi tiết hiệu quả theo món">
+      <table class="schema-table">
+        <thead><tr><th>Món</th><th class="num">SL</th><th class="num">Doanh thu</th><th class="num">Giá vốn</th><th class="num">Lợi nhuận</th><th class="num">Biên</th></tr></thead>
+        <tbody>
+          @foreach (var row in Model.View.ItemRows)
+          {
+            <tr>
+              <td class="schema-table-name">@row.Name</td>
+              <td class="num">@row.Quantity</td>
+              <td class="num">@Vnd(row.Revenue)</td>
+              <td class="num">@(row.Cost.HasValue ? Vnd(row.Cost.Value) : "—")</td>
+              <td class="num">@(row.Profit.HasValue ? Vnd(row.Profit.Value) : "—")</td>
+              <td class="num">@(row.MarginPercent.HasValue ? row.MarginPercent.Value.ToString("0.0") + "%" : "—")</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+<section class="card">
   <div class="section-title"><h2>Top món bán chạy</h2></div>
   @if (top.Count == 0) { <p class="hint">Chưa có đơn hàng hoặc số liệu bán trong khoảng thời gian này.</p> }
   else
@@ -162,3 +198,7 @@
   </div>
   <p class="hint">CSV gồm từng đơn POS trong khoảng: tạm tính, giảm giá, VAT, tổng thanh toán, đã hoàn, doanh thu thuần và VAT thuần.</p>
 </section>
+
+@section Scripts {
+  <script type="module" src="/js/pages/reports/reports.js" asp-append-version="true"></script>
+}

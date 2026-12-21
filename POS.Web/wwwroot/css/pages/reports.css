@@ -68,3 +68,10 @@
   .report-split { grid-template-columns: 1fr; }
   .report-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.reports-range { flex: 1 1 520px; max-width: none; overflow-x: auto; flex-wrap: nowrap; }
+.report-exports { display: flex; flex-wrap: wrap; gap: 6px; }
+.report-exports .btn { white-space: nowrap; }
+@media print {
+  .reports-toolbar, .bottom-nav, .toast-root { display: none !important; }
+}
