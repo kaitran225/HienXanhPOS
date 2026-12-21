@@ -77,7 +77,7 @@
               <div><strong>@e.EntryDate</strong> — @e.Description <span class="finance-amount finance-amount-in">+@String.Format(vn, "{0:N0} ₫", e.Income)</span></div>
               <div class="row-actions">
                 <a class="btn btn-secondary btn-sm" href="/finance?tab=entry&type=income&editId=@e.Id">Sửa</a>
-                <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" data-confirm="Xoá dòng thu chi &quot;@e.Description&quot;? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
               </div>
             </div>
           }
@@ -99,7 +99,7 @@
               <div><strong>@e.EntryDate</strong> — @e.Description <span class="finance-amount finance-amount-out">-@String.Format(vn, "{0:N0} ₫", e.Expense)</span></div>
               <div class="row-actions">
                 <a class="btn btn-secondary btn-sm" href="/finance?tab=entry&type=expense&editId=@e.Id">Sửa</a>
-                <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" data-confirm="Xoá dòng thu chi &quot;@e.Description&quot;? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
               </div>
             </div>
           }

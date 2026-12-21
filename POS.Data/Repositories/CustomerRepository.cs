@@ -90,12 +90,13 @@ public sealed class CustomerRepository : ICustomerRepository
     {
         await using var conn = _factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var cmd = conn.CreateTextCommand("UPDATE customer SET name = @Name, email = @Email, address = @Address, point = @Point WHERE phone_number = @PhoneNumber");
+        await using var cmd = conn.CreateTextCommand("UPDATE customer SET name = @Name, phone_number = @PhoneNumber, email = @Email, address = @Address, point = @Point WHERE id = @Id");
         cmd.Parameters.AddWithValue("@Name", (object?)customer.Name ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@PhoneNumber", customer.PhoneNumber ?? "");
         cmd.Parameters.AddWithValue("@Email", (object?)customer.Email ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Address", (object?)customer.Address ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Point", customer.Point);
-        cmd.Parameters.AddWithValue("@PhoneNumber", customer.PhoneNumber ?? "");
+        cmd.Parameters.AddWithValue("@Id", customer.Id);
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 

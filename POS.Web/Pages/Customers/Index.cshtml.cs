@@ -36,7 +36,7 @@ public sealed class IndexModel(SearchCustomersHandler searchHandler, SaveCustome
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveCustomerRequest(
-            string.IsNullOrWhiteSpace(EditPhone) ? null : 0, Name, PhoneNumber, Email, Address, Point), ct);
+            string.IsNullOrWhiteSpace(EditPhone) ? null : 0, Name, PhoneNumber, Email, Address, Point, EditPhone), ct);
         if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editPhone = EditPhone }); }
         Toast = "Đã lưu khách hàng";
         return RedirectToPage(new { tab = "list", q = Q });

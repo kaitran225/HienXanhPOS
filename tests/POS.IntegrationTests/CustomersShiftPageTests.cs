@@ -32,6 +32,20 @@ public sealed class CustomersShiftPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         Assert.Contains("Nguyễn Văn A", System.Net.WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync()));
 
+        var saveHandler = _factory.Services.GetRequiredService<SaveCustomerHandler>();
+        var edit = await saveHandler.HandleAsync(new SaveCustomerRequest(null, "Nguyễn Văn B", "0907654321", null, null, 12, "0901234567"));
+        Assert.True(edit.IsSuccess, edit.Error?.Message);
+        var repo = _factory.Services.GetRequiredService<POS.Core.Contracts.ICustomerRepository>();
+        Assert.Null(await repo.GetByPhoneAsync("0901234567"));
+        var updated = await repo.GetByPhoneAsync("0907654321");
+        Assert.NotNull(updated);
+        Assert.Equal("Nguyễn Văn B", updated!.Name);
+        Assert.Equal(12, updated.Point);
+        var second = await saveHandler.HandleAsync(new SaveCustomerRequest(null, "Khách khác", "0900000000", null, null, 0));
+        Assert.True(second.IsSuccess, second.Error?.Message);
+        var conflict = await saveHandler.HandleAsync(new SaveCustomerRequest(null, "Trùng", "0907654321", null, null, 0, "0900000000"));
+        Assert.False(conflict.IsSuccess);
+        Assert.Equal("conflict", conflict.Error!.Code);
         var missing = await _factory.Services.GetRequiredService<DeleteCustomerHandler>().HandleAsync("0999999999");
         Assert.False(missing.IsSuccess);
         Assert.Equal("not_found", missing.Error!.Code);

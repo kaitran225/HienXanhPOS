@@ -28,7 +28,7 @@
         <div><strong>@d.Name</strong> <span class="muted">@d.Percentage% • @d.StartDate.ToString("dd/MM/yyyy") → @d.EndDate.ToString("dd/MM/yyyy") @(d.IsDisabled ? "• tắt" : "")</span></div>
         <div class="row-actions">
           <a class="btn btn-secondary btn-sm" href="/menu/discounts?editId=@d.Id">Sửa</a>
-          <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+          <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id" data-confirm="Xoá mã giảm giá &quot;@d.Name&quot;? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
         </div>
       </div>
     }

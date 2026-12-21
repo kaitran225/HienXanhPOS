@@ -19,7 +19,7 @@
         <strong>@c.Name</strong>
         <div class="row-actions">
           <a class="btn btn-secondary btn-sm" href="/menu/categories?editId=@c.Id">Sửa</a>
-          <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+          <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" data-confirm="Xoá danh mục &quot;@c.Name&quot;? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
         </div>
       </div>
     }

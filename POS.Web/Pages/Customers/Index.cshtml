@@ -45,7 +45,7 @@
           </div>
           <div class="row-actions">
             <a class="btn btn-secondary btn-sm" href="/customers?tab=entry&editPhone=@Uri.EscapeDataString(c.PhoneNumber)">Sửa</a>
-            <form method="post" asp-page-handler="Delete" asp-route-phoneNumber="@c.PhoneNumber"><button type="submit" class="btn btn-ghost btn-sm customer-delete" aria-label="Xoá khách hàng">
+            <form method="post" asp-page-handler="Delete" asp-route-phoneNumber="@c.PhoneNumber" data-confirm="Xoá khách hàng &quot;@name&quot; (@c.PhoneNumber)? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-ghost btn-sm customer-delete" aria-label="Xoá khách hàng">
               <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá
             </button></form>
           </div>

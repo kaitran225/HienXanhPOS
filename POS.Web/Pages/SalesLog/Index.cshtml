@@ -37,7 +37,7 @@
             <span class="num sales-total">@String.Format(vn, "{0:N0} ₫", e.LineTotal)</span>
             <div class="row-actions">
               <a class="btn btn-secondary btn-sm" href="/saleslog?tab=entry&editId=@e.Id">Sửa</a>
-              <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id"><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+              <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" data-confirm="Xoá dòng bán &quot;@e.ItemName&quot; ngày @e.SaleDate? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
             </div>
           </div>
         }
