@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using POS.Core.Contracts;
 using POS.Web.Options;
 using POS.Application.Features.Music;
 using POS.Web.Services;
@@ -11,22 +12,88 @@ namespace POS.Web.Controllers.Api;
 public sealed record YoutubeConvertRequest(string? Url);
 public sealed record YoutubeBatchRequest(List<string>? Urls);
 public sealed record RenameTrackRequest(string? FileName, string? Name);
+public sealed record MusicTagRequest(string? Name);
+public sealed record TrackTagsRequest(string? FileName, List<int>? TagIds);
 
 [ApiController]
 [Route("api/music")]
-public sealed class MusicController(ConvertYoutubeHandler handler, MusicConversionJobStore jobs, IWebHostEnvironment env, IOptions<MusicOptions> options) : ControllerBase
+public sealed class MusicController(
+    ConvertYoutubeHandler handler,
+    MusicConversionJobStore jobs,
+    IWebHostEnvironment env,
+    IOptions<MusicOptions> options,
+    IMusicTagRepository tagRepository) : ControllerBase
 {
     [HttpGet("tracks")]
-    public IActionResult Tracks() => Ok(MusicLibrary.List(env, options.Value));
+    public async Task<IActionResult> Tracks(CancellationToken ct)
+    {
+        var tracks = MusicLibrary.List(env, options.Value);
+        var map = await tagRepository.GetTrackTagsAsync(ct);
+        return Ok(tracks.Select(t => t with { TagIds = map.TryGetValue(t.Id, out var ids) ? ids : Array.Empty<int>() }));
+    }
 
     [HttpPost("tracks/rename")]
     [ValidateAntiForgeryToken]
-    public IActionResult RenameTrack([FromBody] RenameTrackRequest request)
+    public async Task<IActionResult> RenameTrack([FromBody] RenameTrackRequest request, CancellationToken ct)
     {
+        var original = MusicLibrary.List(env, options.Value)
+            .FirstOrDefault(t => string.Equals(t.Id, request.FileName, StringComparison.OrdinalIgnoreCase));
         var result = MusicLibrary.Rename(env, options.Value, request.FileName, request.Name);
-        return result.Ok
-            ? Ok(result.Track)
-            : StatusCode(result.StatusCode, new { error = result.Error, code = result.StatusCode == 409 ? "duplicate" : "invalid" });
+        if (!result.Ok) return StatusCode(result.StatusCode, new { error = result.Error, code = result.StatusCode == 409 ? "duplicate" : "invalid" });
+        if (result.Track is not null && original is not null && !string.Equals(original.Id, result.Track.Id, StringComparison.Ordinal))
+            await tagRepository.RenameTrackAsync(original.Id, result.Track.Id, ct);
+        var ids = result.Track is null ? Array.Empty<int>() : await tagRepository.GetTrackTagIdsAsync(result.Track.Id, ct);
+        return Ok(result.Track is null ? null : result.Track with { TagIds = ids });
+    }
+    [HttpGet("tags")]
+    public async Task<IActionResult> Tags(CancellationToken ct) => Ok(await tagRepository.GetAllAsync(ct));
+    [HttpPost("tags")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddTag([FromBody] MusicTagRequest request, CancellationToken ct)
+    {
+        var name = NormalizeTagName(request.Name);
+        if (name is null) return BadRequest(new { error = "Nhập tên thẻ (tối đa 40 ký tự).", code = "validation" });
+        if ((await tagRepository.GetAllAsync(ct)).Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+            return Conflict(new { error = "Thẻ này đã tồn tại.", code = "duplicate" });
+        var created = await tagRepository.AddAsync(name, ct);
+        return Ok(created);
+    }
+    [HttpPut("tags/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RenameTag(int id, [FromBody] MusicTagRequest request, CancellationToken ct)
+    {
+        var name = NormalizeTagName(request.Name);
+        if (name is null) return BadRequest(new { error = "Nhập tên thẻ (tối đa 40 ký tự).", code = "validation" });
+        if (await tagRepository.GetByIdAsync(id, ct) is null)
+            return NotFound(new { error = "Không tìm thấy thẻ.", code = "not_found" });
+        if ((await tagRepository.GetAllAsync(ct)).Any(t => t.Id != id && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+            return Conflict(new { error = "Thẻ này đã tồn tại.", code = "duplicate" });
+        if (!await tagRepository.RenameAsync(id, name, ct))
+            return NotFound(new { error = "Không tìm thấy thẻ.", code = "not_found" });
+        return Ok(new { id, name });
+    }
+    [HttpDelete("tags/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteTag(int id, CancellationToken ct) =>
+        await tagRepository.DeleteAsync(id, ct)
+            ? Ok(new { ok = true })
+            : NotFound(new { error = "Không tìm thấy thẻ.", code = "not_found" });
+    [HttpPut("tracks/tags")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetTrackTags([FromBody] TrackTagsRequest request, CancellationToken ct)
+    {
+        var track = MusicLibrary.List(env, options.Value)
+            .FirstOrDefault(t => string.Equals(t.Id, request.FileName, StringComparison.OrdinalIgnoreCase));
+        if (track is null) return NotFound(new { error = "Không tìm thấy bài hát.", code = "not_found" });
+        var ids = (request.TagIds ?? new List<int>()).Where(id => id > 0).Distinct().ToList();
+        await tagRepository.SetTrackTagsAsync(track.Id, ids, ct);
+        var saved = await tagRepository.GetTrackTagIdsAsync(track.Id, ct);
+        return Ok(new { fileName = track.Id, tagIds = saved });
+    }
+    private static string? NormalizeTagName(string? raw)
+    {
+        var name = System.Text.RegularExpressions.Regex.Replace((raw ?? string.Empty).Trim(), @"\s+", " ");
+        return name.Length is > 0 and <= 40 ? name : null;
     }
 
     [HttpPost("youtube")]

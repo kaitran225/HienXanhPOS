@@ -1,7 +1,10 @@
 import { apiFetch, getCsrfToken } from '../../core/api.js';
+import { createMusicTags } from './tags.js';
 
 const dataEl = document.querySelector('#music-data');
 const initialTracks = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+const tagsEl = document.querySelector('#music-tags-data');
+const initialTags = tagsEl ? JSON.parse(tagsEl.textContent || '[]') : [];
 const nowRoot = document.querySelector('#music-now');
 const listRoot = document.querySelector('#music-list-wrap');
 const countRoot = document.querySelector('#music-count');
@@ -26,7 +29,7 @@ const audio = new Audio();
 audio.preload = 'metadata';
 
 const state = {
-  tracks: initialTracks.map((t) => ({ ...t, isLocal: false })),
+  tracks: initialTracks.map((t) => ({ ...t, isLocal: false, tagIds: Array.isArray(t.tagIds) ? t.tagIds.map(Number) : [] })),
   currentId: null,
   shuffle: false,
   repeat: 'all',
@@ -41,6 +44,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 const fmtTime = (s) => { const v = Math.max(0, Math.floor(Number(s) || 0)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
 const currentTrack = () => state.tracks.find((t) => t.id === state.currentId) || null;
+const tagStore = createMusicTags({
+  initialTags,
+  getTracks: () => state.tracks,
+  onChange: () => renderAll(),
+  esc,
+  icon
+});
 
 function renderNow() {
   const track = currentTrack();
@@ -84,28 +94,36 @@ function renderNow() {
 function renderList() {
   if (countRoot) countRoot.textContent = String(state.tracks.length);
   clearBtn?.classList.toggle('hidden', state.tracks.length === 0);
-  if (!state.tracks.length) {
+  const tracks = tagStore.visible(state.tracks);
+  if (!tracks.length) {
+    const hasTracks = state.tracks.length > 0;
     listRoot.innerHTML = `<div class="music-empty">
-      <div class="music-drop-icon">${icon('music')}</div>
-      <strong>Chưa có bài hát nào</strong>
-      <p class="hint">Chuyển link YouTube sang MP3 hoặc thêm tệp từ thiết bị.</p>
+      <div class="music-drop-icon">${icon(hasTracks ? 'tag' : 'music')}</div>
+      <strong>${hasTracks ? 'Không có bài phù hợp thẻ' : 'Chưa có bài hát nào'}</strong>
+      <p class="hint">${hasTracks ? 'Chọn thẻ khác hoặc “Tất cả” để xem toàn bộ danh sách.' : 'Chuyển link YouTube sang MP3 hoặc thêm tệp từ thiết bị.'}</p>
     </div>`;
+    tagStore.renderBar();
     return;
   }
-  listRoot.innerHTML = `<div class="music-list">${state.tracks.map((t) => {
+  listRoot.innerHTML = `<div class="music-list">${tracks.map((t) => {
     const active = t.id === state.currentId;
     const playing = active && !audio.paused;
+    const isBlob = String(t.url || '').startsWith('blob:');
     return `<div class="music-track ${active ? 'active' : ''}" data-track-id="${esc(t.id)}">
       <button type="button" class="music-track-play" data-action="track-play" data-id="${esc(t.id)}" aria-label="Phát hoặc tạm dừng">${icon(playing ? 'pause' : 'play', 'icon-sm')}</button>
       <div>
         <div class="music-track-title">${esc(t.name)}</div>
-        <div class="music-track-sub">${esc(t.isLocal ? 'YouTube MP3' : 'Tệp nhạc')}</div>
+        <div class="music-track-sub"><span>${esc(t.isLocal ? 'YouTube MP3' : 'Tệp nhạc')}</span>${tagStore.chipsFor(t)}</div>
       </div>
       <span class="music-track-dur">${fmtTime(t.duration || 0)}</span>
-      ${String(t.url || '').startsWith('blob:') ? '' : `<button type="button" class="icon-btn" data-action="track-rename" data-id="${esc(t.id)}" aria-label="Đổi tên bài">${icon('edit', 'icon-sm')}</button>`}
-      <button type="button" class="icon-btn" data-action="track-remove" data-id="${esc(t.id)}" aria-label="Xoá khỏi danh sách">${icon('trash', 'icon-sm')}</button>
+      <div class="music-track-actions">
+        ${isBlob ? '' : `<button type="button" class="icon-btn" data-action="track-tags" data-id="${esc(t.id)}" aria-label="Gắn thẻ cho bài">${icon('tag', 'icon-sm')}</button>`}
+        ${isBlob ? '' : `<button type="button" class="icon-btn" data-action="track-rename" data-id="${esc(t.id)}" aria-label="Đổi tên bài">${icon('edit', 'icon-sm')}</button>`}
+        <button type="button" class="icon-btn" data-action="track-remove" data-id="${esc(t.id)}" aria-label="Xoá khỏi danh sách">${icon('trash', 'icon-sm')}</button>
+      </div>
     </div>`;
   }).join('')}</div>`;
+  tagStore.renderBar();
 }
 
 function renderAll() {
@@ -129,17 +147,18 @@ function playTrack(id) {
 }
 
 function nextTrack(direction = 1) {
-  if (!state.tracks.length) return;
-  if (state.shuffle && state.tracks.length > 1) {
-    let idx = state.tracks.findIndex((t) => t.id === state.currentId);
+  const tracks = tagStore.visible(state.tracks);
+  if (!tracks.length) return;
+  if (state.shuffle && tracks.length > 1) {
+    let idx = tracks.findIndex((t) => t.id === state.currentId);
     let next = idx;
-    while (next === idx) next = Math.floor(Math.random() * state.tracks.length);
-    playTrack(state.tracks[next].id);
+    while (next === idx) next = Math.floor(Math.random() * tracks.length);
+    playTrack(tracks[next].id);
     return;
   }
-  const idx = state.tracks.findIndex((t) => t.id === state.currentId);
-  const next = (idx + direction + state.tracks.length) % state.tracks.length;
-  playTrack(state.tracks[next].id);
+  const idx = tracks.findIndex((t) => t.id === state.currentId);
+  const next = (idx + direction + tracks.length) % tracks.length;
+  playTrack(tracks[next].id);
 }
 
 audio.addEventListener('timeupdate', () => {
@@ -157,8 +176,9 @@ audio.addEventListener('pause', renderAll);
 audio.addEventListener('ended', () => {
   if (state.repeat === 'one') { audio.currentTime = 0; audio.play(); return; }
   if (state.repeat === 'off' && !state.shuffle) {
-    const idx = state.tracks.findIndex((t) => t.id === state.currentId);
-    if (idx >= state.tracks.length - 1) { renderAll(); return; }
+    const visible = tagStore.visible(state.tracks);
+    const idx = visible.findIndex((t) => t.id === state.currentId);
+    if (idx >= visible.length - 1) { renderAll(); return; }
   }
   nextTrack(1);
 });
@@ -182,8 +202,14 @@ async function refreshTracks() {
     const list = await res.json();
     let changed = false;
     for (const track of list || []) {
-      if (state.tracks.some((t) => t.url === track.url)) continue;
-      state.tracks.push({ ...track, isLocal: true });
+      const existing = state.tracks.find((t) => t.url === track.url || t.id === track.id);
+      const nextTags = Array.isArray(track.tagIds) ? track.tagIds.map(Number) : [];
+      if (existing) {
+        const prevTags = Array.isArray(existing.tagIds) ? existing.tagIds : [];
+        if (nextTags.join(',') !== prevTags.join(',')) { existing.tagIds = nextTags; changed = true; }
+        continue;
+      }
+      state.tracks.push({ ...track, isLocal: true, tagIds: nextTags });
       changed = true;
     }
     if (changed) renderAll();
@@ -196,7 +222,7 @@ function addJobTrack(job) {
   const url = '/music/' + encodeURIComponent(job.fileName);
   if (state.tracks.some((t) => t.url === url)) return null;
   const name = job.fileName.replace(/\.mp3$/i, '');
-  const track = { id: job.fileName, name, url, isLocal: true, duration: 0 };
+  const track = { id: job.fileName, name, url, isLocal: true, duration: 0, tagIds: [] };
   state.tracks.unshift(track);
   renderAll();
   return track;
@@ -388,7 +414,10 @@ document.addEventListener('click', (event) => {
   const play = event.target.closest('[data-action="track-play"]');
   if (play) { playTrack(play.dataset.id); return; }
   if (event.target.closest('[data-action="player-toggle"]')) {
-    if (!state.currentId && state.tracks.length) playTrack(state.tracks[0].id);
+    if (!state.currentId && state.tracks.length) {
+      const first = tagStore.visible(state.tracks)[0] || state.tracks[0];
+      playTrack(first.id);
+    }
     else if (audio.paused) audio.play(); else audio.pause();
     return;
   }

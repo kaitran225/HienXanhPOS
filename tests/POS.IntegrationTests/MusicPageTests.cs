@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using POS.Application.Common;
 using POS.Application.Features.Music;
 using Xunit;
@@ -59,6 +60,76 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
             var res = await handler.HandleAsync(bad);
             Assert.False(res.IsSuccess, bad);
             Assert.Equal("invalid_url", res.Error!.Code);
+        }
+    }
+    [Fact]
+    public async Task Music_tags_crud_and_track_assignment_persist()
+    {
+        using var client = await AuthTestHelper.LoginClientAsync(_factory);
+        var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
+        var env = _factory.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+        var opts = _factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.MusicOptions>>().Value;
+        var dir = Path.IsPathRooted(opts.OutputPath) ? opts.OutputPath : Path.Combine(env.ContentRootPath, opts.OutputPath);
+        Directory.CreateDirectory(dir);
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var file = $"__tagtest-{suffix}.mp3";
+        var renamedFile = $"__tagtest-renamed-{suffix}.mp3";
+        var full = Path.Combine(dir, file);
+        var renamedFull = Path.Combine(dir, renamedFile);
+        await File.WriteAllBytesAsync(full, new byte[] { 1, 2, 3 });
+        try
+        {
+            var noToken = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/music/tags", "{\"name\":\"Khác\"}"));
+            Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
+            var bad = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/music/tags", "{\"name\":\"   \"}", token));
+            Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+            var created = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/music/tags", "{\"name\":\"  Chill   tối\"}", token));
+            Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+            using var createdDoc = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+            var tagId = createdDoc.RootElement.GetProperty("id").GetInt32();
+            Assert.Equal("Chill tối", createdDoc.RootElement.GetProperty("name").GetString());
+            var duplicate = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/music/tags", "{\"name\":\"chill TỐI\"}", token));
+            Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+
+            var assign = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Put, "/api/music/tracks/tags", $"{{\"fileName\":\"{file}\",\"tagIds\":[{tagId}]}}", token));
+            Assert.Equal(HttpStatusCode.OK, assign.StatusCode);
+            using (var tracksDoc = JsonDocument.Parse(await client.GetStringAsync("/api/music/tracks")))
+            {
+                var track = tracksDoc.RootElement.EnumerateArray().First(t => t.GetProperty("id").GetString() == file);
+                Assert.Equal(tagId, track.GetProperty("tagIds")[0].GetInt32());
+            }
+            var missingTrack = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Put, "/api/music/tracks/tags", "{\"fileName\":\"missing.mp3\",\"tagIds\":[]}", token));
+            Assert.Equal(HttpStatusCode.NotFound, missingTrack.StatusCode);
+            var page = await client.GetStringAsync("/music");
+            Assert.Contains("music-tags-data", page);
+            Assert.Contains("Chill tối", page);
+
+            var renameTag = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Put, $"/api/music/tags/{tagId}", "{\"name\":\"Lo-fi\"}", token));
+            Assert.Equal(HttpStatusCode.OK, renameTag.StatusCode);
+            Assert.Contains("Lo-fi", await client.GetStringAsync("/api/music/tags"));
+            var renameTrack = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Post, "/api/music/tracks/rename",
+                $"{{\"fileName\":\"{file}\",\"name\":\"{Path.GetFileNameWithoutExtension(renamedFile)}\"}}", token));
+            Assert.Equal(HttpStatusCode.OK, renameTrack.StatusCode);
+            using (var tracksDoc = JsonDocument.Parse(await client.GetStringAsync("/api/music/tracks")))
+            {
+                var track = tracksDoc.RootElement.EnumerateArray().First(t => t.GetProperty("id").GetString() == renamedFile);
+                Assert.Equal(tagId, track.GetProperty("tagIds")[0].GetInt32());
+            }
+
+            var deleted = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Delete, $"/api/music/tags/{tagId}", "{}", token));
+            Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+            using (var tracksDoc = JsonDocument.Parse(await client.GetStringAsync("/api/music/tracks")))
+            {
+                var track = tracksDoc.RootElement.EnumerateArray().First(t => t.GetProperty("id").GetString() == renamedFile);
+                Assert.Empty(track.GetProperty("tagIds").EnumerateArray());
+            }
+            var deleteAgain = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Delete, $"/api/music/tags/{tagId}", "{}", token));
+            Assert.Equal(HttpStatusCode.NotFound, deleteAgain.StatusCode);
+        }
+        finally
+        {
+            if (File.Exists(full)) File.Delete(full);
+            if (File.Exists(renamedFull)) File.Delete(renamedFull);
         }
     }
 }
