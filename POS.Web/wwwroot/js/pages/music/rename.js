@@ -1,6 +1,6 @@
 import { getCsrfToken } from '../../core/api.js';
 
-export function createMusicRename({ state, audio, renderAll }) {
+export function createMusicRename({ state, audio, renderAll, onRenamed }) {
   const modal = document.querySelector('#rename-modal');
   const form = document.querySelector('#rename-form');
   const input = document.querySelector('#rename-input');
@@ -63,6 +63,7 @@ export function createMusicRename({ state, audio, renderAll }) {
       }
       close();
       renderAll();
+      onRenamed?.();
       window.hxToast?.('Đã đổi tên bài hát.');
     } catch (err) {
       if (error) error.textContent = err.message;

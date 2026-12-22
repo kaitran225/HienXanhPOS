@@ -27,6 +27,14 @@ export function createMusicEq({ audio }) {
   let gainNode = null;
   let filters = [];
   let volume = 0.8;
+  let gestureResumeBound = false;
+
+  function resumeOnGesture() {
+    if (gestureResumeBound) return;
+    gestureResumeBound = true;
+    const resume = () => { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); };
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, resume, { passive: true }));
+  }
 
   function loadState() {
     try {
@@ -54,6 +62,7 @@ export function createMusicEq({ audio }) {
 
   function ensure() {
     if (!ctx) {
+      if (!state.enabled) return;
       try {
         const Ctor = window.AudioContext || window.webkitAudioContext;
         if (!Ctor) return;
@@ -83,7 +92,10 @@ export function createMusicEq({ audio }) {
         return;
       }
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+      resumeOnGesture();
+    }
     applyFilters();
   }
 

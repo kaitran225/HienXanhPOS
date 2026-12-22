@@ -16,7 +16,8 @@
 
 .music-dock { position: fixed; z-index: 68; left: 254px; right: 18px; bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); padding: 8px 10px 10px; }
 .music-dock-inner { display: flex; align-items: center; gap: 10px; position: relative; padding-bottom: 5px; }
-.music-dock-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: transparent; border: 0; padding: 0; text-align: left; color: var(--text); border-radius: 12px; }
+.music-dock-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: transparent; border: 0; padding: 0; text-align: left; color: var(--text); border-radius: 12px; font: inherit; cursor: pointer; }
+.music-dock-art .icon { width: 20px; height: 20px; }
 .music-dock-art { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
 .music-dock-meta { min-width: 0; display: flex; flex-direction: column; }
 .music-dock-meta strong { font-size: calc(13.5px * var(--type-scale)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
