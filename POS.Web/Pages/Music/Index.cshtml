@@ -8,6 +8,22 @@
 
 <section class="page-panel" hidden="@(isPlayer ? null : "hidden")">
   <div id="music-now"></div>
+  <section class="card music-eq" id="music-eq" aria-label="Equalizer 20 dải">
+    <div class="music-eq-head">
+      <div>
+        <div class="section-title"><h2>Equalizer 20 dải</h2></div>
+        <p class="hint" id="music-eq-readout">Kéo các thanh để chỉnh âm thanh.</p>
+      </div>
+      <div class="row-actions music-eq-presets">
+        <button type="button" class="btn btn-secondary btn-sm" data-eq-preset="flat">Phẳng</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-eq-preset="bass">Trầm</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-eq-preset="vocal">Giọng hát</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-eq-preset="treble">Cao</button>
+        <button type="button" class="btn btn-secondary btn-sm music-eq-toggle" id="music-eq-toggle" aria-pressed="false">Bật EQ</button>
+      </div>
+    </div>
+    <div id="music-eq-bars" class="music-eq-bars" role="group" aria-label="20 dải tần equalizer"></div>
+  </section>
   <div class="card">
     <div class="section-title">
       <h2>Danh sách phát (<span id="music-count">0</span>)</h2>

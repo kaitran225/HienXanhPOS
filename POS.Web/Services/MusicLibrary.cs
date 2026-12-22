@@ -7,6 +7,7 @@ namespace POS.Web.Services;
 public sealed record MusicTrackDto(string Id, string Name, string Url, bool IsLocal, IReadOnlyList<int>? TagIds = null);
 
 public sealed record MusicRenameResult(bool Ok, MusicTrackDto? Track, string? Error, int StatusCode);
+public sealed record MusicDeleteResult(bool Ok, string? FileName, string? Error, int StatusCode);
 
 public static class MusicLibrary
 {
@@ -75,5 +76,27 @@ public static class MusicLibrary
             File.Move(source, target);
         var track = new MusicTrackDto(Path.GetFileName(target), Path.GetFileNameWithoutExtension(target), BuildUrl(webRoot, target), true);
         return new MusicRenameResult(true, track, null, 200);
+    }
+    public static MusicDeleteResult Remove(IWebHostEnvironment env, MusicOptions options, string? fileName)
+    {
+        var output = OutputDirectory(env, options);
+        if (string.IsNullOrWhiteSpace(fileName) || !string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal))
+            return new MusicDeleteResult(false, null, "Không tìm thấy bài hát.", 404);
+        var existing = List(env, options).FirstOrDefault(t => string.Equals(t.Id, fileName, StringComparison.OrdinalIgnoreCase));
+        if (existing is null)
+            return new MusicDeleteResult(false, null, "Không tìm thấy bài hát.", 404);
+        var full = Path.GetFullPath(Path.Combine(output, existing.Id));
+        var root = Path.GetFullPath(output) + Path.DirectorySeparatorChar;
+        if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(full))
+            return new MusicDeleteResult(false, null, "Không tìm thấy bài hát.", 404);
+        try
+        {
+            File.Delete(full);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new MusicDeleteResult(false, null, "Không xoá được tệp nhạc. Kiểm tra quyền truy cập tệp.", 409);
+        }
+        return new MusicDeleteResult(true, existing.Id, null, 200);
     }
 }

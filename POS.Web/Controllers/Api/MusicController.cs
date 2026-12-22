@@ -14,6 +14,7 @@ public sealed record YoutubeBatchRequest(List<string>? Urls);
 public sealed record RenameTrackRequest(string? FileName, string? Name);
 public sealed record MusicTagRequest(string? Name);
 public sealed record TrackTagsRequest(string? FileName, List<int>? TagIds);
+public sealed record TrackDeleteRequest(string? FileName, bool All);
 
 [ApiController]
 [Route("api/music")]
@@ -44,6 +45,31 @@ public sealed class MusicController(
             await tagRepository.RenameTrackAsync(original.Id, result.Track.Id, ct);
         var ids = result.Track is null ? Array.Empty<int>() : await tagRepository.GetTrackTagIdsAsync(result.Track.Id, ct);
         return Ok(result.Track is null ? null : result.Track with { TagIds = ids });
+    }
+    [HttpDelete("tracks")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteTrack([FromBody] TrackDeleteRequest request, CancellationToken ct)
+    {
+        if (request.All)
+        {
+            var all = MusicLibrary.List(env, options.Value);
+            var removed = 0;
+            foreach (var track in all)
+            {
+                var result = MusicLibrary.Remove(env, options.Value, track.Id);
+                if (!result.Ok) continue;
+                await tagRepository.SetTrackTagsAsync(track.Id, Array.Empty<int>(), ct);
+                removed++;
+            }
+            return Ok(new { ok = true, removed });
+        }
+        var existing = MusicLibrary.List(env, options.Value)
+            .FirstOrDefault(t => string.Equals(t.Id, request.FileName, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return NotFound(new { error = "Không tìm thấy bài hát.", code = "not_found" });
+        var delete = MusicLibrary.Remove(env, options.Value, existing.Id);
+        if (!delete.Ok) return StatusCode(delete.StatusCode, new { error = delete.Error, code = "delete_failed" });
+        await tagRepository.SetTrackTagsAsync(existing.Id, Array.Empty<int>(), ct);
+        return Ok(new { ok = true, fileName = existing.Id, removed = 1 });
     }
     [HttpGet("tags")]
     public async Task<IActionResult> Tags(CancellationToken ct) => Ok(await tagRepository.GetAllAsync(ct));
