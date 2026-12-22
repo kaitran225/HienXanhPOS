@@ -56,6 +56,7 @@ builder.Services.AddSingleton<IRefundRepository, RefundRepository>();
 builder.Services.AddSingleton<IAnalyticsRepository, AnalyticsRepository>();
 builder.Services.AddSingleton<IFinanceRepository, FinanceRepository>();
 builder.Services.AddSingleton<ISalesLogRepository, SalesLogRepository>();
+builder.Services.AddSingleton<IMusicTagRepository, MusicTagRepository>();
 builder.Services.AddSingleton<IIngredientRepository, IngredientRepository>();
 builder.Services.AddSingleton<IRecipeRepository, RecipeRepository>();
 builder.Services.AddSingleton<ReceiptBuilder>();

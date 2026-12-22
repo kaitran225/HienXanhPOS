@@ -4,7 +4,7 @@ using POS.Web.Options;
 
 namespace POS.Web.Services;
 
-public sealed record MusicTrackDto(string Id, string Name, string Url, bool IsLocal);
+public sealed record MusicTrackDto(string Id, string Name, string Url, bool IsLocal, IReadOnlyList<int>? TagIds = null);
 
 public sealed record MusicRenameResult(bool Ok, MusicTrackDto? Track, string? Error, int StatusCode);
 

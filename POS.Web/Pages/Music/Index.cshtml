@@ -20,6 +20,7 @@
         </button>
       </div>
     </div>
+    <div id="music-tag-bar" class="music-tag-bar" aria-label="Lọc theo thẻ"></div>
     <div id="music-list-wrap"></div>
   </div>
 </section>
@@ -84,6 +85,54 @@
     </div>
   </form>
 </div>
+<div id="track-tags-modal" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="track-tags-title">
+  <div class="backdrop" data-action="track-tags-cancel"></div>
+  <form class="modal-card" id="track-tags-form">
+    <div class="modal-head">
+      <div>
+        <h2 id="track-tags-title">Thẻ của bài hát</h2>
+        <p id="track-tags-track"></p>
+      </div>
+      <button type="button" class="icon-btn" data-action="track-tags-cancel" aria-label="Đóng">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div id="track-tags-options" class="music-tag-options"></div>
+    <div class="music-tag-quick-add">
+      <input id="track-tag-new" class="input" maxlength="40" placeholder="Thêm thẻ mới…" aria-label="Tên thẻ mới" autocomplete="off">
+      <button type="button" class="btn btn-secondary btn-sm" id="track-tag-add">+ Tạo thẻ</button>
+    </div>
+    <div class="form-error" id="track-tags-error" role="alert"></div>
+    <div class="row-actions">
+      <button type="button" class="btn btn-ghost" data-action="track-tags-cancel">Huỷ</button>
+      <button type="submit" class="btn btn-primary" id="track-tags-save">Lưu thẻ</button>
+    </div>
+  </form>
+</div>
+<div id="tag-manager-modal" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="tag-manager-title">
+  <div class="backdrop" data-action="tag-manager-cancel"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="tag-manager-title">Quản lý thẻ</h2>
+        <p>Thêm, đổi tên hoặc xoá thẻ dùng cho danh sách nhạc.</p>
+      </div>
+      <button type="button" class="icon-btn" data-action="tag-manager-cancel" aria-label="Đóng">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <form id="tag-manager-add-form" class="music-tag-quick-add">
+      <input id="tag-manager-new" class="input" maxlength="40" placeholder="Tên thẻ mới…" aria-label="Tên thẻ mới" autocomplete="off" required>
+      <button type="submit" class="btn btn-primary btn-sm">+ Thêm thẻ</button>
+    </form>
+    <div class="form-error" id="tag-manager-error" role="alert"></div>
+    <div id="tag-manager-list" class="music-tag-manager-list"></div>
+    <div class="row-actions">
+      <button type="button" class="btn btn-ghost" data-action="tag-manager-cancel">Đóng</button>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="music-tags-data">@Html.Raw(Model.TagsJson)</script>
 <script type="application/json" id="music-data">@Html.Raw(Model.TracksJson)</script>
 @section Scripts {
   <script type="module" src="/js/pages/music/convert.js" asp-append-version="true"></script>
