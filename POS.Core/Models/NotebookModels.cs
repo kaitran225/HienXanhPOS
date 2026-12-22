@@ -9,6 +9,8 @@ public sealed class FinanceEntry
     public decimal Expense { get; set; }
     public string? Note { get; set; }
     public string EntryKind { get; set; } = "normal";
+    public string ExpenseKind { get; set; } = "other";
+    public int? IngredientEntryId { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
