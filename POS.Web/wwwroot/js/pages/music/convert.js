@@ -466,6 +466,7 @@ restorePlayback({
   audio,
   beforePlay: () => eq.ensure()
 });
+bridge.syncMedia();
 renderAll();
 resumeRunningJobs();
 refreshTracks();

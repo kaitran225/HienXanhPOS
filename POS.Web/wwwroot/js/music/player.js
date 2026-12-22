@@ -1,6 +1,9 @@
-export const musicAudio = new Audio();
-musicAudio.preload = 'metadata';
-musicAudio.setAttribute('playsinline', '');
+export const musicAudio = window.__hxMusicAudio || new Audio();
+if (!window.__hxMusicAudio) {
+  musicAudio.preload = 'metadata';
+  musicAudio.setAttribute('playsinline', '');
+  window.__hxMusicAudio = musicAudio;
+}
 
 const STORAGE_KEY = 'hx-music-playback-v1';
 let lastMetaId = null;
@@ -69,6 +72,18 @@ export function restorePlayback({ saved, tracks, state, audio, beforePlay, onBlo
   const track = (tracks || []).find((t) => t.id === saved.track.id) || (tracks || []).find((t) => t.url === saved.track.url);
   if (!track || !isPlayableTrack(track)) return null;
   state.currentId = track.id;
+  const boot = window.__hxMusicBoot;
+  const booted = Boolean(boot && boot.url === track.url && window.__hxMusicAudio === audio);
+  if (booted) {
+    if (saved.playing) {
+      beforePlay?.();
+      if (audio.paused) {
+        const bootPromise = audio.play();
+        if (bootPromise && typeof bootPromise.catch === 'function') bootPromise.catch(() => onBlocked?.());
+      }
+    }
+    return track;
+  }
   audio.src = track.url;
   audio.volume = saved.volume;
   const position = Math.max(0, Number(saved.position) || 0);
