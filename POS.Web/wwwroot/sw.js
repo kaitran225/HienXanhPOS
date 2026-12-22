@@ -1,4 +1,4 @@
-﻿const CACHE = 'hienxanh-pos-v69';
+﻿const CACHE = 'hienxanh-pos-v70';
 const SHELL = [
   '/css/tokens.css',
   '/css/base.css',
@@ -6,6 +6,7 @@ const SHELL = [
   '/css/components.css',
   '/css/motion.css',
   '/js/theme-init.js',
+  '/js/music-boot.js',
   '/manifest.webmanifest',
   '/offline.html',
   '/images/brand/logo-light.png',
@@ -44,6 +45,22 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
   // Never intercept audio/range streaming: partial responses must stay uncached.
   if (request.destination === 'audio' || request.headers.has('range') || url.pathname.startsWith('/music/')) return;
+  // Serve the early audio resume script from cache immediately before parsing the page.
+  if (url.pathname === '/js/music-boot.js') {
+    event.respondWith(
+      caches.match('/js/music-boot.js').then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put('/js/music-boot.js', copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(async () => (await caches.match('/offline.html')) || new Response('Offline', {

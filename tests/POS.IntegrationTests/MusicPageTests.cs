@@ -35,6 +35,7 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/api/music/tracks")).StatusCode);
         var dashboard = System.Net.WebUtility.HtmlDecode(await anon.GetStringAsync("/"));
         Assert.Contains("music-bento", dashboard);
+        Assert.Contains("/js/music-boot.js", dashboard);
         Assert.Contains("music/background.js", await anon.GetStringAsync("/js/shell.js"));
 
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
