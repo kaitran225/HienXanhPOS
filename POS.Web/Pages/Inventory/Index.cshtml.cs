@@ -1,12 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using POS.Application.Abstractions;
+using POS.Application.Abstractions.Persistence;
 using POS.Application.Features.Inventory;
 using POS.Web.ViewModels.Inventory;
 
 namespace POS.Web.Pages.Inventory;
 
-public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IBusinessClock clock) : PageModel
+public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
 {
     public sealed class BulkImportRow
     {
@@ -40,10 +41,13 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? UseReason { get; set; }
     [BindProperty] public string? Supplier { get; set; }
     [BindProperty] public int? EditId { get; set; }
+    [BindProperty] public bool PostToFinance { get; set; } = true;
     [BindProperty] public decimal? RemainingQty { get; set; }
     [BindProperty] public decimal? OpenedShelfLifeDays { get; set; }
+    [BindProperty] public bool BulkPostToFinance { get; set; } = true;
     [BindProperty] public string? BulkPurchaseDate { get; set; }
     [BindProperty] public string? BulkSupplier { get; set; }
+    public IReadOnlySet<int> FinanceLinkedIds { get; private set; } = new HashSet<int>();
     [BindProperty] public List<BulkImportRow> BulkRows { get; set; } = new();
     [BindProperty] public int InfoId { get; set; }
     [BindProperty] public string InfoName { get; set; } = string.Empty;
@@ -95,13 +99,14 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         }
         var catalogItem = entry.IngredientId.HasValue ? View.Catalog.FirstOrDefault(c => c.Id == entry.IngredientId.Value) : null;
         OpenedShelfLifeDays = entry.OpenedShelfLifeDays > 0m ? entry.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
+        PostToFinance = FinanceLinkedIds.Contains(entry.Id);
     }
 
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
             EditId, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note,
-            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor, RemainingQty, OpenedShelfLifeDays), ct);
+            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor, RemainingQty, OpenedShelfLifeDays, PostToFinance: PostToFinance), ct);
         if (!result.IsSuccess)
         {
             Error = result.Error!.Message;
@@ -147,7 +152,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
             }
             var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
                 null, row.ItemName, unit, row.Quantity, row.UnitPrice, row.TotalPrice, purchaseDate, row.ExpiryDate, row.Note,
-                Supplier: BulkSupplier, SubUnit: subUnit, SubFactor: subFactor), ct);
+                Supplier: BulkSupplier, SubUnit: subUnit, SubFactor: subFactor, PostToFinance: BulkPostToFinance), ct);
             if (result.IsSuccess) saved++;
             else errors.Add($"Dòng {i + 1} ({row.ItemName ?? "?"}): {result.Error!.Message}");
         }
@@ -192,6 +197,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         Soon = businessToday.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var result = await getHandler.HandleAsync(null, null, ct);
         var ingredientEntries = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>();
+        var financeEntries = await financeRepo.GetFinanceAsync(null, null, ct).ConfigureAwait(false);
+        FinanceLinkedIds = financeEntries.Where(e => e.IngredientEntryId.HasValue).Select(e => e.IngredientEntryId!.Value).ToHashSet();
         var batchesByIngredient = ingredientEntries
             .Where(e => e.IngredientId.HasValue)
             .GroupBy(e => e.IngredientId!.Value)

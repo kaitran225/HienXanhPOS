@@ -5,6 +5,7 @@ namespace POS.Application.Abstractions.Persistence;
 public interface IFinanceRepository
 {
     Task<IReadOnlyList<FinanceEntry>> GetFinanceAsync(string? from, string? to, CancellationToken cancellationToken = default);
+    Task<FinanceEntry?> GetFinanceByIngredientEntryIdAsync(int ingredientEntryId, CancellationToken cancellationToken = default);
     Task<FinanceEntry> AddFinanceAsync(FinanceEntry entry, CancellationToken cancellationToken = default);
     Task<bool> UpdateFinanceAsync(FinanceEntry entry, CancellationToken cancellationToken = default);
     Task DeleteFinanceAsync(int id, CancellationToken cancellationToken = default);

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using POS.Application.Abstractions;
+using POS.Application.Abstractions.Persistence;
 using POS.Application.Features.Finance;
 using POS.Application.Features.Menu;
 using POS.Core.Contracts;
@@ -12,6 +13,7 @@ public sealed class IndexModel(
     GetFinanceHandler getHandler,
     SaveFinanceHandler saveHandler,
     DeleteFinanceHandler deleteHandler,
+    IFinanceRepository financeRepo,
     GetMenuCatalogHandler menuHandler,
     CostBreakdownService costBreakdown,
     ISalesReportService reportService,
@@ -50,6 +52,7 @@ public sealed class IndexModel(
     [BindProperty] public string? Description { get; set; }
     [BindProperty] public string EntryType { get; set; } = "income";
     [BindProperty] public string EntryKind { get; set; } = "normal";
+    [BindProperty] public string ExpenseKind { get; set; } = "other";
     [BindProperty] public decimal Amount { get; set; }
     [BindProperty] public string? Note { get; set; }
     [TempData] public string? Toast { get; set; }
@@ -86,9 +89,16 @@ public sealed class IndexModel(
             var e = View.Entries.FirstOrDefault(x => x.Id == editId.Value);
             if (e is not null)
             {
+                if (e.IngredientEntryId.HasValue)
+                {
+                    Error = SaveFinanceHandler.LinkedInventoryMessage;
+                    ActiveTab = "list";
+                    return;
+                }
                 EditId = e.Id; EntryDate = e.EntryDate; Description = e.Description; Note = e.Note;
                 EntryType = e.Income > 0m ? "income" : "expense";
                 EntryKind = string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase) ? "capital" : "normal";
+                ExpenseKind = string.Equals(e.ExpenseKind, "ingredient", StringComparison.OrdinalIgnoreCase) ? "ingredient" : "other";
                 Amount = e.Income > 0m ? e.Income : e.Expense;
             }
         }
@@ -96,9 +106,21 @@ public sealed class IndexModel(
     public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
     {
         var isExpense = string.Equals(EntryType, "expense", StringComparison.OrdinalIgnoreCase);
+        if (isExpense && !EditId.HasValue && Amount > 0m)
+        {
+            var expenseDate = string.IsNullOrWhiteSpace(EntryDate)
+                ? clock.BusinessToday().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+                : EntryDate.Trim();
+            var dayEntries = await financeRepo.GetFinanceAsync(expenseDate, expenseDate, ct).ConfigureAwait(false);
+            if (dayEntries.Any(e => e.IngredientEntryId.HasValue && e.Expense == Amount))
+            {
+                Error = "Khoản chi này đã được ghi tự động từ Nhập nguyên liệu cùng ngày và số tiền. Sửa tại Kho → Nhập nguyên liệu thay vì nhập trùng.";
+                return RedirectToPage(new { tab = "entry", type = "expense" });
+            }
+        }
         var income = isExpense ? 0m : Amount;
         var expense = isExpense ? Amount : 0m;
-        var result = await saveHandler.HandleAsync(new SaveFinanceRequest(EditId, EntryDate, Description, income, expense, Note, EntryKind), ct);
+        var result = await saveHandler.HandleAsync(new SaveFinanceRequest(EditId, EntryDate, Description, income, expense, Note, EntryKind, isExpense ? ExpenseKind : null), ct);
         if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", type = isExpense ? "expense" : "income", editId = EditId }); }
         Toast = isExpense ? "Đã lưu khoản chi" : (string.Equals(EntryKind, "capital", StringComparison.OrdinalIgnoreCase) ? "Đã lưu vốn góp" : "Đã lưu khoản thu");
         return RedirectToPage(new { tab = "list" });

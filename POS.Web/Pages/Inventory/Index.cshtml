@@ -270,6 +270,14 @@
         <div class="field"><label for="finished-date">Dùng hết</label><input id="finished-date" name="FinishedDate" type="date" class="input" value="@Model.FinishedDate"></div>
         <div class="field"><label for="use-reason">Lý do dùng</label><input id="use-reason" name="UseReason" class="input" value="@Model.UseReason" placeholder="Pha chế / Hết hạn..."></div>
         <div class="field"><label for="note">Ghi chú</label><input id="note" name="Note" class="input" value="@Model.Note"></div>
+        <div class="field ingredient-field-wide">
+          <label class="check-field" for="post-finance">
+            <input type="checkbox" id="post-finance" name="PostToFinance" value="true" checked="@(Model.PostToFinance ? "checked" : null)">
+            <input type="hidden" name="PostToFinance" value="false">
+            <span>Ghi vào Thu chi</span>
+          </label>
+          <p class="hint">Tự tạo/cập nhật khoản chi “Nhập nguyên liệu” trong Thu chi. Bỏ chọn nếu chỉ theo dõi kho.</p>
+        </div>
       </div>
       <div class="modal-actions">
         @if (Model.EditId.HasValue)
@@ -342,6 +350,10 @@
                       @if (!string.IsNullOrWhiteSpace(item.OpenedDate)) { <span class="badge badge-info">Đã mở</span> }
                       @{ var itemCountdown = ExpiryCountdown(item.ExpiryDate, item.FinishedDate); }
                       @if (itemCountdown is not null) { <span class="badge @itemCountdown.Value.Cls">@itemCountdown.Value.Label</span> }
+                      @if (Model.FinanceLinkedIds.Contains(item.Id))
+                      {
+                        <a class="badge badge-info" href="/finance?tab=list" title="Đã ghi tự động vào Thu chi">Thu chi</a>
+                      }
                     </div>
                     <div class="ingredient-facts">
                       <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>

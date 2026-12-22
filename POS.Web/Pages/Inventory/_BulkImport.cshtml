@@ -10,6 +10,12 @@
         <div class="field"><label for="bulk-date">Ngày nhập</label><input id="bulk-date" name="BulkPurchaseDate" type="date" class="input" value="@(Model.BulkPurchaseDate ?? Model.Today)"></div>
         <div class="field"><label for="bulk-supplier">Nhà cung cấp</label><input id="bulk-supplier" name="BulkSupplier" class="input" value="@Model.BulkSupplier" placeholder="Dùng chung cho các dòng"></div>
       </div>
+      <label class="check-field" for="bulk-post-finance">
+        <input type="checkbox" id="bulk-post-finance" name="BulkPostToFinance" value="true" checked="@(Model.BulkPostToFinance ? "checked" : null)">
+        <input type="hidden" name="BulkPostToFinance" value="false">
+        <span>Ghi vào Thu chi</span>
+      </label>
+      <p class="hint">Mỗi dòng nhập tự tạo một khoản chi “Nhập nguyên liệu” trong Thu chi. Bỏ chọn nếu chỉ theo dõi kho.</p>
       <datalist id="bulk-ingredient-list">
         @foreach (var c in Model.View.Catalog)
         {

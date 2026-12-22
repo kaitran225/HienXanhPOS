@@ -1,3 +1,5 @@
+using System.Globalization;
+using POS.Application.Abstractions;
 using POS.Application.Abstractions.Persistence;
 using POS.Application.Common;
 using POS.Core.Contracts;
@@ -29,7 +31,8 @@ public sealed record SaveIngredientRequest(
     string? SubUnit = null,
     decimal? SubFactor = null,
     decimal? RemainingQty = null,
-    decimal? OpenedShelfLifeDays = null);
+    decimal? OpenedShelfLifeDays = null,
+    bool PostToFinance = true);
 
 public sealed class IngredientConversionInput
 {
@@ -49,7 +52,7 @@ public sealed class GetInventoryHandler(IIngredientRepository repo)
     }
 }
 
-public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCostService costService)
+public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCostService costService, IFinanceRepository financeRepo, IBusinessClock clock)
 {
     public async Task<Result<int>> HandleAsync(SaveIngredientRequest request, CancellationToken ct = default)
     {
@@ -109,8 +112,50 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
         }
         if (subUnit is not null && subFactor is not null && entry.IngredientId.HasValue)
             await repo.UpsertIngredientConversionAsync(entry.IngredientId.Value, standardUnit, subUnit, subFactor.Value, ct).ConfigureAwait(false);
+        await SyncFinanceAsync(entry, request.PostToFinance, ct).ConfigureAwait(false);
         await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
         return Result<int>.Success(entry.Id);
+    }
+    private async Task SyncFinanceAsync(IngredientEntry entry, bool postToFinance, CancellationToken ct)
+    {
+        var linked = await financeRepo.GetFinanceByIngredientEntryIdAsync(entry.Id, ct).ConfigureAwait(false);
+        if (!postToFinance || entry.TotalPrice <= 0m)
+        {
+            if (linked is not null) await financeRepo.DeleteFinanceAsync(linked.Id, ct).ConfigureAwait(false);
+            return;
+        }
+        var date = !string.IsNullOrWhiteSpace(entry.PurchaseDate)
+            ? entry.PurchaseDate.Trim()
+            : clock.BusinessToday().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var description = $"Nhập nguyên liệu: {entry.ItemName} ({entry.Quantity.ToString("0.##", CultureInfo.InvariantCulture)} {entry.Unit})";
+        var noteParts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(entry.Supplier)) noteParts.Add("NCC: " + entry.Supplier);
+        if (!string.IsNullOrWhiteSpace(entry.Note)) noteParts.Add(entry.Note);
+        var note = noteParts.Count > 0 ? string.Join(" • ", noteParts) : null;
+        if (linked is null)
+        {
+            await financeRepo.AddFinanceAsync(new FinanceEntry
+            {
+                EntryDate = date,
+                Description = description,
+                Income = 0m,
+                Expense = entry.TotalPrice,
+                Note = note,
+                EntryKind = "normal",
+                ExpenseKind = "ingredient",
+                IngredientEntryId = entry.Id
+            }, ct).ConfigureAwait(false);
+            return;
+        }
+        linked.EntryDate = date;
+        linked.Description = description;
+        linked.Income = 0m;
+        linked.Expense = entry.TotalPrice;
+        linked.Note = note;
+        linked.EntryKind = "normal";
+        linked.ExpenseKind = "ingredient";
+        linked.IngredientEntryId = entry.Id;
+        await financeRepo.UpdateFinanceAsync(linked, ct).ConfigureAwait(false);
     }
 }
 
@@ -140,11 +185,13 @@ public sealed class OpenIngredientHandler(IIngredientRepository repo, IRecipeCos
         return Result<int>.Success(newId.Value);
     }
 }
-public sealed class DeleteIngredientHandler(IIngredientRepository repo, IRecipeCostService costService)
+public sealed class DeleteIngredientHandler(IIngredientRepository repo, IRecipeCostService costService, IFinanceRepository financeRepo)
 {
     public async Task<Result> HandleAsync(int id, CancellationToken ct = default)
     {
+        var linked = await financeRepo.GetFinanceByIngredientEntryIdAsync(id, ct).ConfigureAwait(false);
         await repo.DeleteIngredientAsync(id, ct).ConfigureAwait(false);
+        if (linked is not null) await financeRepo.DeleteFinanceAsync(linked.Id, ct).ConfigureAwait(false);
         await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }

@@ -31,7 +31,7 @@
     <div class="kpi"><div class="kpi-label">Vốn góp</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.Capital)</div><div class="kpi-sub">Tách khỏi doanh thu</div></div>
     <div class="kpi"><div class="kpi-label">Tổng chi</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.Expense)</div><div class="kpi-sub">@Model.View.Entries.Count(e => e.Expense > 0m) khoản chi</div></div>
     <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.Balance)</div><div class="kpi-sub">Tổng thu + Vốn góp − Tổng chi</div></div>
-    <div class="kpi"><div class="kpi-label">Chi phí ước tính</div><div class="kpi-value">@(Model.EstimatedCost.HasValue ? String.Format(vn, "{0:N0} ₫", Model.EstimatedCost.Value) : "—")</div><div class="kpi-sub">Theo ly bán ra@(Model.EstimatedCostMissing > 0 ? $" • thiếu {Model.EstimatedCostMissing} món" : "")</div></div>
+    <div class="kpi"><div class="kpi-label">Chi phí ước tính</div><div class="kpi-value">@(Model.EstimatedCost.HasValue ? String.Format(vn, "{0:N0} ₫", Model.EstimatedCost.Value) : "—")</div><div class="kpi-sub">Theo công thức@(Model.EstimatedCostMissing > 0 ? $" • thiếu {Model.EstimatedCostMissing} món" : "") • không trừ vào Tổng chi</div></div>
   </div>
   @if (Model.HasComparison)
   {
@@ -79,10 +79,21 @@
           @foreach (var e in expenseEntries)
           {
             <div class="data-row">
-              <div><strong>@e.EntryDate</strong> — @e.Description <span class="finance-amount finance-amount-out">-@String.Format(vn, "{0:N0} ₫", e.Expense)</span></div>
+              <div><strong>@e.EntryDate</strong> — @e.Description
+                @if (e.IngredientEntryId.HasValue) { <a class="badge badge-info" href="/inventory?tab=imports&editId=@e.IngredientEntryId" title="Khoản chi tự động từ lần nhập kho">Từ kho</a> }
+                else if (string.Equals(e.ExpenseKind, "ingredient", StringComparison.OrdinalIgnoreCase)) { <span class="badge badge-warning">Nguyên liệu</span> }
+                <span class="finance-amount finance-amount-out">-@String.Format(vn, "{0:N0} ₫", e.Expense)</span>
+              </div>
               <div class="row-actions">
-                <a class="btn btn-secondary btn-sm" href="/finance?tab=entry&type=expense&editId=@e.Id">Sửa</a>
-                <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" data-confirm="Xoá dòng thu chi &quot;@e.Description&quot;? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+                @if (e.IngredientEntryId.HasValue)
+                {
+                  <span class="hint">Tự động từ Kho</span>
+                }
+                else
+                {
+                  <a class="btn btn-secondary btn-sm" href="/finance?tab=entry&type=expense&editId=@e.Id">Sửa</a>
+                  <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" data-confirm="Xoá dòng thu chi &quot;@e.Description&quot;? Hành động này không thể hoàn tác."><button type="submit" class="btn btn-secondary btn-sm">Xoá</button></form>
+                }
               </div>
             </div>
           }
@@ -110,7 +121,20 @@
             <option value="capital" selected="@(string.Equals(Model.EntryKind, "capital", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Vốn chủ sở hữu (góp vốn)</option>
           </select>
         </div>
+        @if (isExpense)
+        {
+          <div class="field"><label for="f-expense-kind">Loại chi</label>
+            <select id="f-expense-kind" name="ExpenseKind" class="input">
+              <option value="other" selected="@(!string.Equals(Model.ExpenseKind, "ingredient", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Chi khác / vận hành</option>
+              <option value="ingredient" selected="@(string.Equals(Model.ExpenseKind, "ingredient", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Nguyên liệu</option>
+            </select>
+          </div>
+        }
       </div>
+      @if (isExpense)
+      {
+        <p class="hint">Mua nguyên liệu nên nhập tại <a href="/inventory?tab=imports">Kho → Nhập nguyên liệu</a> để tự ghi vào Thu chi và theo dõi tồn kho. Hệ thống chặn ghi trùng cùng ngày và số tiền.</p>
+      }
       <div class="modal-actions">
         <a class="btn btn-secondary" href="/finance?tab=list">Huỷ</a>
         <button type="submit" class="btn btn-primary">Lưu khoản @(isExpense ? "chi" : "thu")</button>
