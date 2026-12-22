@@ -1,3 +1,4 @@
+import { enhanceIngredientCombo } from './ingredient-combo.js';
 // Bulk ingredient import: add/remove independent rows, auto-fill unit and total.
 const rows = document.querySelector('#bulk-import-rows');
 const template = document.querySelector('#bulk-row-template');
@@ -26,6 +27,7 @@ document.addEventListener('click', (event) => {
     row.innerHTML = row.innerHTML.replaceAll('__index__', String(rows.querySelectorAll('.bulk-import-row').length));
     rows.appendChild(row);
     reindexBulk();
+    enhanceIngredientCombo(row.querySelector('[data-bulk-name]'), 'bulk-ingredient-list');
     row.querySelector('[data-bulk-name]')?.focus();
     return;
   }
@@ -58,4 +60,5 @@ document.addEventListener('change', (event) => {
     if (value && Array.from(unit.options).some((o) => o.value === value)) unit.value = value;
   }
 });
+rows?.querySelectorAll('[data-bulk-name]').forEach((input) => enhanceIngredientCombo(input, 'bulk-ingredient-list'));
 reindexBulk();

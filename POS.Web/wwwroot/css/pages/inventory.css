@@ -233,3 +233,25 @@ details.master-batch-card[open] .master-batch-caret { transform: rotate(180deg);
 .master-kanban-col[data-master-col="soon"] { background: color-mix(in srgb, var(--warning) 11%, var(--surface)); border-color: color-mix(in srgb, var(--warning) 40%, var(--border)); }
 .master-kanban-col[data-master-col="done"] { background: color-mix(in srgb, var(--error) 9%, var(--surface)); border-color: color-mix(in srgb, var(--error) 34%, var(--border)); }
 .master-kanban-col .master-kb-body { width: 100%; }
+
+/* Ingredient combobox: explicit dropdown that also works on mobile/PWA where datalist UI is absent */
+.ingredient-combo { position: relative; width: 100%; min-width: 0; }
+.ingredient-combo > .input { width: 100%; padding-right: 44px; }
+.ingredient-combo-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: calc(100% - 8px); min-height: 36px; max-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.ingredient-combo-toggle:hover, .ingredient-combo.open .ingredient-combo-toggle { background: var(--surface-2); color: var(--text); }
+.ingredient-combo-toggle .icon { transform: rotate(90deg); transition: transform .15s ease; }
+.ingredient-combo.open .ingredient-combo-toggle .icon { transform: rotate(-90deg); }
+.ingredient-combo-menu { position: absolute; z-index: 80; top: calc(100% + 4px); left: 0; right: 0; max-height: 270px; overflow: auto; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.ingredient-combo-menu[hidden] { display: none !important; }
+.ingredient-combo-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 7px 9px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.ingredient-combo-option:hover, .ingredient-combo-option.active, .ingredient-combo-option:focus-visible { background: var(--surface-2); }
+.ingredient-combo-option strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ingredient-combo-option span { color: var(--muted); font-size: calc(11px * var(--type-scale)); flex: none; }
+.ingredient-combo-empty { padding: 9px; color: var(--muted); font-size: calc(12px * var(--type-scale)); }
+.bulk-import-row .ingredient-combo { min-width: 0; }
+@media (max-width: 1100px) {
+  .bulk-import-row .ingredient-combo { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .ingredient-combo-menu { position: static; margin-top: 4px; max-height: 240px; }
+}

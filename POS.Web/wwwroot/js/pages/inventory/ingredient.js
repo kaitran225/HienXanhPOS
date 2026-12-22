@@ -1,3 +1,4 @@
+import { enhanceIngredientCombo } from './ingredient-combo.js';
 // Ingredient detail modal, search filters, packaging sub-unit conversion and total sync.
 document.addEventListener('click', (event) => {
   if (event.target.closest('summary [data-action="open-modal"], summary a')) event.preventDefault();
@@ -253,6 +254,7 @@ if (importNameInput && importUnitSelect) {
   });
 }
 
+if (importNameInput) enhanceIngredientCombo(importNameInput, 'ingredient-name-list');
 syncAllSubunits();
 
 // Kanban column visibility: let users hide columns; persisted across visits.
