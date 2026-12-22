@@ -256,6 +256,7 @@ function canAutoRefresh() {
   if (!SAFE_SYNC_PATHS.has(url.pathname)) return false;
   if (url.searchParams.get('tab') === 'entry' || url.searchParams.has('editId') || url.searchParams.has('editPhone') || url.searchParams.has('handler')) return false;
   if (document.body.classList.contains('modal-open') || document.querySelector('.modal-root.open')) return false;
+  if (window.__hxMusicAudio && !window.__hxMusicAudio.paused && !window.__hxMusicAudio.ended) return false;
   const active = document.activeElement;
   if (active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)) return false;
   return true;

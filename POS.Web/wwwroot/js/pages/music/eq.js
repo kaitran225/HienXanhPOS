@@ -34,6 +34,9 @@ export function createMusicEq({ audio }) {
     gestureResumeBound = true;
     const resume = () => { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); };
     ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, resume, { passive: true }));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+    window.addEventListener('pageshow', resume);
+    audio.addEventListener('play', resume);
   }
 
   function loadState() {
@@ -85,6 +88,7 @@ export function createMusicEq({ audio }) {
         gainNode.connect(ctx.destination);
         // HTMLMediaElement volume can still be applied upstream; keep it at 1 and use our gain node.
         audio.volume = 1;
+        resumeOnGesture();
       } catch {
         ctx = null;
         gainNode = null;
