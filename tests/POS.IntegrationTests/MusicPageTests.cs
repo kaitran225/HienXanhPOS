@@ -125,6 +125,16 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
             }
             var deleteAgain = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Delete, $"/api/music/tags/{tagId}", "{}", token));
             Assert.Equal(HttpStatusCode.NotFound, deleteAgain.StatusCode);
+
+            var deleteTrack = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Delete, "/api/music/tracks", $"{{\"fileName\":\"{renamedFile}\"}}", token));
+            Assert.Equal(HttpStatusCode.OK, deleteTrack.StatusCode);
+            Assert.False(File.Exists(renamedFull));
+            using (var tracksDoc = JsonDocument.Parse(await client.GetStringAsync("/api/music/tracks")))
+            {
+                Assert.DoesNotContain(tracksDoc.RootElement.EnumerateArray(), t => t.GetProperty("id").GetString() == renamedFile);
+            }
+            var deleteTrackAgain = await client.SendAsync(AuthTestHelper.Json(HttpMethod.Delete, "/api/music/tracks", $"{{\"fileName\":\"{renamedFile}\"}}", token));
+            Assert.Equal(HttpStatusCode.NotFound, deleteTrackAgain.StatusCode);
         }
         finally
         {

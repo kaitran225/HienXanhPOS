@@ -54,3 +54,24 @@
   .music-tag-manage { margin-left: 0; }
   .music-track-sub { gap: 3px; }
 }
+
+/* Lightweight 20-band player equalizer */
+.music-eq { display: grid; gap: 10px; padding: 10px 14px 12px; margin-bottom: 12px; }
+.music-eq-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.music-eq-head .section-title { margin: 0 0 2px; }
+.music-eq-head h2 { font-size: calc(14px * var(--type-scale)); margin: 0; }
+.music-eq-head .hint { margin: 0; font-size: calc(11px * var(--type-scale)); }
+.music-eq-presets { gap: 4px; align-items: center; }
+.music-eq-presets .btn { min-height: 28px; padding: 0 9px; font-size: calc(11px * var(--type-scale)); }
+.music-eq-toggle.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.music-eq-bars { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 4px; align-items: end; padding: 10px 8px 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+.music-eq:not(.is-on) .music-eq-bars { opacity: .72; }
+.music-eq-band { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.music-eq-band input[type="range"] { writing-mode: vertical-lr; direction: rtl; width: 100%; max-width: 22px; height: 112px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.music-eq-label { min-height: 12px; color: var(--muted); font-family: var(--font-mono); font-size: calc(9px * var(--type-scale)); line-height: 1.1; white-space: nowrap; }
+@media (max-width: 620px) {
+  .music-eq { padding: 9px 10px 10px; }
+  .music-eq-bars { gap: 1px; padding: 8px 4px 4px; }
+  .music-eq-band input[type="range"] { height: 96px; }
+  .music-eq-presets .btn { padding: 0 7px; }
+}

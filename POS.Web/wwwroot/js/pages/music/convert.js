@@ -1,5 +1,7 @@
 import { apiFetch, getCsrfToken } from '../../core/api.js';
 import { createMusicTags } from './tags.js';
+import { createMusicRename } from './rename.js';
+import { createMusicEq } from './eq.js';
 
 const dataEl = document.querySelector('#music-data');
 const initialTracks = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
@@ -20,11 +22,6 @@ const progressText = document.querySelector('#music-yt-progress-text');
 const progressPct = document.querySelector('#music-yt-progress-pct');
 let progressTimer = null;
 const fileInput = document.querySelector('#music-file-input');
-const renameModal = document.querySelector('#rename-modal');
-const renameForm = document.querySelector('#rename-form');
-const renameInput = document.querySelector('#rename-input');
-const renameError = document.querySelector('#rename-error');
-const renameSave = document.querySelector('#rename-save');
 const audio = new Audio();
 audio.preload = 'metadata';
 
@@ -36,7 +33,6 @@ const state = {
   volume: 0.8,
   busy: false,
   addedJobFiles: new Set(),
-  renamingId: null,
   pollTimer: null
 };
 
@@ -51,6 +47,9 @@ const tagStore = createMusicTags({
   esc,
   icon
 });
+const eq = createMusicEq({ audio });
+eq.setVolume(state.volume);
+const rename = createMusicRename({ state, audio, renderAll });
 
 function renderNow() {
   const track = currentTrack();
@@ -135,13 +134,14 @@ function playTrack(id) {
   const track = state.tracks.find((t) => t.id === id);
   if (!track) return;
   if (state.currentId === id) {
-    if (audio.paused) audio.play(); else audio.pause();
+    if (audio.paused) { eq.ensure(); audio.play().catch(() => {}); } else audio.pause();
     renderAll();
     return;
   }
   state.currentId = id;
   audio.src = track.url;
   audio.volume = state.volume;
+  eq.ensure();
   audio.play().catch(() => {});
   try { localStorage.setItem('hx-music-current', id); } catch { /* ignore */ }
 }
@@ -174,7 +174,7 @@ audio.addEventListener('loadedmetadata', () => {
 audio.addEventListener('play', renderAll);
 audio.addEventListener('pause', renderAll);
 audio.addEventListener('ended', () => {
-  if (state.repeat === 'one') { audio.currentTime = 0; audio.play(); return; }
+  if (state.repeat === 'one') { audio.currentTime = 0; eq.ensure(); audio.play().catch(() => {}); return; }
   if (state.repeat === 'off' && !state.shuffle) {
     const visible = tagStore.visible(state.tracks);
     const idx = visible.findIndex((t) => t.id === state.currentId);
@@ -341,76 +341,10 @@ fileInput?.addEventListener('change', () => {
   }
 });
 
-function openRename(id) {
-  const track = state.tracks.find((t) => t.id === id);
-  if (!track || String(track.url || '').startsWith('blob:')) return;
-  state.renamingId = id;
-  if (renameError) renameError.textContent = '';
-  if (renameInput) renameInput.value = track.name || '';
-  renameModal?.classList.add('open');
-  document.body.classList.add('modal-open');
-  setTimeout(() => { renameInput?.focus(); renameInput?.select(); }, 0);
-}
-
-function closeRename() {
-  state.renamingId = null;
-  renameModal?.classList.remove('open');
-  document.body.classList.remove('modal-open');
-}
-
-async function submitRename(event) {
-  event.preventDefault();
-  const track = state.tracks.find((t) => t.id === state.renamingId);
-  if (!track) { closeRename(); return; }
-  const name = (renameInput?.value || '').trim();
-  if (!name) { if (renameError) renameError.textContent = 'Nhập tên mới cho bài hát.'; return; }
-  if (renameError) renameError.textContent = '';
-  if (renameSave) renameSave.disabled = true;
-  try {
-    const token = await getCsrfToken();
-    const res = await fetch('/api/music/tracks/rename', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
-      body: JSON.stringify({ fileName: track.id, name })
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`);
-    const oldId = track.id;
-    const isCurrent = state.currentId === oldId;
-    const wasPlaying = isCurrent && !audio.paused;
-    const position = isCurrent ? audio.currentTime : 0;
-    track.id = data.id;
-    track.name = data.name;
-    track.url = data.url;
-    if (isCurrent) {
-      state.currentId = data.id;
-      audio.src = data.url;
-      const restore = () => {
-        try { audio.currentTime = position; } catch { /* ignore */ }
-        if (wasPlaying) audio.play().catch(() => {});
-      };
-      audio.addEventListener('loadedmetadata', restore, { once: true });
-      try { localStorage.setItem('hx-music-current', data.id); } catch { /* ignore */ }
-    }
-    closeRename();
-    renderAll();
-  } catch (err) {
-    if (renameError) renameError.textContent = err.message;
-  } finally {
-    if (renameSave) renameSave.disabled = false;
-  }
-}
-
-renameForm?.addEventListener('submit', submitRename);
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && renameModal?.classList.contains('open')) closeRename();
-});
-
-document.addEventListener('click', (event) => {
-  if (event.target.closest('[data-action="rename-cancel"]')) { closeRename(); return; }
-  const rename = event.target.closest('[data-action="track-rename"]');
-  if (rename) { openRename(rename.dataset.id); return; }
+document.addEventListener('click', async (event) => {
+  if (event.target.closest('[data-action="rename-cancel"]')) { rename.close(); return; }
+  const renameBtn = event.target.closest('[data-action="track-rename"]');
+  if (renameBtn) { rename.open(renameBtn.dataset.id); return; }
   const play = event.target.closest('[data-action="track-play"]');
   if (play) { playTrack(play.dataset.id); return; }
   if (event.target.closest('[data-action="player-toggle"]')) {
@@ -418,7 +352,7 @@ document.addEventListener('click', (event) => {
       const first = tagStore.visible(state.tracks)[0] || state.tracks[0];
       playTrack(first.id);
     }
-    else if (audio.paused) audio.play(); else audio.pause();
+    else if (audio.paused) { eq.ensure(); audio.play().catch(() => {}); } else audio.pause();
     return;
   }
   if (event.target.closest('[data-action="player-prev"]')) { nextTrack(-1); return; }
@@ -432,6 +366,30 @@ document.addEventListener('click', (event) => {
   const remove = event.target.closest('[data-action="track-remove"]');
   if (remove) {
     const id = remove.dataset.id;
+    const track = state.tracks.find((t) => t.id === id);
+    if (!track) return;
+    const isBlob = String(track.url || '').startsWith('blob:');
+    if (!isBlob) {
+      const ok = window.hxConfirm
+        ? await window.hxConfirm(`Xoá bài “${track.name}” khỏi thư viện nhạc? Tệp MP3 sẽ bị xoá.`, { title: 'Xoá bài hát', confirmLabel: 'Xoá' })
+        : confirm(`Xoá bài “${track.name}” khỏi thư viện nhạc?`);
+      if (!ok) return;
+      try {
+        const token = await getCsrfToken();
+        const res = await fetch('/api/music/tracks', {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
+          body: JSON.stringify({ fileName: id })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`);
+        window.hxToast?.(`Đã xoá “${track.name}”.`);
+      } catch (err) {
+        window.hxToast?.(err.message, 'error');
+        return;
+      }
+    }
     const idx = state.tracks.findIndex((t) => t.id === id);
     if (idx === -1) return;
     state.tracks.splice(idx, 1);
@@ -452,15 +410,32 @@ document.addEventListener('input', (event) => {
   if (event.target.matches('[data-player-volume]')) {
     state.volume = Number(event.target.value);
     audio.volume = state.volume;
+    eq.setVolume(state.volume);
   }
 });
 
 clearBtn?.addEventListener('click', async () => {
   if (!state.tracks.length) return;
   const ok = window.hxConfirm
-    ? await window.hxConfirm('Xoá toàn bộ danh sách phát đang hiển thị?', { title: 'Xoá danh sách phát', confirmLabel: 'Xoá' })
-    : confirm('Xoá toàn bộ danh sách phát đang hiển thị?');
+    ? await window.hxConfirm('Xoá toàn bộ danh sách phát và các tệp MP3 trong thư viện nhạc?', { title: 'Xoá tất cả nhạc', confirmLabel: 'Xoá tất cả' })
+    : confirm('Xoá toàn bộ danh sách phát và các tệp MP3 trong thư viện nhạc?');
   if (!ok) return;
+  if (state.tracks.some((t) => !String(t.url || '').startsWith('blob:'))) {
+    try {
+      const token = await getCsrfToken();
+      const res = await fetch('/api/music/tracks', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
+        body: JSON.stringify({ all: true })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || `Lỗi ${res.status}`);
+    } catch (err) {
+      window.hxToast?.(err.message, 'error');
+      return;
+    }
+  }
   audio.pause();
   audio.removeAttribute('src');
   state.currentId = null;
