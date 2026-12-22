@@ -1,4 +1,4 @@
-import { initMusicDock } from './music/dock.js';
+import { initMusicBackground } from './music/background.js';
 // Theme toggle
 document.querySelectorAll('#theme-btn, [data-theme-toggle]').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -335,4 +335,4 @@ document.addEventListener('keydown', (event) => {
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 });
-initMusicDock();
+initMusicBackground();

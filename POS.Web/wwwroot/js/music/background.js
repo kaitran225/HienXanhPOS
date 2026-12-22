@@ -7,8 +7,8 @@ import {
 } from './player.js';
 import { createMusicEq } from '../pages/music/eq.js';
 
-export function initMusicDock() {
-  if (!document.body || document.querySelector('#music-now') || document.querySelector('#music-dock')) return;
+export function initMusicBackground() {
+  if (!document.body || document.querySelector('#music-now')) return;
   const saved = loadPlaybackState();
   if (!saved || !saved.track || !saved.track.url || !isPlayableTrack(saved.track)) return;
 
@@ -25,30 +25,13 @@ export function initMusicDock() {
     return state.tracks.find((t) => t.id === state.currentId) || state.tracks[0] || null;
   }
 
-  const dock = document.createElement('div');
-  dock.id = 'music-dock';
-  dock.className = 'music-dock';
-  dock.setAttribute('role', 'region');
-  dock.setAttribute('aria-label', 'Trình phát nhạc');
-  dock.innerHTML = `<div class="music-dock-inner">
-      <button type="button" class="music-dock-info" data-dock-action="open" aria-label="Mở trang nhạc">
-        <span class="music-dock-art" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-music"></use></svg></span>
-        <span class="music-dock-meta"><strong data-dock-title></strong><span data-dock-sub></span></span>
-      </button>
-      <div class="music-dock-controls">
-        <button type="button" class="icon-btn" data-dock-action="prev" aria-label="Bài trước"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-prev"></use></svg></button>
-        <button type="button" class="music-play-btn" data-dock-action="toggle" aria-label="Phát hoặc tạm dừng"></button>
-        <button type="button" class="icon-btn" data-dock-action="next" aria-label="Bài sau"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-next"></use></svg></button>
-      </div>
-    </div>
-    <div class="music-dock-progress"><span data-dock-progress></span></div>`;
-  document.body.appendChild(dock);
-  document.body.classList.add('has-player');
-
-  const titleEl = dock.querySelector('[data-dock-title]');
-  const subEl = dock.querySelector('[data-dock-sub]');
-  const toggleBtn = dock.querySelector('[data-dock-action="toggle"]');
-  const progressEl = dock.querySelector('[data-dock-progress]');
+  const bento = document.querySelector('#music-bento');
+  const titleEl = bento?.querySelector('[data-bento-title]');
+  const subEl = bento?.querySelector('[data-bento-sub]');
+  const controlsEl = bento?.querySelector('[data-bento-controls]');
+  const toggleBtn = bento?.querySelector('[data-bento-action="toggle"]');
+  const progressWrap = bento?.querySelector('[data-bento-progress-wrap]');
+  const progressEl = bento?.querySelector('[data-bento-progress]');
   const eq = createMusicEq({ audio });
   eq.setVolume(state.volume);
   let pendingResume = false;
@@ -67,12 +50,15 @@ export function initMusicDock() {
     onNext: () => nextTrack(1)
   });
 
-  function renderDock() {
+  function render() {
+    if (!bento) return;
     const track = currentTrack();
     if (!track) return;
     const playing = !audio.paused && !audio.ended;
     if (titleEl) titleEl.textContent = track.name;
     if (subEl) subEl.textContent = playing ? 'Đang phát' : 'Tạm dừng';
+    if (controlsEl) controlsEl.hidden = false;
+    if (progressWrap) progressWrap.hidden = false;
     if (toggleBtn) {
       toggleBtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${playing ? 'pause' : 'play'}"></use></svg>`;
       toggleBtn.setAttribute('aria-label', playing ? 'Tạm dừng' : 'Phát');
@@ -88,7 +74,7 @@ export function initMusicDock() {
     pendingResume = false;
     eq.ensure();
     const promise = audio.play();
-    if (promise && typeof promise.catch === 'function') promise.catch(() => { pendingResume = true; renderDock(); });
+    if (promise && typeof promise.catch === 'function') promise.catch(() => { pendingResume = true; render(); });
   }
 
   function playTrack(id) {
@@ -100,7 +86,7 @@ export function initMusicDock() {
     eq.ensure();
     playNow();
     bridge.persist();
-    renderDock();
+    render();
   }
 
   function nextTrack(direction, auto = false) {
@@ -121,25 +107,24 @@ export function initMusicDock() {
     playTrack(state.tracks[next].id);
   }
 
-  dock.addEventListener('click', (event) => {
-    const action = event.target.closest('[data-dock-action]')?.dataset.dockAction;
-    if (action === 'toggle') {
-      if (audio.paused) playNow(); else audio.pause();
-    } else if (action === 'prev') {
-      nextTrack(-1);
-    } else if (action === 'next') {
-      nextTrack(1);
-    } else if (action === 'open') {
-      bridge.persist();
-      window.location.href = '/music';
-    }
-  });
+  if (bento) {
+    bento.addEventListener('click', (event) => {
+      const action = event.target.closest('[data-bento-action]')?.dataset.bentoAction;
+      if (action === 'toggle') {
+        if (audio.paused) playNow(); else audio.pause();
+      } else if (action === 'prev') {
+        nextTrack(-1);
+      } else if (action === 'next') {
+        nextTrack(1);
+      }
+    });
+  }
 
-  audio.addEventListener('loadedmetadata', renderDock);
-  audio.addEventListener('play', () => { pendingResume = false; renderDock(); });
-  audio.addEventListener('pause', renderDock);
-  audio.addEventListener('seeked', renderDock);
-  audio.addEventListener('timeupdate', renderDock);
+  audio.addEventListener('loadedmetadata', render);
+  audio.addEventListener('play', () => { pendingResume = false; render(); });
+  audio.addEventListener('pause', render);
+  audio.addEventListener('seeked', render);
+  audio.addEventListener('timeupdate', render);
   audio.addEventListener('ended', () => {
     if (state.repeat === 'one') {
       audio.currentTime = 0;
@@ -148,14 +133,14 @@ export function initMusicDock() {
     }
     if (state.repeat === 'off' && !state.shuffle) {
       const idx = state.tracks.findIndex((t) => t.id === state.currentId);
-      if (idx >= state.tracks.length - 1) { renderDock(); return; }
+      if (idx >= state.tracks.length - 1) { render(); return; }
     }
     nextTrack(1, true);
   });
 
   const kick = (event) => {
-    if (!pendingResume || audio.paused === false) return;
-    if (event.target?.closest?.('[data-dock-action]')) return;
+    if (!pendingResume || !audio.paused) return;
+    if (event.target?.closest?.('[data-bento-action]')) return;
     playNow();
   };
   ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, kick, { passive: true }));
@@ -166,8 +151,8 @@ export function initMusicDock() {
     state,
     audio,
     beforePlay: () => eq.ensure(),
-    onBlocked: () => { pendingResume = true; renderDock(); }
+    onBlocked: () => { pendingResume = true; render(); }
   });
   bridge.syncMedia();
-  renderDock();
+  render();
 }
