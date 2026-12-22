@@ -1,4 +1,4 @@
-﻿const CACHE = 'hienxanh-pos-v66';
+﻿const CACHE = 'hienxanh-pos-v68';
 const SHELL = [
   '/css/tokens.css',
   '/css/base.css',
@@ -42,6 +42,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
+  // Never intercept audio/range streaming: partial responses must stay uncached.
+  if (request.destination === 'audio' || request.headers.has('range') || url.pathname.startsWith('/music/')) return;
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(async () => (await caches.match('/offline.html')) || new Response('Offline', {

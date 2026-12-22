@@ -2,6 +2,7 @@ import { apiFetch, getCsrfToken } from '../../core/api.js';
 import { createMusicTags } from './tags.js';
 import { createMusicRename } from './rename.js';
 import { createMusicEq } from './eq.js';
+import { musicAudio as audio, loadPlaybackState, restorePlayback, createPlaybackBridge } from '../../music/player.js';
 
 const dataEl = document.querySelector('#music-data');
 const initialTracks = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
@@ -22,8 +23,6 @@ const progressText = document.querySelector('#music-yt-progress-text');
 const progressPct = document.querySelector('#music-yt-progress-pct');
 let progressTimer = null;
 const fileInput = document.querySelector('#music-file-input');
-const audio = new Audio();
-audio.preload = 'metadata';
 
 const state = {
   tracks: initialTracks.map((t) => ({ ...t, isLocal: false, tagIds: Array.isArray(t.tagIds) ? t.tagIds.map(Number) : [] })),
@@ -35,6 +34,12 @@ const state = {
   addedJobFiles: new Set(),
   pollTimer: null
 };
+const saved = loadPlaybackState();
+if (saved) {
+  state.volume = saved.volume;
+  state.shuffle = saved.shuffle;
+  state.repeat = saved.repeat;
+}
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
@@ -49,7 +54,14 @@ const tagStore = createMusicTags({
 });
 const eq = createMusicEq({ audio });
 eq.setVolume(state.volume);
-const rename = createMusicRename({ state, audio, renderAll });
+const bridge = createPlaybackBridge({
+  audio,
+  snapshot: () => ({ tracks: state.tracks, track: currentTrack(), volume: state.volume, shuffle: state.shuffle, repeat: state.repeat }),
+  beforePlay: () => eq.ensure(),
+  onPrev: () => nextTrack(-1),
+  onNext: () => nextTrack(1)
+});
+const rename = createMusicRename({ state, audio, renderAll, onRenamed: () => bridge.persist() });
 
 function renderNow() {
   const track = currentTrack();
@@ -143,6 +155,7 @@ function playTrack(id) {
   audio.volume = state.volume;
   eq.ensure();
   audio.play().catch(() => {});
+  bridge.persist();
   try { localStorage.setItem('hx-music-current', id); } catch { /* ignore */ }
 }
 
@@ -178,7 +191,7 @@ audio.addEventListener('ended', () => {
   if (state.repeat === 'off' && !state.shuffle) {
     const visible = tagStore.visible(state.tracks);
     const idx = visible.findIndex((t) => t.id === state.currentId);
-    if (idx >= visible.length - 1) { renderAll(); return; }
+    if (idx >= visible.length - 1) { renderAll(); bridge.persist(); bridge.syncMedia(); return; }
   }
   nextTrack(1);
 });
@@ -357,9 +370,10 @@ document.addEventListener('click', async (event) => {
   }
   if (event.target.closest('[data-action="player-prev"]')) { nextTrack(-1); return; }
   if (event.target.closest('[data-action="player-next"]')) { nextTrack(1); return; }
-  if (event.target.closest('[data-action="player-shuffle"]')) { state.shuffle = !state.shuffle; renderNow(); return; }
+  if (event.target.closest('[data-action="player-shuffle"]')) { state.shuffle = !state.shuffle; bridge.persist(); renderNow(); return; }
   if (event.target.closest('[data-action="player-repeat"]')) {
     state.repeat = state.repeat === 'all' ? 'one' : state.repeat === 'one' ? 'off' : 'all';
+    bridge.persist();
     renderNow();
     return;
   }
@@ -399,6 +413,7 @@ document.addEventListener('click', async (event) => {
       state.currentId = null;
     }
     renderAll();
+    bridge.persist();
   }
 });
 
@@ -441,8 +456,16 @@ clearBtn?.addEventListener('click', async () => {
   state.currentId = null;
   state.tracks = [];
   renderAll();
+  bridge.persist();
 });
 
+restorePlayback({
+  saved,
+  tracks: state.tracks,
+  state,
+  audio,
+  beforePlay: () => eq.ensure()
+});
 renderAll();
 resumeRunningJobs();
 refreshTracks();
