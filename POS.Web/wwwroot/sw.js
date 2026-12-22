@@ -1,4 +1,4 @@
-﻿const CACHE = 'hienxanh-pos-v68';
+﻿const CACHE = 'hienxanh-pos-v69';
 const SHELL = [
   '/css/tokens.css',
   '/css/base.css',
