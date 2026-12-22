@@ -2,8 +2,11 @@ export const musicAudio = window.__hxMusicAudio || new Audio();
 if (!window.__hxMusicAudio) {
   musicAudio.preload = 'metadata';
   musicAudio.setAttribute('playsinline', '');
+  musicAudio.setAttribute('webkit-playsinline', '');
+  musicAudio.setAttribute('x-webkit-airplay', 'allow');
   window.__hxMusicAudio = musicAudio;
 }
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* ignore */ }
 
 const STORAGE_KEY = 'hx-music-playback-v1';
 let lastMetaId = null;
