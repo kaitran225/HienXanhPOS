@@ -11,7 +11,7 @@ public static class MusicFileName
         var lastSpace = false;
         foreach (var raw in value.Normalize(NormalizationForm.FormC))
         {
-            if (char.IsControl(raw)) continue;
+            if (char.IsControl(raw) || raw is 'ㅤ' or 'ᅟ' or 'ᅠ' or 'ﾠ' or '​' or '‌' or '‍' or '⁠' or '﻿') continue;
             if (char.IsWhiteSpace(raw) || raw is '/' or '\\' or ':' or '*' or '?' or '"' or '<' or '>' or '|')
             {
                 if (!lastSpace && sb.Length > 0) { sb.Append(' '); lastSpace = true; }

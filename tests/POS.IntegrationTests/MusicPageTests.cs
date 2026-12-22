@@ -24,6 +24,7 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal("Bài hát mới", MusicFileName.Sanitize("  Bài  hát/mới...  "));
         Assert.Equal(string.Empty, MusicFileName.Sanitize(" /// "));
         Assert.Equal("_CON", MusicFileName.Sanitize("CON"));
+        Assert.Equal(string.Empty, MusicFileName.Sanitize("ㅤㅤㅤ"));
     }
 
     [Fact]
