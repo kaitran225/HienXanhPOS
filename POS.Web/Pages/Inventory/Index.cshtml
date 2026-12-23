@@ -107,6 +107,10 @@
           <summary class="master-board-head">
             <span class="ingredient-title">
               <strong>@cat.Name</strong>
+              @if (!string.IsNullOrWhiteSpace(cat.Brand))
+              {
+                <span class="ingredient-brand">@cat.Brand</span>
+              }
               @if (status.Label == "Chưa nhập")
               {
                 <span class="badge @status.Cls">@status.Label</span>
@@ -349,7 +353,9 @@
               @foreach (var item in group.Items)
               {
                 var status = ExpiryState(item.ExpiryDate, item.FinishedDate);
-                var searchText = $"{group.Name} {item.ItemName} {item.Unit} {item.Supplier} {item.Note} {item.UseReason} {item.PurchaseDate} {item.ExpiryDate} {item.OpenedDate}";
+                var catalogItem = item.IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == item.IngredientId.Value) : null;
+                var itemBrand = catalogItem?.Brand;
+                var searchText = $"{group.Name} {item.ItemName} {itemBrand} {item.Unit} {item.Supplier} {item.Note} {item.UseReason} {item.PurchaseDate} {item.ExpiryDate} {item.OpenedDate}";
                 <article class="ingredient-row ingredient-batch-card" data-search="@searchText">
                   <div class="ingredient-main">
                     <div class="ingredient-title">
@@ -369,6 +375,7 @@
                     </div>
                     <div class="ingredient-facts">
                       <div class="ingredient-fact"><span>Tên nguyên liệu</span><strong>@item.ItemName</strong></div>
+                      <div class="ingredient-fact"><span>Thương hiệu</span><strong>@(string.IsNullOrWhiteSpace(itemBrand) ? "—" : itemBrand)</strong></div>
                       <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
                       <div class="ingredient-fact"><span>Số lượng</span><strong>@item.Quantity.ToString("0.##") @item.Unit</strong></div>
                       <div class="ingredient-fact"><span>Đơn giá</span><strong>@String.Format("{0:N0} ₫", item.UnitPrice)</strong></div>
@@ -392,7 +399,6 @@
                   <div class="row-actions">
                     @if (string.IsNullOrWhiteSpace(item.OpenedDate) && (item.RemainingQty ?? item.Quantity) > 0m)
                     {
-                      var catalogItem = item.IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == item.IngredientId.Value) : null;
                       var defaultDays = item.OpenedShelfLifeDays > 0m ? item.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
                       var available = item.RemainingQty ?? item.Quantity;
                       <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>

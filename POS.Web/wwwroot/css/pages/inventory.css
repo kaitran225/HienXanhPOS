@@ -252,7 +252,7 @@ details.master-batch-card[open] .master-batch-caret { transform: rotate(180deg);
 .ingredient-combo-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 7px 9px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
 .ingredient-combo-option:hover, .ingredient-combo-option.active, .ingredient-combo-option:focus-visible { background: var(--surface-2); }
 .ingredient-combo-option strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ingredient-combo-option span { color: var(--muted); font-size: calc(11px * var(--type-scale)); flex: none; }
+.ingredient-combo-option span { color: var(--muted); font-size: calc(11px * var(--type-scale)); flex: 0 1 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ingredient-combo-empty { padding: 9px; color: var(--muted); font-size: calc(12px * var(--type-scale)); }
 .bulk-import-row .ingredient-combo { min-width: 0; }
 @media (max-width: 1100px) {
