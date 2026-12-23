@@ -1,0 +1,43 @@
+@page "/inventory/categories"
+@model POS.Web.Pages.Inventory.CategoriesModel
+@{
+    ViewData["Title"] = "Nhóm nguyên liệu";
+}
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+@if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+<div class="module-head card">
+  <div>
+    <div class="music-kicker">Nguyên liệu</div>
+    <h2>Nhóm nguyên liệu</h2>
+    <p class="hint">Quản lý các nhóm hiển thị trong dropdown Nhóm nguyên liệu khi thêm hoặc sửa nguyên liệu.</p>
+  </div>
+  <a class="btn btn-secondary" href="/inventory?tab=monitor">← Nguyên liệu</a>
+</div>
+<section class="card">
+  <form method="post" asp-page-handler="Save" class="toolbar-row">
+    <input type="hidden" name="Id" value="@Model.EditId" />
+    <input name="Name" class="input" aria-label="Tên nhóm nguyên liệu" value="@Model.Name" placeholder="Tên nhóm nguyên liệu" maxlength="60" required>
+    <button type="submit" class="btn btn-primary">@(Model.EditId.HasValue ? "Cập nhật nhóm" : "Lưu nhóm")</button>
+    @if (Model.EditId.HasValue)
+    {
+      <a class="btn btn-secondary" href="/inventory/categories">Huỷ</a>
+    }
+  </form>
+  <div class="data-list">
+    @foreach (var c in Model.Categories)
+    {
+      <div class="data-row">
+        <div>
+          <strong>@c.Name</strong>
+          <span class="badge @(c.IngredientCount > 0 ? "badge-info" : "badge-muted")">@c.IngredientCount nguyên liệu</span>
+        </div>
+        <div class="row-actions">
+          <a class="btn btn-secondary btn-sm" href="/inventory/categories?editId=@c.Id">Sửa</a>
+          <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" data-confirm="Xoá nhóm &quot;@c.Name&quot;? Hành động này không thể hoàn tác.">
+            <button type="submit" class="btn btn-secondary btn-sm" disabled="@(c.IngredientCount > 0 ? "disabled" : null)" title="@(c.IngredientCount > 0 ? "Nhóm đang được sử dụng" : "Xoá nhóm")">Xoá</button>
+          </form>
+        </div>
+      </div>
+    }
+  </div>
+</section>

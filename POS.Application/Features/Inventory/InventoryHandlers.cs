@@ -58,7 +58,7 @@ public sealed class GetInventoryHandler(IIngredientRepository repo)
     }
 }
 
-public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCostService costService, IFinanceRepository financeRepo, IBusinessClock clock)
+public sealed class SaveIngredientHandler(IIngredientRepository repo, IIngredientCategoryRepository categoryRepo, IRecipeCostService costService, IFinanceRepository financeRepo, IBusinessClock clock)
 {
     public async Task<Result<int>> HandleAsync(SaveIngredientRequest request, CancellationToken ct = default)
     {
@@ -91,6 +91,8 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
         if (brand is { Length: > 120 }) return Result<int>.Failure(new Error("validation", "Thương hiệu quá dài (tối đa 120 ký tự)."));
         var category = string.IsNullOrWhiteSpace(request.Category) ? null : request.Category.Trim();
         if (category is { Length: > 60 }) return Result<int>.Failure(new Error("validation", "Nhóm nguyên liệu quá dài (tối đa 60 ký tự)."));
+        if (category is not null && !await categoryRepo.ExistsAsync(category, ct).ConfigureAwait(false))
+            return Result<int>.Failure(new Error("validation", "Nhóm nguyên liệu không hợp lệ."));
         var storage = string.IsNullOrWhiteSpace(request.Storage) ? null : request.Storage.Trim();
         if (storage is { Length: > 60 }) return Result<int>.Failure(new Error("validation", "Nơi bảo quản quá dài (tối đa 60 ký tự)."));
         var catalogNote = string.IsNullOrWhiteSpace(request.CatalogNote) ? null : request.CatalogNote.Trim();
@@ -263,7 +265,7 @@ public sealed class DeleteCatalogIngredientHandler(IIngredientRepository repo, I
     }
 }
 
-public sealed class SaveIngredientInfoHandler(IIngredientRepository repo, IRecipeCostService costService)
+public sealed class SaveIngredientInfoHandler(IIngredientRepository repo, IIngredientCategoryRepository categoryRepo, IRecipeCostService costService)
 {
     public async Task<Result> HandleAsync(SaveIngredientInfoRequest request, CancellationToken ct = default)
     {
@@ -292,6 +294,8 @@ public sealed class SaveIngredientInfoHandler(IIngredientRepository repo, IRecip
         if (brand is { Length: > 120 }) return Result.Failure(new Error("validation", "Thương hiệu quá dài (tối đa 120 ký tự)."));
         var category = string.IsNullOrWhiteSpace(request.Category) ? null : request.Category.Trim();
         if (category is { Length: > 60 }) return Result.Failure(new Error("validation", "Nhóm nguyên liệu quá dài (tối đa 60 ký tự)."));
+        if (category is not null && !await categoryRepo.ExistsAsync(category, ct).ConfigureAwait(false))
+            return Result.Failure(new Error("validation", "Nhóm nguyên liệu không hợp lệ."));
         var storage = string.IsNullOrWhiteSpace(request.Storage) ? null : request.Storage.Trim();
         if (storage is { Length: > 60 }) return Result.Failure(new Error("validation", "Nơi bảo quản quá dài (tối đa 60 ký tự)."));
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();

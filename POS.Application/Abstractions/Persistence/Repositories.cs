@@ -36,6 +36,16 @@ public interface IIngredientRepository
     Task<int> CountLowStockAsync(string today, CancellationToken cancellationToken = default);
 }
 
+public interface IIngredientCategoryRepository
+{
+    Task<IReadOnlyList<IngredientCategory>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IngredientCategory?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<bool> ExistsAsync(string name, CancellationToken cancellationToken = default);
+    Task<int> AddAsync(IngredientCategory category, CancellationToken cancellationToken = default);
+    Task<bool> UpdateAsync(IngredientCategory category, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+}
+
 public interface IRecipeRepository
 {
     Task<IReadOnlyList<NotebookRecipe>> GetRecipesAsync(CancellationToken cancellationToken = default);

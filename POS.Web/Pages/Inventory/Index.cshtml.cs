@@ -7,7 +7,7 @@ using POS.Web.ViewModels.Inventory;
 
 namespace POS.Web.Pages.Inventory;
 
-public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, DeleteCatalogIngredientHandler deleteCatalogHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
+public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCategoriesHandler categoryHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, DeleteCatalogIngredientHandler deleteCatalogHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
 {
     public sealed class BulkImportRow
     {
@@ -217,6 +217,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         Today = businessToday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         Soon = businessToday.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var result = await getHandler.HandleAsync(null, null, ct);
+        var categoriesResult = await categoryHandler.HandleAsync(ct);
         var ingredientEntries = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>();
         var financeEntries = await financeRepo.GetFinanceAsync(null, null, ct).ConfigureAwait(false);
         FinanceLinkedIds = financeEntries.Where(e => e.IngredientEntryId.HasValue).Select(e => e.IngredientEntryId!.Value).ToHashSet();
@@ -236,7 +237,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
             Ingredients = ingredientEntries,
             Catalog = result.Value?.Catalog ?? Array.Empty<POS.Core.Models.IngredientCatalogItem>(),
             ErrorMessage = Error,
-            BatchesByIngredient = batchesByIngredient
+            BatchesByIngredient = batchesByIngredient,
+            IngredientCategories = categoriesResult.Value ?? Array.Empty<POS.Core.Models.IngredientCategory>()
         };
     }
 }
