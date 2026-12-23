@@ -381,7 +381,7 @@
                       }
                       @if (!string.IsNullOrWhiteSpace(item.Supplier))
                       {
-                        <div class="ingredient-fact"><span>Nhà cung cấp</span><strong>@item.Supplier</strong></div>
+                        <div class="ingredient-fact ingredient-fact-wide"><span>Nhà cung cấp</span><strong>@item.Supplier</strong></div>
                       }
                     </div>
                     @if (!string.IsNullOrWhiteSpace(item.Note) && !string.Equals(item.Note, status.Label, StringComparison.OrdinalIgnoreCase))
