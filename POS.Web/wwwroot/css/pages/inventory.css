@@ -30,7 +30,6 @@
 .ingredient-title-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ingredient-title-actions .btn { display: inline-flex; align-items: center; gap: 5px; }
 .ingredient-delete-action { margin-right: auto; }
-.use-reason-input { margin-top: 6px; }
 .ingredient-sku { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; letter-spacing: .03em; }
 .ingredient-brand { font-size: calc(11.5px * var(--type-scale)); font-weight: 650; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; background: var(--surface); }
 .ingredient-recipes { font-size: calc(12.5px * var(--type-scale)); }

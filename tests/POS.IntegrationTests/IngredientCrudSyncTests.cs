@@ -47,9 +47,11 @@ public sealed class IngredientCrudSyncTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("value=\"Test Brand\"", editHtml);
         Assert.Contains("name=\"Sku\"", editHtml);
         Assert.Contains("value=\"SYNC-001\"", editHtml);
-        Assert.Contains("data-use-reason-select", editHtml);
-        Assert.Contains("value=\"Pha chế\"", editHtml);
-        Assert.Contains("value=\"Hết hạn\"", editHtml);
+        Assert.DoesNotContain("data-use-reason-select", editHtml);
+        Assert.Contains("id=\"use-reason\"", editHtml);
+        Assert.Contains("list=\"use-reason-list\"", editHtml);
+        Assert.Contains("<option value=\"Pha chế\">", editHtml);
+        Assert.Contains("<option value=\"Hết hạn\">", editHtml);
         Assert.Contains("name=\"UseReason\"", editHtml);
 
         var update = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Save", new Dictionary<string, string>
