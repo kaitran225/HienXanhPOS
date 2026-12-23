@@ -49,3 +49,24 @@
 .finance-filter .field-inline { min-width: 140px; }
 .finance-compare { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 14px; font-size: calc(12px * var(--type-scale)); color: var(--muted); }
 .finance-compare strong { color: var(--text); }
+/* Thu / Chi dedicated views and sorting */
+.finance-list-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.finance-view-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-3); }
+.finance-view-tab { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 9px; color: var(--muted); text-decoration: none; font-size: calc(12.5px * var(--type-scale)); font-weight: 700; white-space: nowrap; }
+.finance-view-tab:hover { color: var(--text); }
+.finance-view-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20, 23, 21, .10); }
+.finance-view-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.finance-view-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-family: var(--font-mono); font-size: calc(10.5px * var(--type-scale)); }
+.finance-view-tab.active .finance-view-count { background: var(--accent-soft); color: var(--text); }
+.finance-sort-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.finance-sort-form label { color: var(--muted); font-size: calc(11.5px * var(--type-scale)); font-weight: 650; }
+.finance-sort-form .input { width: auto; min-height: 36px; padding: 6px 9px; font-size: calc(12.5px * var(--type-scale)); }
+.finance-split.finance-list-single { grid-template-columns: minmax(0, 1fr); }
+.finance-split .card[hidden] { display: none; }
+@media (max-width: 620px) {
+  .finance-list-controls { align-items: stretch; }
+  .finance-view-tabs { width: 100%; }
+  .finance-view-tab { flex: 1; justify-content: center; }
+  .finance-sort-form { width: 100%; }
+  .finance-sort-form .input { flex: 1; min-width: 0; width: auto; }
+}

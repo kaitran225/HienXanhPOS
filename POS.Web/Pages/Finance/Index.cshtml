@@ -43,8 +43,36 @@
       <span>Cân đối @Signed(Model.BalanceDelta)</span>
     </div>
   }
-  <div class="finance-split">
-    <section class="card">
+  @{
+    var viewingIncome = Model.ActiveView == "income";
+    var activeSort = viewingIncome ? Model.IncomeSort : Model.ExpenseSort;
+    var activeSortName = viewingIncome ? "incomeSort" : "expenseSort";
+    var otherSortName = viewingIncome ? "expenseSort" : "incomeSort";
+    var otherSortValue = viewingIncome ? Model.ExpenseSort : Model.IncomeSort;
+  }
+  <div class="finance-list-controls card">
+    <div class="finance-view-tabs" role="group" aria-label="Chọn danh sách thu hoặc chi">
+      <a class="finance-view-tab @(viewingIncome ? "active" : "")" href="@Model.ListUrl("income")" aria-current="@(viewingIncome ? "page" : null)">Thu <span class="finance-view-count">@Model.IncomePager.TotalCount</span></a>
+      <a class="finance-view-tab @(!viewingIncome ? "active" : "")" href="@Model.ListUrl("expense")" aria-current="@(!viewingIncome ? "page" : null)">Chi <span class="finance-view-count">@Model.ExpensePager.TotalCount</span></a>
+    </div>
+    <form method="get" class="finance-sort-form" aria-label="Sắp xếp danh sách @(viewingIncome ? "khoản thu" : "khoản chi")">
+      <input type="hidden" name="tab" value="list">
+      <input type="hidden" name="view" value="@Model.ActiveView">
+      @if (!string.IsNullOrWhiteSpace(Model.From)) { <input type="hidden" name="from" value="@Model.From"> }
+      @if (!string.IsNullOrWhiteSpace(Model.To)) { <input type="hidden" name="to" value="@Model.To"> }
+      <input type="hidden" name="@otherSortName" value="@otherSortValue">
+      <label for="finance-sort">Sắp xếp</label>
+      <select id="finance-sort" name="@activeSortName" class="input">
+        @foreach (var option in Model.SortOptions)
+        {
+          <option value="@option.Value" selected="@(activeSort == option.Value ? "selected" : null)">@option.Label</option>
+        }
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm">Áp dụng</button>
+    </form>
+  </div>
+  <div class="finance-split finance-list-single">
+    <section class="card" data-finance-panel="income" hidden="@(viewingIncome ? null : "hidden")">
       <div class="section-title"><h2>Khoản thu (@Model.IncomePager.TotalCount)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=income">+ Thêm thu</a></div>
       @if (incomeEntries.Count == 0)
       {
@@ -67,7 +95,7 @@
       }
       <partial name="_Pager" model="Model.IncomePager" />
     </section>
-    <section class="card">
+    <section class="card" data-finance-panel="expense" hidden="@(viewingIncome ? "hidden" : null)">
       <div class="section-title"><h2>Khoản chi (@Model.ExpensePager.TotalCount)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=expense">+ Thêm chi</a></div>
       @if (expenseEntries.Count == 0)
       {

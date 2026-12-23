@@ -21,6 +21,17 @@ public sealed class IndexModel(
 {
     public FinancePageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.FinanceEntry>(), 0m, 0m, 0m);
     public string ActiveTab { get; private set; } = "list";
+    public string ActiveView { get; private set; } = "income";
+    public string IncomeSort { get; private set; } = "date_desc";
+    public string ExpenseSort { get; private set; } = "date_desc";
+    public IReadOnlyList<(string Value, string Label)> SortOptions { get; } = new[]
+    {
+        ("date_desc", "Ngày mới nhất"),
+        ("date_asc", "Ngày cũ nhất"),
+        ("amount_desc", "Số tiền lớn nhất"),
+        ("amount_asc", "Số tiền nhỏ nhất"),
+        ("name_asc", "Diễn giải A–Z")
+    };
     public string? From { get; private set; }
     public string? To { get; private set; }
     public string ThisMonthFrom { get; private set; } = string.Empty;
@@ -47,6 +58,17 @@ public sealed class IndexModel(
     public IReadOnlyList<POS.Core.Models.FinanceEntry> ExpenseEntries { get; private set; } = Array.Empty<POS.Core.Models.FinanceEntry>();
     public PagerModel IncomePager { get; private set; } = new();
     public PagerModel ExpensePager { get; private set; } = new();
+    public string ListUrl(string view, string? incomeSort = null, string? expenseSort = null)
+    {
+        var parts = new List<string>
+        {
+            "tab=list", $"view={(view == "expense" ? "expense" : "income")}",
+            $"incomeSort={NormalizeSort(incomeSort ?? IncomeSort)}", $"expenseSort={NormalizeSort(expenseSort ?? ExpenseSort)}"
+        };
+        if (!string.IsNullOrWhiteSpace(From)) parts.Add($"from={From}");
+        if (!string.IsNullOrWhiteSpace(To)) parts.Add($"to={To}");
+        return "/finance?" + string.Join("&", parts);
+    }
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string? EntryDate { get; set; }
     [BindProperty] public string? Description { get; set; }
@@ -57,9 +79,12 @@ public sealed class IndexModel(
     [BindProperty] public string? Note { get; set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
-    public async Task OnGetAsync(string? tab, int? editId, string? type, string? from, string? to, int incomePage = 1, int expensePage = 1, CancellationToken ct = default)
+    public async Task OnGetAsync(string? tab, int? editId, string? type, string? from, string? to, string? view, string? incomeSort, string? expenseSort, int incomePage = 1, int expensePage = 1, CancellationToken ct = default)
     {
         ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
+        ActiveView = string.Equals(view, "expense", StringComparison.OrdinalIgnoreCase) ? "expense" : "income";
+        IncomeSort = NormalizeSort(incomeSort);
+        ExpenseSort = NormalizeSort(expenseSort);
         EntryType = string.Equals(type, "expense", StringComparison.OrdinalIgnoreCase) ? "expense" : "income";
         var today = clock.BusinessToday();
         var thisMonthFirst = new DateOnly(today.Year, today.Month, 1);
@@ -75,15 +100,17 @@ public sealed class IndexModel(
         From = parsedFrom?.ToString("yyyy-MM-dd");
         To = parsedTo?.ToString("yyyy-MM-dd");
         await LoadAsync(ct, parsedFrom, parsedTo, today);
-        var baseUrl = "/finance?tab=list" + (string.IsNullOrWhiteSpace(From) ? "" : $"&from={From}") + (string.IsNullOrWhiteSpace(To) ? "" : $"&to={To}");
-        var allIncome = View.Entries.Where(e => e.Income > 0m).OrderByDescending(e => e.EntryDate).ThenByDescending(e => e.Id).ToList();
+        var filterQuery = (string.IsNullOrWhiteSpace(From) ? "" : $"&from={From}") + (string.IsNullOrWhiteSpace(To) ? "" : $"&to={To}");
+        var incomeBaseUrl = $"/finance?tab=list&view=income&incomeSort={IncomeSort}&expenseSort={ExpenseSort}{filterQuery}";
+        var allIncome = SortEntries(View.Entries.Where(e => e.Income > 0m), IncomeSort, e => e.Income);
         var incomeSlice = PagerModel.Slice(allIncome, incomePage, 8);
         IncomeEntries = incomeSlice.Items;
-        IncomePager = new PagerModel { Page = incomeSlice.Page, PageSize = 8, TotalCount = incomeSlice.TotalCount, BaseUrl = baseUrl, ParamName = "incomePage", Label = "Phân trang khoản thu" };
-        var allExpense = View.Entries.Where(e => e.Expense > 0m).OrderByDescending(e => e.EntryDate).ThenByDescending(e => e.Id).ToList();
+        IncomePager = new PagerModel { Page = incomeSlice.Page, PageSize = 8, TotalCount = incomeSlice.TotalCount, BaseUrl = incomeBaseUrl, ParamName = "incomePage", Label = "Phân trang khoản thu" };
+        var expenseBaseUrl = $"/finance?tab=list&view=expense&incomeSort={IncomeSort}&expenseSort={ExpenseSort}{filterQuery}";
+        var allExpense = SortEntries(View.Entries.Where(e => e.Expense > 0m), ExpenseSort, e => e.Expense);
         var expenseSlice = PagerModel.Slice(allExpense, expensePage, 8);
         ExpenseEntries = expenseSlice.Items;
-        ExpensePager = new PagerModel { Page = expenseSlice.Page, PageSize = 8, TotalCount = expenseSlice.TotalCount, BaseUrl = baseUrl, ParamName = "expensePage", Label = "Phân trang khoản chi" };
+        ExpensePager = new PagerModel { Page = expenseSlice.Page, PageSize = 8, TotalCount = expenseSlice.TotalCount, BaseUrl = expenseBaseUrl, ParamName = "expensePage", Label = "Phân trang khoản chi" };
         if (editId.HasValue)
         {
             var e = View.Entries.FirstOrDefault(x => x.Id == editId.Value);
@@ -131,6 +158,20 @@ public sealed class IndexModel(
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã xoá khoản thu/chi";
         return RedirectToPage(new { tab = "list" });
+    }
+    private static string NormalizeSort(string? sort) =>
+        sort is "date_desc" or "date_asc" or "amount_desc" or "amount_asc" or "name_asc" ? sort : "date_desc";
+    private static List<POS.Core.Models.FinanceEntry> SortEntries(IEnumerable<POS.Core.Models.FinanceEntry> source, string sort, Func<POS.Core.Models.FinanceEntry, decimal> amount)
+    {
+        var list = source.ToList();
+        return sort switch
+        {
+            "date_asc" => list.OrderBy(e => e.EntryDate, StringComparer.Ordinal).ThenBy(e => e.Id).ToList(),
+            "amount_desc" => list.OrderByDescending(amount).ThenByDescending(e => e.EntryDate, StringComparer.Ordinal).ThenByDescending(e => e.Id).ToList(),
+            "amount_asc" => list.OrderBy(amount).ThenByDescending(e => e.EntryDate, StringComparer.Ordinal).ThenByDescending(e => e.Id).ToList(),
+            "name_asc" => list.OrderBy(e => e.Description, StringComparer.CurrentCultureIgnoreCase).ThenByDescending(e => e.EntryDate, StringComparer.Ordinal).ThenByDescending(e => e.Id).ToList(),
+            _ => list.OrderByDescending(e => e.EntryDate, StringComparer.Ordinal).ThenByDescending(e => e.Id).ToList()
+        };
     }
     private static DateOnly? ParseDate(string? value) =>
         DateOnly.TryParseExact((value ?? string.Empty).Trim(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed) ? parsed : null;
