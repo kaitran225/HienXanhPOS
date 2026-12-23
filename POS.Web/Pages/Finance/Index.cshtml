@@ -17,16 +17,27 @@
 <partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sổ thu/chi", "/finance?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue && !isExpense ? "Sửa khoản thu" : "Nhập thu", "/finance?tab=entry&type=income", isEntry && !isExpense), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue && isExpense ? "Sửa khoản chi" : "Nhập chi", "/finance?tab=entry&type=expense", isEntry && isExpense), new POS.Web.ViewModels.PageTabItem("Chi phí vận hành", "/finance?tab=costs", isCosts) }' />
 
 <section class="page-panel" hidden="@(isList ? null : "hidden")">
-  <form method="get" class="card toolbar-row finance-filter" aria-label="Lọc kỳ thu chi">
+  <form method="get" class="card finance-filter" aria-label="Lọc kỳ thu chi">
     <input type="hidden" name="tab" value="list">
-    <label class="field-inline"><span>Từ ngày</span><input type="date" name="from" value="@Model.From" class="input"></label>
-    <label class="field-inline"><span>Đến ngày</span><input type="date" name="to" value="@Model.To" class="input"></label>
-    <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
-    <a class="btn btn-secondary btn-sm" href="/finance?tab=list&from=@Model.ThisMonthFrom&to=@Model.ThisMonthTo">Tháng này</a>
-    <a class="btn btn-secondary btn-sm" href="/finance?tab=list&from=@Model.LastMonthFrom&to=@Model.LastMonthTo">Tháng trước</a>
-    <a class="btn btn-secondary btn-sm" href="/finance?tab=list">Tất cả</a>
-    <a class="btn btn-secondary btn-sm" href="/costs/breakdown">Giá vốn & chi phí mỗi ly</a>
-    <a class="btn btn-secondary btn-sm" href="/reports?handler=VatExport&from=@(Model.From ?? Model.ThisMonthFrom)&to=@(Model.To ?? Model.ThisMonthTo)">Xuất VAT CSV</a>
+    <div class="finance-filter-top">
+      <div class="finance-filter-dates">
+        <label class="finance-filter-date"><span>Từ ngày</span><input type="date" name="from" value="@Model.From" class="input"></label>
+        <label class="finance-filter-date"><span>Đến ngày</span><input type="date" name="to" value="@Model.To" class="input"></label>
+        <button type="submit" class="btn btn-primary">Lọc</button>
+      </div>
+      <nav class="finance-filter-ranges" aria-label="Lọc nhanh theo thời gian">
+        <a class="finance-filter-range" href="/finance?tab=list&from=@Model.ThisMonthFrom&to=@Model.ThisMonthTo">Tháng này</a>
+        <a class="finance-filter-range" href="/finance?tab=list&from=@Model.LastMonthFrom&to=@Model.LastMonthTo">Tháng trước</a>
+        <a class="finance-filter-range" href="/finance?tab=list">Tất cả</a>
+      </nav>
+    </div>
+    <div class="finance-filter-tools">
+      <span class="finance-filter-tools-label">Báo cáo &amp; tiện ích</span>
+      <div class="finance-filter-tool-links">
+        <a class="btn btn-secondary btn-sm" href="/costs/breakdown">Giá vốn &amp; chi phí mỗi ly</a>
+        <a class="btn btn-secondary btn-sm" href="/reports?handler=VatExport&from=@(Model.From ?? Model.ThisMonthFrom)&to=@(Model.To ?? Model.ThisMonthTo)">Xuất VAT CSV</a>
+      </div>
+    </div>
   </form>
   <div class="kpi-grid">
     <div class="kpi"><div class="kpi-label">Tổng thu</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.TotalIncome)</div><div class="kpi-sub">Bán hàng: @String.Format(vn, "{0:N0} ₫", Model.SalesRevenue) • Sổ thu: @String.Format(vn, "{0:N0} ₫", Model.View.Income)</div></div>
