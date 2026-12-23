@@ -362,8 +362,24 @@ public sealed class IndexModel(
         var missing = 0;
         foreach (var item in report.Items)
         {
-            if (costByName.TryGetValue(item.Name.Trim(), out var unitCost)) estimated += unitCost * item.Quantity;
-            else missing++;
+            var complete = true;
+            var itemUnitCost = costByName.TryGetValue(item.Name.Trim(), out var currentCost) ? currentCost : (decimal?)null;
+            var posQuantity = Math.Max(0m, item.Quantity - item.ManualQuantity);
+            if (posQuantity > 0m)
+            {
+                if (itemUnitCost.HasValue) estimated += itemUnitCost.Value * posQuantity;
+                else complete = false;
+            }
+            if (item.ManualQuantity > 0m)
+            {
+                if (item.ManualRawCost.HasValue) estimated += item.ManualRawCost.Value;
+                if (item.ManualMissingQuantity > 0m)
+                {
+                    if (itemUnitCost.HasValue) estimated += itemUnitCost.Value * item.ManualMissingQuantity;
+                    else complete = false;
+                }
+            }
+            if (!complete) missing++;
         }
         EstimatedCost = missing == report.Items.Count && report.Items.Count > 0 ? null : estimated;
         EstimatedCostMissing = missing;

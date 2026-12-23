@@ -60,6 +60,14 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
         return RedirectToPage(new { tab = "list" });
     }
 
+    public decimal? EffectiveCost(POS.Core.Models.DailySaleEntry e)
+    {
+        if (e.LineCost.HasValue) return e.LineCost;
+        var item = MenuItems.FirstOrDefault(m => string.Equals(m.Name?.Trim(), e.ItemName?.Trim(), StringComparison.OrdinalIgnoreCase));
+        return item?.CostPrice is > 0m ? item.CostPrice.Value * e.Quantity : null;
+    }
+    public decimal? EffectiveProfit(POS.Core.Models.DailySaleEntry e) => EffectiveCost(e) is decimal cost ? e.LineTotal - cost : null;
+    public bool CostIsSnapshot(POS.Core.Models.DailySaleEntry e) => e.LineCost.HasValue;
     public string ModeBadge(POS.Core.Models.DailySaleEntry e)
     {
         if (e.ReportMode == "exclude") return "badge-muted|Không tính";

@@ -45,7 +45,18 @@
         {
           var badge = Model.ModeBadge(e).Split('|');
           <div class="sales-row">
-            <span class="sales-item"><span>@e.ItemName</span><span class="badge @badge[0]">@badge[1]</span></span>
+            <span class="sales-item">
+              <span>@e.ItemName</span><span class="badge @badge[0]">@badge[1]</span>
+              @{ var entryCost = Model.EffectiveCost(e); var entryProfit = Model.EffectiveProfit(e); }
+              @if (entryCost.HasValue && entryProfit.HasValue)
+              {
+                <span class="sales-cost-line">Vốn @(Model.CostIsSnapshot(e) ? "" : "(tạm tính) ")@String.Format(vn, "{0:N0} ₫", entryCost.Value) • Lãi @String.Format(vn, "{0:N0} ₫", entryProfit.Value)</span>
+              }
+              else
+              {
+                <span class="sales-cost-line is-missing">Chưa đủ giá vốn</span>
+              }
+            </span>
             <span class="muted">@e.Quantity × @String.Format(vn, "{0:N0} ₫", e.UnitPrice)</span>
             <span class="num sales-total">@String.Format(vn, "{0:N0} ₫", e.LineTotal)</span>
             <div class="row-actions">
@@ -74,7 +85,7 @@
             <option value="">— Chọn món —</option>
             @foreach (var item in Model.MenuItems.OrderBy(m => m.Name))
             {
-              <option value="@item.Name" data-price="@item.SellPrice.ToString("0.##", CultureInfo.InvariantCulture)" selected="@(string.Equals(Model.ItemName, item.Name, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@item.Name</option>
+              <option value="@item.Name" data-price="@item.SellPrice.ToString("0.##", CultureInfo.InvariantCulture)" data-cost="@(item.CostPrice is > 0m ? item.CostPrice.Value.ToString("0.####", CultureInfo.InvariantCulture) : "")" selected="@(string.Equals(Model.ItemName, item.Name, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@item.Name</option>
             }
             @if (!string.IsNullOrWhiteSpace(Model.ItemName) && !Model.MenuItems.Any(m => string.Equals(m.Name, Model.ItemName, StringComparison.OrdinalIgnoreCase)))
             {
@@ -92,6 +103,12 @@
             <option value="exclude" selected="@(Model.ReportMode == "exclude")">Không tính vào báo cáo</option>
           </select>
         </div>
+      </div>
+      <div class="sales-cost-preview" data-sales-cost-preview aria-live="polite">
+        <span>Giá vốn / ly: <strong data-sales-unit-cost>—</strong></span>
+        <span>Tổng giá vốn: <strong data-sales-raw-cost>—</strong></span>
+        <span>Lãi gộp tạm tính: <strong data-sales-profit class="sales-profit">—</strong></span>
+        <span class="sales-cost-warning" data-sales-cost-warning hidden>Chưa đủ giá vốn công thức cho món này.</span>
       </div>
       <div class="modal-actions form-sticky-actions">
         <a class="btn btn-secondary" href="/saleslog?tab=list">Huỷ</a>
