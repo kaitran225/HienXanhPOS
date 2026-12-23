@@ -7,7 +7,11 @@ export function enhanceIngredientCombo(input, datalistId) {
   const source = document.getElementById(datalistId);
   if (!source) return;
   const options = Array.from(source.options || [])
-    .map((option) => ({ value: option.value, unit: option.dataset.unit || option.textContent?.trim() || '' }))
+    .map((option) => ({
+      value: option.value,
+      brand: option.dataset.brand || '',
+      unit: option.dataset.unit || option.textContent?.trim() || ''
+    }))
     .filter((option) => option.value);
   if (!options.length) return;
 
@@ -54,7 +58,7 @@ export function enhanceIngredientCombo(input, datalistId) {
     lastFilter = filter;
     const query = String(filter || '').trim().toLocaleLowerCase();
     visible = query
-      ? options.filter((option) => option.value.toLocaleLowerCase().includes(query))
+      ? options.filter((option) => `${option.value} ${option.brand}`.toLocaleLowerCase().includes(query))
       : options.slice();
     if (!visible.length) {
       menu.innerHTML = '<div class="ingredient-combo-empty">Không có nguyên liệu phù hợp — nhập tên mới rồi lưu.</div>';
@@ -63,9 +67,10 @@ export function enhanceIngredientCombo(input, datalistId) {
       return;
     }
     if (active >= visible.length) active = -1;
+    const meta = (option) => [option.brand, option.unit].filter(Boolean).join(' · ');
     menu.innerHTML = visible.map((option, index) =>
       `<button type="button" class="ingredient-combo-option${index === active ? ' active' : ''}" role="option" id="${menu.id}-opt-${index}" data-index="${index}">
-        <strong>${esc(option.value)}</strong>${option.unit ? `<span>${esc(option.unit)}</span>` : ''}
+        <strong>${esc(option.value)}</strong>${meta(option) ? `<span>${esc(meta(option))}</span>` : ''}
       </button>`).join('');
     if (active >= 0) input.setAttribute('aria-activedescendant', `${menu.id}-opt-${active}`);
     else input.removeAttribute('aria-activedescendant');

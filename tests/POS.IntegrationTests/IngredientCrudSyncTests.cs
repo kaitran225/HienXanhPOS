@@ -47,6 +47,7 @@ public sealed class IngredientCrudSyncTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("value=\"Test Brand\"", editHtml);
         Assert.Contains("name=\"Sku\"", editHtml);
         Assert.Contains("value=\"SYNC-001\"", editHtml);
+        Assert.Contains("data-brand=\"Test Brand\"", editHtml);
         Assert.DoesNotContain("data-use-reason-select", editHtml);
         Assert.Contains("id=\"use-reason\"", editHtml);
         Assert.Contains("list=\"use-reason-list\"", editHtml);
