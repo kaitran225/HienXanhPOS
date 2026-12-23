@@ -2,9 +2,11 @@
 @model POS.Web.Pages.Finance.IndexModel
 @using System.Globalization
 @{
-    ViewData["Title"] = "Thu chi";
+    ViewData["Title"] = "Thu chi & chi phí";
     var vn = CultureInfo.GetCultureInfo("vi-VN");
     var isList = Model.ActiveTab == "list";
+    var isEntry = Model.ActiveTab == "entry";
+    var isCosts = Model.ActiveTab == "costs";
     var isExpense = string.Equals(Model.EntryType, "expense", StringComparison.OrdinalIgnoreCase);
     var incomeEntries = Model.IncomeEntries;
     var expenseEntries = Model.ExpenseEntries;
@@ -12,7 +14,7 @@
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
-<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sổ thu/chi", "/finance?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue && !isExpense ? "Sửa khoản thu" : "Nhập thu", "/finance?tab=entry&type=income", !isList && !isExpense), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue && isExpense ? "Sửa khoản chi" : "Nhập chi", "/finance?tab=entry&type=expense", !isList && isExpense) }' />
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sổ thu/chi", "/finance?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue && !isExpense ? "Sửa khoản thu" : "Nhập thu", "/finance?tab=entry&type=income", isEntry && !isExpense), new POS.Web.ViewModels.PageTabItem(Model.EditId.HasValue && isExpense ? "Sửa khoản chi" : "Nhập chi", "/finance?tab=entry&type=expense", isEntry && isExpense), new POS.Web.ViewModels.PageTabItem("Chi phí vận hành", "/finance?tab=costs", isCosts) }' />
 
 <section class="page-panel" hidden="@(isList ? null : "hidden")">
   <form method="get" class="card toolbar-row finance-filter" aria-label="Lọc kỳ thu chi">
@@ -197,7 +199,7 @@
   </div>
 </section>
 
-<section class="page-panel" hidden="@(isList ? "hidden" : null)">
+<section class="page-panel" hidden="@(isEntry ? null : "hidden")">
   <section class="card">
     <div class="section-title"><h2>@(Model.EditId.HasValue ? (isExpense ? "Sửa khoản chi" : "Sửa khoản thu") : (isExpense ? "Thêm khoản chi" : "Thêm khoản thu"))</h2></div>
     <form method="post" asp-page-handler="Save">
@@ -235,3 +237,7 @@
     </form>
   </section>
 </section>
+<partial name="_CostConfigPanel" model="Model" />
+@section Scripts {
+  <script type="module" src="/js/pages/settings/cost-config.js" asp-append-version="true"></script>
+}

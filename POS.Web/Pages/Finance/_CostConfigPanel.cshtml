@@ -1,0 +1,123 @@
+@model POS.Web.Pages.Finance.IndexModel
+@{
+    string Vnd(decimal value) => String.Format("{0:N0} ₫", value);
+    string Num(decimal value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+    var extraPerCup = Model.SuppliesPerCup + Model.OperatingPerCup + Model.LaborPerCup;
+}
+<section class="page-panel" hidden="@(Model.ActiveTab == "costs" ? null : "hidden")">
+  <div class="module-head card">
+    <div>
+      <div class="music-kicker">Chi phí</div>
+      <h2>Chi phí vận hành & nhân công</h2>
+      <p class="hint">Các thông số này dùng để tính tổng chi phí, tỷ lệ và lợi nhuận cho từng món ở Thực đơn và Công thức. Không tự ghi thành khoản chi tiền mặt trong Sổ thu/chi.</p>
+    </div>
+    <div class="module-head-actions">
+      <a class="btn btn-secondary" href="/costs/breakdown">Giá vốn & chi phí mỗi ly</a>
+      <a class="btn btn-secondary" href="/finance?tab=list">← Sổ thu/chi</a>
+    </div>
+  </div>
+  <form method="post" asp-page-handler="SaveCosts" class="cost-config-form">
+    <section class="card">
+      <div class="kpi-grid cost-kpis">
+        <div class="kpi"><div class="kpi-label">Vật tư / ly</div><div class="kpi-value" id="preview-supplies">@Vnd(Model.SuppliesPerCup)</div><div class="kpi-sub">Ly, ống hút, túi…</div></div>
+        <div class="kpi"><div class="kpi-label">Vận hành / ly</div><div class="kpi-value" id="preview-operating">@Vnd(Model.OperatingPerCup)</div><div class="kpi-sub">Điện, nước, wifi, khấu hao</div></div>
+        <div class="kpi"><div class="kpi-label">Nhân công / ly</div><div class="kpi-value" id="preview-labor">@Vnd(Model.LaborPerCup)</div><div class="kpi-sub">Lương ngày ÷ ly/ngày</div></div>
+        <div class="kpi"><div class="kpi-label">Cộng thêm / ly</div><div class="kpi-value" id="preview-total">@Vnd(extraPerCup)</div><div class="kpi-sub">Chưa gồm nguyên liệu</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="section-title"><h2>Giả định bán hàng</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="days">Số ngày bán / tháng</label><input id="days" name="DaysPerMonth" type="number" step="0.1" min="0.1" class="input" value="@Num(Model.DaysPerMonth)" required></div>
+        <div class="field"><label for="cups">Số ly bán / ngày</label><input id="cups" name="CupsPerDay" type="number" step="0.1" min="0.1" class="input" value="@Num(Model.CupsPerDay)" required></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="section-title"><h2>Thuế VAT</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="vat-name">Tên thuế</label><input id="vat-name" name="VatName" class="input" value="@Model.VatName" placeholder="VAT" maxlength="40"></div>
+        <div class="field"><label for="vat-rate">Thuế suất (%)</label><input id="vat-rate" name="VatRatePercent" type="number" step="0.1" min="0" max="100" class="input" value="@Model.VatRatePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" required></div>
+      </div>
+      <p class="hint">Áp dụng khi tính thuế ở trang Bán hàng (ví dụ 8% hoặc 10%).</p>
+    </section>
+    <section class="card">
+      <div class="section-title">
+        <h2>Chi phí vận hành hàng tháng</h2>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="add-cost-row" data-kind="operating">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm khoản
+        </button>
+      </div>
+      <div class="cost-rows" data-cost-rows="operating">
+        @for (var i = 0; i < Model.Operating.Count; i++)
+        {
+          <div class="cost-row cost-row-operating">
+            <input name="Operating[@i].Name" class="input" value="@Model.Operating[i].Name" placeholder="Tên khoản (Điện, Nước, Wifi, Khấu hao…)" aria-label="Tên chi phí" required>
+            <input name="Operating[@i].MonthlyAmount" type="number" step="any" min="0" class="input" value="@Num(Model.Operating[i].MonthlyAmount)" data-cost-amount aria-label="Số tiền mỗi tháng" required>
+            <button type="button" class="icon-btn" data-action="remove-cost-row" aria-label="Xoá khoản">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+            </button>
+          </div>
+        }
+      </div>
+      <p class="hint">Tổng chi phí mỗi tháng được chia cho số ngày bán và số ly bán mỗi ngày.</p>
+    </section>
+    <section class="card">
+      <div class="section-title"><h2>Nhân công</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="daily-labor">Chi phí nhân công / ngày</label><input id="daily-labor" name="DailyLabor" type="number" step="any" min="0" class="input" value="@Num(Model.DailyLabor)" required></div>
+      </div>
+      <p class="hint">Ví dụ 300.000 ₫/ngày; chia cho số ly bán mỗi ngày để ra chi phí nhân công mỗi ly.</p>
+    </section>
+    <section class="card">
+      <div class="section-title">
+        <h2>Vật tư mỗi ly</h2>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="add-cost-row" data-kind="supplies">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm vật tư
+        </button>
+      </div>
+      <div class="cost-rows" data-cost-rows="supplies">
+        @for (var i = 0; i < Model.Supplies.Count; i++)
+        {
+          var s = Model.Supplies[i];
+          var perCup = s.PackQuantity > 0m ? s.PackPrice / s.PackQuantity * s.PerCup : 0m;
+          <div class="cost-row cost-row-supply">
+            <input name="Supplies[@i].Name" class="input" value="@s.Name" placeholder="Tên vật tư" aria-label="Tên vật tư" required>
+            <input name="Supplies[@i].PackPrice" type="number" step="any" min="0" class="input" value="@Num(s.PackPrice)" placeholder="Giá gói" data-supply-pack aria-label="Giá mỗi gói" required>
+            <input name="Supplies[@i].PackQuantity" type="number" step="0.01" min="0.01" class="input" value="@Num(s.PackQuantity)" placeholder="SL / gói" data-supply-qty aria-label="Số lượng trong gói" required>
+            <input name="Supplies[@i].PerCup" type="number" step="0.01" min="0" class="input" value="@Num(s.PerCup)" placeholder="Dùng / ly" data-supply-per aria-label="Số lượng dùng mỗi ly" required>
+            <span class="cost-row-total" data-supply-total>@Vnd(perCup)</span>
+            <button type="button" class="icon-btn" data-action="remove-cost-row" aria-label="Xoá vật tư">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+            </button>
+          </div>
+        }
+      </div>
+      <p class="hint">Mỗi vật tư: giá gói ÷ số lượng trong gói × số lượng dùng cho một ly.</p>
+    </section>
+    <div class="card cost-save-bar">
+      <span class="hint">Lưu xong, tổng chi phí, tỷ lệ và lợi nhuận ở Thực đơn và Công thức được cập nhật ngay.</span>
+      <button type="submit" class="btn btn-primary">Lưu cấu hình</button>
+    </div>
+  </form>
+  <template id="cost-operating-template">
+    <div class="cost-row cost-row-operating">
+      <input name="Operating[__index__].Name" class="input" placeholder="Tên khoản (Điện, Nước, Wifi, Khấu hao…)" aria-label="Tên chi phí" required>
+      <input name="Operating[__index__].MonthlyAmount" type="number" step="any" min="0" class="input" value="0" data-cost-amount aria-label="Số tiền mỗi tháng" required>
+      <button type="button" class="icon-btn" data-action="remove-cost-row" aria-label="Xoá khoản">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  </template>
+  <template id="cost-supply-template">
+    <div class="cost-row cost-row-supply">
+      <input name="Supplies[__index__].Name" class="input" placeholder="Tên vật tư" aria-label="Tên vật tư" required>
+      <input name="Supplies[__index__].PackPrice" type="number" step="any" min="0" class="input" value="0" placeholder="Giá gói" data-supply-pack aria-label="Giá mỗi gói" required>
+      <input name="Supplies[__index__].PackQuantity" type="number" step="0.01" min="0.01" class="input" value="1" placeholder="SL / gói" data-supply-qty aria-label="Số lượng trong gói" required>
+      <input name="Supplies[__index__].PerCup" type="number" step="0.01" min="0" class="input" value="1" placeholder="Dùng / ly" data-supply-per aria-label="Số lượng dùng mỗi ly" required>
+      <span class="cost-row-total" data-supply-total>0 ₫</span>
+      <button type="button" class="icon-btn" data-action="remove-cost-row" aria-label="Xoá vật tư">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  </template>
+</section>

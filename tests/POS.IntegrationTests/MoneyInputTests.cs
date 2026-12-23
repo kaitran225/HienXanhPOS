@@ -17,7 +17,7 @@ public sealed class MoneyInputTests : IClassFixture<TestWebAppFactory>
             "/inventory?tab=bulk",
             "/menu/products?tab=entry",
             "/saleslog?tab=entry",
-            "/costs",
+            "/finance?tab=costs",
             "/shift?tab=entry"
         })
         {
