@@ -261,26 +261,8 @@ if (importNameInput && importUnitSelect) {
     if (minStock) minStock.value = match.dataset.minStock || '0';
   });
 }
-
-const useReasonSelect = document.querySelector('[data-use-reason-select]');
 const useReasonInput = document.querySelector('#use-reason');
-if (useReasonSelect && useReasonInput) {
-  const presets = ['Pha chế', 'Hết hạn'];
-  const syncReasonSelect = () => {
-    const value = useReasonInput.value.trim();
-    useReasonSelect.value = !value ? '' : presets.includes(value) ? value : '__custom';
-  };
-  useReasonSelect.addEventListener('change', () => {
-    if (useReasonSelect.value === '__custom') {
-      if (presets.includes(useReasonInput.value.trim())) useReasonInput.value = '';
-      useReasonInput.focus();
-      return;
-    }
-    useReasonInput.value = useReasonSelect.value;
-  });
-  useReasonInput.addEventListener('input', syncReasonSelect);
-  syncReasonSelect();
-}
+if (useReasonInput) enhanceIngredientCombo(useReasonInput, 'use-reason-list');
 
 if (importNameInput) enhanceIngredientCombo(importNameInput, 'ingredient-name-list');
 syncAllSubunits();

@@ -37,8 +37,6 @@
     var importsSoon = Model.View.Ingredients.Count(i => string.IsNullOrWhiteSpace(i.FinishedDate) && !string.IsNullOrWhiteSpace(i.ExpiryDate) && string.CompareOrdinal(i.ExpiryDate, Model.Today) >= 0 && string.CompareOrdinal(i.ExpiryDate, Model.Soon) <= 0);
     var importsFinished = Model.View.Ingredients.Count(i => !string.IsNullOrWhiteSpace(i.FinishedDate));
     var importsOpened = Model.View.Ingredients.Count(i => string.IsNullOrWhiteSpace(i.FinishedDate) && !string.IsNullOrWhiteSpace(i.OpenedDate));
-    var useReasonValue = Model.UseReason ?? string.Empty;
-    var useReasonPreset = useReasonValue is "Pha chế" or "Hết hạn";
 }
 @if (!string.IsNullOrEmpty(Model.Toast))
 {
@@ -275,14 +273,12 @@
         <div class="field"><label for="opened-shelf-days">Hạn sau khi mở (ngày)</label><input id="opened-shelf-days" name="OpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@(Model.OpenedShelfLifeDays?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="VD: 7"></div>
         <div class="field"><label for="used-date">Ngày dùng</label><input id="used-date" name="UsedDate" type="date" class="input" value="@Model.UsedDate"></div>
         <div class="field"><label for="finished-date">Dùng hết</label><input id="finished-date" name="FinishedDate" type="date" class="input" value="@Model.FinishedDate"></div>
-        <div class="field"><label for="use-reason-select">Lý do dùng</label>
-          <select id="use-reason-select" class="input" data-use-reason-select aria-label="Chọn lý do dùng">
-            <option value="" selected="@(string.IsNullOrWhiteSpace(useReasonValue) ? "selected" : null)">— Chọn lý do —</option>
-            <option value="Pha chế" selected="@(useReasonValue == "Pha chế" ? "selected" : null)">Pha chế</option>
-            <option value="Hết hạn" selected="@(useReasonValue == "Hết hạn" ? "selected" : null)">Hết hạn</option>
-            <option value="__custom" selected="@(!string.IsNullOrWhiteSpace(useReasonValue) && !useReasonPreset ? "selected" : null)">Khác (tự nhập)</option>
-          </select>
-          <input id="use-reason" name="UseReason" class="input use-reason-input" value="@Model.UseReason" placeholder="Hoặc nhập lý do khác" maxlength="120" aria-label="Lý do dùng (tự nhập)">
+        <div class="field"><label for="use-reason">Lý do dùng</label>
+          <datalist id="use-reason-list">
+            <option value="Pha chế"></option>
+            <option value="Hết hạn"></option>
+          </datalist>
+          <input id="use-reason" name="UseReason" class="input" list="use-reason-list" value="@Model.UseReason" placeholder="Chọn hoặc nhập lý do khác" maxlength="120">
         </div>
         <div class="field"><label for="note">Ghi chú lần nhập</label><input id="note" name="Note" class="input" value="@Model.Note"></div>
         <div class="field"><label for="item-catalog-note">Ghi chú nguyên liệu</label><input id="item-catalog-note" name="CatalogNote" class="input" value="@Model.CatalogNote" placeholder="Thông tin thêm về nguyên liệu" maxlength="300"></div>
