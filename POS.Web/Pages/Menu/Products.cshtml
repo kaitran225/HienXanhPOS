@@ -3,6 +3,10 @@
 @{
     ViewData["Title"] = "Thực đơn";
     var isList = Model.ActiveTab == "list";
+    var showProductMore = Model.Id.HasValue || Model.CostOverride.HasValue
+        || !string.IsNullOrWhiteSpace(Model.ImagePath) || !string.IsNullOrWhiteSpace(Model.EnglishName)
+        || !string.IsNullOrWhiteSpace(Model.Code) || !string.IsNullOrWhiteSpace(Model.Barcode)
+        || !string.IsNullOrWhiteSpace(Model.Description);
 }
 <partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Thực đơn", "/menu/products?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.Id.HasValue ? "Sửa thực đơn" : "Nhập thực đơn", "/menu/products?tab=entry", !isList), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts") }' />
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
@@ -100,15 +104,22 @@
         </div>
         <div class="field"><label for="sell">Giá bán</label><input id="sell" name="SellPrice" type="number" min="0" step="any" class="input" value="@Model.SellPrice"></div>
         <div class="field"><label for="cost-override">Giá vốn tuỳ chỉnh</label><input id="cost-override" name="CostOverride" type="number" min="0" step="any" class="input" value="@Model.CostOverride"></div>
-        <div class="field"><label for="image-path">Đường dẫn ảnh</label><input id="image-path" name="ImagePath" class="input" value="@Model.ImagePath" placeholder="/images/menu/..."></div>
-        <div class="field"><label for="en-name">Tên tiếng Anh</label><input id="en-name" name="EnglishName" class="input" value="@Model.EnglishName" maxlength="120"></div>
-        <div class="field"><label for="code">Mã món</label><input id="code" name="Code" class="input" value="@Model.Code" placeholder="VD: CF-DEN" maxlength="40"></div>
-        <div class="field"><label for="barcode">Barcode</label><input id="barcode" name="Barcode" class="input" value="@Model.Barcode" maxlength="60"></div>
-        <div class="field field-wide"><label for="desc">Mô tả</label><textarea id="desc" name="Description" class="input" rows="2" maxlength="500">@Model.Description</textarea></div>
         <label class="check-field"><input type="checkbox" name="IsFeatured" value="true" checked="@(Model.IsFeatured ? "checked" : null)"><span>Món nổi bật</span></label>
         <label class="check-field"><input type="checkbox" name="IsAvailable" value="true" checked="@(Model.IsAvailable ? "checked" : null)"><input type="hidden" name="IsAvailable" value="false"><span>Đang bán</span></label>
       </div>
-      <div class="modal-actions">
+      <details class="form-details" open="@(showProductMore ? "open" : null)">
+        <summary><span>Thông tin thêm <span class="form-details-hint">Ảnh, tên tiếng Anh, mã món, barcode, mô tả</span></span></summary>
+        <div class="form-details-body">
+          <div class="form-grid">
+            <div class="field"><label for="image-path">Đường dẫn ảnh</label><input id="image-path" name="ImagePath" class="input" value="@Model.ImagePath" placeholder="/images/menu/..."></div>
+            <div class="field"><label for="en-name">Tên tiếng Anh</label><input id="en-name" name="EnglishName" class="input" value="@Model.EnglishName" maxlength="120"></div>
+            <div class="field"><label for="code">Mã món</label><input id="code" name="Code" class="input" value="@Model.Code" placeholder="VD: CF-DEN" maxlength="40"></div>
+            <div class="field"><label for="barcode">Barcode</label><input id="barcode" name="Barcode" class="input" value="@Model.Barcode" maxlength="60"></div>
+            <div class="field ingredient-field-wide"><label for="desc">Mô tả</label><textarea id="desc" name="Description" class="input" rows="2" maxlength="500">@Model.Description</textarea></div>
+          </div>
+        </div>
+      </details>
+      <div class="modal-actions form-sticky-actions">
         <a class="btn btn-secondary" href="/menu/products?tab=list">Huỷ</a>
         <button type="submit" class="btn btn-primary">Lưu sản phẩm</button>
       </div>

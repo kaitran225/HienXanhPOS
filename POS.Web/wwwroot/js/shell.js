@@ -338,4 +338,33 @@ document.addEventListener('keydown', (event) => {
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 });
+// Shared form UX: mobile numeric keyboards and double-submit protection.
+function syncNumberInputMode(input) {
+  if (!input || input.getAttribute('inputmode')) return;
+  const step = input.getAttribute('step') || '1';
+  input.setAttribute('inputmode', step === 'any' || step.includes('.') ? 'decimal' : 'numeric');
+}
+document.querySelectorAll('input[type="number"]').forEach(syncNumberInputMode);
+document.addEventListener('focusin', (event) => {
+  if (event.target.matches?.('input[type="number"]')) syncNumberInputMode(event.target);
+});
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  if (form.dataset.submitting === '1') { event.preventDefault(); return; }
+  const submitter = event.submitter || form.querySelector('button[type="submit"]:not([disabled]), input[type="submit"]:not([disabled])');
+  if (!submitter) return;
+  window.setTimeout(() => {
+    if (event.defaultPrevented) return;
+    form.dataset.submitting = '1';
+    submitter.dataset.submitting = '1';
+    if ('disabled' in submitter) submitter.disabled = true;
+  }, 0);
+});
+window.addEventListener('pageshow', () => {
+  document.querySelectorAll('[data-submitting="1"]').forEach((el) => {
+    delete el.dataset.submitting;
+    if ('disabled' in el && el.tagName !== 'FORM') el.disabled = false;
+  });
+});
 initMusicBackground();
