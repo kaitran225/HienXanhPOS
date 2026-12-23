@@ -32,7 +32,13 @@ public sealed record SaveIngredientRequest(
     decimal? SubFactor = null,
     decimal? RemainingQty = null,
     decimal? OpenedShelfLifeDays = null,
-    bool PostToFinance = true);
+    bool PostToFinance = true,
+    string? Sku = null,
+    string? Brand = null,
+    string? Category = null,
+    string? Storage = null,
+    string? CatalogNote = null,
+    decimal? MinStock = null);
 
 public sealed class IngredientConversionInput
 {
@@ -79,6 +85,17 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
         }
         var total = request.TotalPrice;
         if (total <= 0 && request.Quantity > 0 && request.UnitPrice > 0) total = request.Quantity * request.UnitPrice;
+        var sku = string.IsNullOrWhiteSpace(request.Sku) ? null : request.Sku.Trim().ToUpperInvariant();
+        if (sku is { Length: > 60 }) return Result<int>.Failure(new Error("validation", "SKU quá dài (tối đa 60 ký tự)."));
+        var brand = string.IsNullOrWhiteSpace(request.Brand) ? null : request.Brand.Trim();
+        if (brand is { Length: > 120 }) return Result<int>.Failure(new Error("validation", "Thương hiệu quá dài (tối đa 120 ký tự)."));
+        var category = string.IsNullOrWhiteSpace(request.Category) ? null : request.Category.Trim();
+        if (category is { Length: > 60 }) return Result<int>.Failure(new Error("validation", "Nhóm nguyên liệu quá dài (tối đa 60 ký tự)."));
+        var storage = string.IsNullOrWhiteSpace(request.Storage) ? null : request.Storage.Trim();
+        if (storage is { Length: > 60 }) return Result<int>.Failure(new Error("validation", "Nơi bảo quản quá dài (tối đa 60 ký tự)."));
+        var catalogNote = string.IsNullOrWhiteSpace(request.CatalogNote) ? null : request.CatalogNote.Trim();
+        if (catalogNote is { Length: > 300 }) return Result<int>.Failure(new Error("validation", "Ghi chú nguyên liệu quá dài (tối đa 300 ký tự)."));
+        if (request.MinStock is < 0m) return Result<int>.Failure(new Error("validation", "Ngưỡng tồn tối thiểu không được âm."));
         var entry = new IngredientEntry
         {
             Id = request.Id ?? 0,
@@ -102,19 +119,50 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IRecipeCos
         if (!string.IsNullOrWhiteSpace(entry.OpenedDate) && entry.OpenedShelfLifeDays > 0m &&
             DateTime.TryParseExact(entry.OpenedDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var openedOn))
             entry.ExpiryDate = openedOn.AddDays((double)entry.OpenedShelfLifeDays).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        if (entry.Id == 0)
+        try
         {
-            await repo.AddIngredientAsync(entry, ct).ConfigureAwait(false);
+            var catalog = await repo.GetIngredientCatalogAsync(ct).ConfigureAwait(false);
+            var requestedName = request.ItemName.Trim();
+            IngredientCatalogItem? target = null;
+            if (entry.Id > 0)
+            {
+                var existingRows = await repo.GetIngredientsAsync(null, null, ct).ConfigureAwait(false);
+                var existing = existingRows.FirstOrDefault(e => e.Id == entry.Id);
+                if (existing?.IngredientId is int catalogId)
+                    target = catalog.FirstOrDefault(c => c.Id == catalogId);
+            }
+            target ??= catalog.FirstOrDefault(c => string.Equals(c.Name, requestedName, StringComparison.OrdinalIgnoreCase));
+            if (target is not null &&
+                !string.Equals(target.Name, requestedName, StringComparison.OrdinalIgnoreCase) &&
+                catalog.Any(c => c.Id != target.Id && string.Equals(c.Name, requestedName, StringComparison.OrdinalIgnoreCase)))
+                return Result<int>.Failure(new Error("conflict", "Tên hoặc SKU đã được dùng cho nguyên liệu khác."));
+            if (sku is not null && catalog.Any(c => c.Id != target?.Id && string.Equals(c.Sku, sku, StringComparison.OrdinalIgnoreCase)))
+                return Result<int>.Failure(new Error("conflict", "Tên hoặc SKU đã được dùng cho nguyên liệu khác."));
+            if (target is not null)
+            {
+                entry.IngredientId = target.Id;
+                await repo.UpdateIngredientMasterAsync(target.Id, requestedName, standardUnit, sku, brand, category, storage, catalogNote, request.MinStock, request.OpenedShelfLifeDays, ct).ConfigureAwait(false);
+            }
+            if (entry.Id == 0)
+            {
+                await repo.AddIngredientAsync(entry, ct).ConfigureAwait(false);
+            }
+            else if (!await repo.UpdateIngredientAsync(entry, ct).ConfigureAwait(false))
+            {
+                return Result<int>.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
+            }
+            if (entry.IngredientId.HasValue && target is null)
+                await repo.UpdateIngredientMasterAsync(entry.IngredientId.Value, requestedName, standardUnit, sku, brand, category, storage, catalogNote, request.MinStock, request.OpenedShelfLifeDays, ct).ConfigureAwait(false);
+            if (subUnit is not null && subFactor is not null && entry.IngredientId.HasValue)
+                await repo.UpsertIngredientConversionAsync(entry.IngredientId.Value, standardUnit, subUnit, subFactor.Value, ct).ConfigureAwait(false);
+            await SyncFinanceAsync(entry, request.PostToFinance, ct).ConfigureAwait(false);
+            await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
+            return Result<int>.Success(entry.Id);
         }
-        else if (!await repo.UpdateIngredientAsync(entry, ct).ConfigureAwait(false))
+        catch (Exception ex) when (ex.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase))
         {
-            return Result<int>.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
+            return Result<int>.Failure(new Error("conflict", "Tên hoặc SKU đã được dùng cho nguyên liệu khác."));
         }
-        if (subUnit is not null && subFactor is not null && entry.IngredientId.HasValue)
-            await repo.UpsertIngredientConversionAsync(entry.IngredientId.Value, standardUnit, subUnit, subFactor.Value, ct).ConfigureAwait(false);
-        await SyncFinanceAsync(entry, request.PostToFinance, ct).ConfigureAwait(false);
-        await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
-        return Result<int>.Success(entry.Id);
     }
     private async Task SyncFinanceAsync(IngredientEntry entry, bool postToFinance, CancellationToken ct)
     {
@@ -192,6 +240,24 @@ public sealed class DeleteIngredientHandler(IIngredientRepository repo, IRecipeC
         var linked = await financeRepo.GetFinanceByIngredientEntryIdAsync(id, ct).ConfigureAwait(false);
         await repo.DeleteIngredientAsync(id, ct).ConfigureAwait(false);
         if (linked is not null) await financeRepo.DeleteFinanceAsync(linked.Id, ct).ConfigureAwait(false);
+        await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
+        return Result.Success();
+    }
+}
+
+public sealed class DeleteCatalogIngredientHandler(IIngredientRepository repo, IFinanceRepository financeRepo, IRecipeCostService costService)
+{
+    public async Task<Result> HandleAsync(int id, CancellationToken ct = default)
+    {
+        if (id <= 0) return Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
+        var entries = await repo.GetIngredientsAsync(null, null, ct).ConfigureAwait(false);
+        foreach (var batchId in entries.Where(e => e.IngredientId == id).Select(e => e.Id))
+        {
+            var linked = await financeRepo.GetFinanceByIngredientEntryIdAsync(batchId, ct).ConfigureAwait(false);
+            if (linked is not null) await financeRepo.DeleteFinanceAsync(linked.Id, ct).ConfigureAwait(false);
+        }
+        var deleted = await repo.DeleteCatalogIngredientAsync(id, ct).ConfigureAwait(false);
+        if (!deleted) return Result.Failure(new Error("not_found", "Không tìm thấy nguyên liệu."));
         await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
         return Result.Success();
     }

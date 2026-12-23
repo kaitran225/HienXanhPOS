@@ -251,7 +251,35 @@ if (importNameInput && importUnitSelect) {
       openedDays.value = match.dataset.openedDays;
       syncOpenedExpiry();
     }
+    const setField = (selector, value) => { const field = document.querySelector(selector); if (field) field.value = value || ''; };
+    setField('#item-sku', match.dataset.sku);
+    setField('#item-brand', match.dataset.brand);
+    setField('#item-category', match.dataset.category);
+    setField('#item-storage', match.dataset.storage);
+    setField('#item-catalog-note', match.dataset.catalogNote);
+    const minStock = document.querySelector('#item-min-stock');
+    if (minStock) minStock.value = match.dataset.minStock || '0';
   });
+}
+
+const useReasonSelect = document.querySelector('[data-use-reason-select]');
+const useReasonInput = document.querySelector('#use-reason');
+if (useReasonSelect && useReasonInput) {
+  const presets = ['Pha chế', 'Hết hạn'];
+  const syncReasonSelect = () => {
+    const value = useReasonInput.value.trim();
+    useReasonSelect.value = !value ? '' : presets.includes(value) ? value : '__custom';
+  };
+  useReasonSelect.addEventListener('change', () => {
+    if (useReasonSelect.value === '__custom') {
+      if (presets.includes(useReasonInput.value.trim())) useReasonInput.value = '';
+      useReasonInput.focus();
+      return;
+    }
+    useReasonInput.value = useReasonSelect.value;
+  });
+  useReasonInput.addEventListener('input', syncReasonSelect);
+  syncReasonSelect();
 }
 
 if (importNameInput) enhanceIngredientCombo(importNameInput, 'ingredient-name-list');

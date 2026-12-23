@@ -22,8 +22,14 @@ public sealed class IndexModel(
     public FinancePageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.FinanceEntry>(), 0m, 0m, 0m);
     public string ActiveTab { get; private set; } = "list";
     public string ActiveView { get; private set; } = "income";
+    public string DisplayMode { get; private set; } = "detail";
     public string IncomeSort { get; private set; } = "date_desc";
     public string ExpenseSort { get; private set; } = "date_desc";
+    public sealed record DailyTotal(string Date, decimal Amount, int Count, decimal CapitalAmount = 0m);
+    public IReadOnlyList<DailyTotal> IncomeDailyRows { get; private set; } = Array.Empty<DailyTotal>();
+    public IReadOnlyList<DailyTotal> ExpenseDailyRows { get; private set; } = Array.Empty<DailyTotal>();
+    public int IncomeTotalCount { get; private set; }
+    public int ExpenseTotalCount { get; private set; }
     public IReadOnlyList<(string Value, string Label)> SortOptions { get; } = new[]
     {
         ("date_desc", "Ngày mới nhất"),
@@ -58,16 +64,22 @@ public sealed class IndexModel(
     public IReadOnlyList<POS.Core.Models.FinanceEntry> ExpenseEntries { get; private set; } = Array.Empty<POS.Core.Models.FinanceEntry>();
     public PagerModel IncomePager { get; private set; } = new();
     public PagerModel ExpensePager { get; private set; } = new();
-    public string ListUrl(string view, string? incomeSort = null, string? expenseSort = null)
+    public string ListUrl(string view, string? incomeSort = null, string? expenseSort = null, string? mode = null)
     {
         var parts = new List<string>
         {
             "tab=list", $"view={(view == "expense" ? "expense" : "income")}",
-            $"incomeSort={NormalizeSort(incomeSort ?? IncomeSort)}", $"expenseSort={NormalizeSort(expenseSort ?? ExpenseSort)}"
+            $"incomeSort={NormalizeSort(incomeSort ?? IncomeSort)}", $"expenseSort={NormalizeSort(expenseSort ?? ExpenseSort)}",
+            $"mode={(mode == "daily" ? "daily" : mode == "detail" ? "detail" : DisplayMode)}"
         };
         if (!string.IsNullOrWhiteSpace(From)) parts.Add($"from={From}");
         if (!string.IsNullOrWhiteSpace(To)) parts.Add($"to={To}");
         return "/finance?" + string.Join("&", parts);
+    }
+    public string DayDetailUrl(string view, string date)
+    {
+        var normalizedView = view == "expense" ? "expense" : "income";
+        return "/finance?tab=list&view=" + normalizedView + $"&incomeSort={IncomeSort}&expenseSort={ExpenseSort}&mode=detail&from={date}&to={date}";
     }
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public string? EntryDate { get; set; }
@@ -79,12 +91,18 @@ public sealed class IndexModel(
     [BindProperty] public string? Note { get; set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
-    public async Task OnGetAsync(string? tab, int? editId, string? type, string? from, string? to, string? view, string? incomeSort, string? expenseSort, int incomePage = 1, int expensePage = 1, CancellationToken ct = default)
+    public async Task OnGetAsync(string? tab, int? editId, string? type, string? from, string? to, string? view, string? mode, string? incomeSort, string? expenseSort, int incomePage = 1, int expensePage = 1, CancellationToken ct = default)
     {
         ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
         ActiveView = string.Equals(view, "expense", StringComparison.OrdinalIgnoreCase) ? "expense" : "income";
+        DisplayMode = string.Equals(mode, "daily", StringComparison.OrdinalIgnoreCase) ? "daily" : "detail";
         IncomeSort = NormalizeSort(incomeSort);
         ExpenseSort = NormalizeSort(expenseSort);
+        if (DisplayMode == "daily")
+        {
+            if (IncomeSort == "name_asc") IncomeSort = "date_desc";
+            if (ExpenseSort == "name_asc") ExpenseSort = "date_desc";
+        }
         EntryType = string.Equals(type, "expense", StringComparison.OrdinalIgnoreCase) ? "expense" : "income";
         var today = clock.BusinessToday();
         var thisMonthFirst = new DateOnly(today.Year, today.Month, 1);
@@ -101,16 +119,40 @@ public sealed class IndexModel(
         To = parsedTo?.ToString("yyyy-MM-dd");
         await LoadAsync(ct, parsedFrom, parsedTo, today);
         var filterQuery = (string.IsNullOrWhiteSpace(From) ? "" : $"&from={From}") + (string.IsNullOrWhiteSpace(To) ? "" : $"&to={To}");
-        var incomeBaseUrl = $"/finance?tab=list&view=income&incomeSort={IncomeSort}&expenseSort={ExpenseSort}{filterQuery}";
-        var allIncome = SortEntries(View.Entries.Where(e => e.Income > 0m), IncomeSort, e => e.Income);
-        var incomeSlice = PagerModel.Slice(allIncome, incomePage, 8);
-        IncomeEntries = incomeSlice.Items;
-        IncomePager = new PagerModel { Page = incomeSlice.Page, PageSize = 8, TotalCount = incomeSlice.TotalCount, BaseUrl = incomeBaseUrl, ParamName = "incomePage", Label = "Phân trang khoản thu" };
-        var expenseBaseUrl = $"/finance?tab=list&view=expense&incomeSort={IncomeSort}&expenseSort={ExpenseSort}{filterQuery}";
-        var allExpense = SortEntries(View.Entries.Where(e => e.Expense > 0m), ExpenseSort, e => e.Expense);
-        var expenseSlice = PagerModel.Slice(allExpense, expensePage, 8);
-        ExpenseEntries = expenseSlice.Items;
-        ExpensePager = new PagerModel { Page = expenseSlice.Page, PageSize = 8, TotalCount = expenseSlice.TotalCount, BaseUrl = expenseBaseUrl, ParamName = "expensePage", Label = "Phân trang khoản chi" };
+        var commonQuery = $"incomeSort={IncomeSort}&expenseSort={ExpenseSort}&mode={DisplayMode}{filterQuery}";
+        var incomeBaseUrl = $"/finance?tab=list&view=income&{commonQuery}";
+        var expenseBaseUrl = $"/finance?tab=list&view=expense&{commonQuery}";
+        var incomeAll = View.Entries.Where(e => e.Income > 0m).ToList();
+        var expenseAll = View.Entries.Where(e => e.Expense > 0m).ToList();
+        IncomeTotalCount = incomeAll.Count;
+        ExpenseTotalCount = expenseAll.Count;
+        if (DisplayMode == "daily")
+        {
+            var incomeDays = SortDailyTotals(incomeAll.GroupBy(e => e.EntryDate)
+                .Select(g => new DailyTotal(g.Key, g.Sum(e => e.Income), g.Count(),
+                    g.Where(e => string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)).Sum(e => e.Income))), IncomeSort);
+            var incomeDaySlice = PagerModel.Slice(incomeDays, incomePage, 8);
+            IncomeDailyRows = incomeDaySlice.Items;
+            IncomeEntries = Array.Empty<POS.Core.Models.FinanceEntry>();
+            IncomePager = new PagerModel { Page = incomeDaySlice.Page, PageSize = 8, TotalCount = incomeDaySlice.TotalCount, BaseUrl = incomeBaseUrl, ParamName = "incomePage", Label = "Phân trang khoản thu theo ngày" };
+            var expenseDays = SortDailyTotals(expenseAll.GroupBy(e => e.EntryDate)
+                .Select(g => new DailyTotal(g.Key, g.Sum(e => e.Expense), g.Count())), ExpenseSort);
+            var expenseDaySlice = PagerModel.Slice(expenseDays, expensePage, 8);
+            ExpenseDailyRows = expenseDaySlice.Items;
+            ExpenseEntries = Array.Empty<POS.Core.Models.FinanceEntry>();
+            ExpensePager = new PagerModel { Page = expenseDaySlice.Page, PageSize = 8, TotalCount = expenseDaySlice.TotalCount, BaseUrl = expenseBaseUrl, ParamName = "expensePage", Label = "Phân trang khoản chi theo ngày" };
+        }
+        else
+        {
+            var allIncome = SortEntries(incomeAll, IncomeSort, e => e.Income);
+            var incomeSlice = PagerModel.Slice(allIncome, incomePage, 8);
+            IncomeEntries = incomeSlice.Items;
+            IncomePager = new PagerModel { Page = incomeSlice.Page, PageSize = 8, TotalCount = incomeSlice.TotalCount, BaseUrl = incomeBaseUrl, ParamName = "incomePage", Label = "Phân trang khoản thu" };
+            var allExpense = SortEntries(expenseAll, ExpenseSort, e => e.Expense);
+            var expenseSlice = PagerModel.Slice(allExpense, expensePage, 8);
+            ExpenseEntries = expenseSlice.Items;
+            ExpensePager = new PagerModel { Page = expenseSlice.Page, PageSize = 8, TotalCount = expenseSlice.TotalCount, BaseUrl = expenseBaseUrl, ParamName = "expensePage", Label = "Phân trang khoản chi" };
+        }
         if (editId.HasValue)
         {
             var e = View.Entries.FirstOrDefault(x => x.Id == editId.Value);
@@ -161,6 +203,17 @@ public sealed class IndexModel(
     }
     private static string NormalizeSort(string? sort) =>
         sort is "date_desc" or "date_asc" or "amount_desc" or "amount_asc" or "name_asc" ? sort : "date_desc";
+    private static List<DailyTotal> SortDailyTotals(IEnumerable<DailyTotal> source, string sort)
+    {
+        var list = source.ToList();
+        return sort switch
+        {
+            "date_asc" => list.OrderBy(d => d.Date, StringComparer.Ordinal).ToList(),
+            "amount_desc" => list.OrderByDescending(d => d.Amount).ThenByDescending(d => d.Date, StringComparer.Ordinal).ToList(),
+            "amount_asc" => list.OrderBy(d => d.Amount).ThenByDescending(d => d.Date, StringComparer.Ordinal).ToList(),
+            _ => list.OrderByDescending(d => d.Date, StringComparer.Ordinal).ToList()
+        };
+    }
     private static List<POS.Core.Models.FinanceEntry> SortEntries(IEnumerable<POS.Core.Models.FinanceEntry> source, string sort, Func<POS.Core.Models.FinanceEntry, decimal> amount)
     {
         var list = source.ToList();

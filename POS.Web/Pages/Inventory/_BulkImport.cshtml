@@ -39,8 +39,8 @@
               }
             </select>
             <input name="BulkRows[@i].Quantity" type="number" step="0.01" min="0" class="input" value="@(row.Quantity > 0 ? row.Quantity.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="SL" aria-label="Số lượng" data-bulk-qty>
-            <input name="BulkRows[@i].UnitPrice" type="number" step="1000" min="0" class="input" value="@(row.UnitPrice > 0 ? row.UnitPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="Giá" aria-label="Đơn giá" data-bulk-price>
-            <input name="BulkRows[@i].TotalPrice" type="number" step="1000" min="0" class="input" value="@(row.TotalPrice > 0 ? row.TotalPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="Tổng" aria-label="Thành tiền" data-bulk-total>
+            <input name="BulkRows[@i].UnitPrice" type="number" step="any" min="0" class="input" value="@(row.UnitPrice > 0 ? row.UnitPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="Giá" aria-label="Đơn giá" data-bulk-price>
+            <input name="BulkRows[@i].TotalPrice" type="number" step="any" min="0" class="input" value="@(row.TotalPrice > 0 ? row.TotalPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="Tổng" aria-label="Thành tiền" data-bulk-total>
             <input name="BulkRows[@i].ExpiryDate" type="date" class="input" value="@row.ExpiryDate" aria-label="Hạn sử dụng">
             <input name="BulkRows[@i].Note" class="input" value="@row.Note" placeholder="Ghi chú" aria-label="Ghi chú">
             <button type="button" class="icon-btn" data-action="remove-bulk-row" aria-label="Xoá dòng">
@@ -70,8 +70,8 @@
         }
       </select>
       <input name="BulkRows[__index__].Quantity" type="number" step="0.01" min="0" class="input" placeholder="SL" aria-label="Số lượng" data-bulk-qty>
-      <input name="BulkRows[__index__].UnitPrice" type="number" step="1000" min="0" class="input" placeholder="Giá" aria-label="Đơn giá" data-bulk-price>
-      <input name="BulkRows[__index__].TotalPrice" type="number" step="1000" min="0" class="input" placeholder="Tổng" aria-label="Thành tiền" data-bulk-total>
+      <input name="BulkRows[__index__].UnitPrice" type="number" step="any" min="0" class="input" placeholder="Giá" aria-label="Đơn giá" data-bulk-price>
+      <input name="BulkRows[__index__].TotalPrice" type="number" step="any" min="0" class="input" placeholder="Tổng" aria-label="Thành tiền" data-bulk-total>
       <input name="BulkRows[__index__].ExpiryDate" type="date" class="input" aria-label="Hạn sử dụng">
       <input name="BulkRows[__index__].Note" class="input" placeholder="Ghi chú" aria-label="Ghi chú">
       <button type="button" class="icon-btn" data-action="remove-bulk-row" aria-label="Xoá dòng">

@@ -57,7 +57,7 @@
     @if (Model.Current is null)
     {
       <form method="post" asp-page-handler="Start" class="toolbar-row">
-        <div class="field"><label for="opening">Tiền mặt đầu ca</label><input id="opening" name="OpeningCash" type="number" min="0" step="1000" class="input" value="0"></div>
+        <div class="field"><label for="opening">Tiền mặt đầu ca</label><input id="opening" name="OpeningCash" type="number" min="0" step="any" class="input" value="0"></div>
         <button type="submit" class="btn btn-primary">Mở ca</button>
       </form>
     }
@@ -69,7 +69,7 @@
         <p class="hint">Dự kiến tiền mặt cuối ca: <strong>@String.Format(vn, "{0:N0} ₫", closeRec.ExpectedCash)</strong> (@closeRec.OrderCount đơn, thu tiền mặt @String.Format(vn, "{0:N0} ₫", closeRec.CashSales)).</p>
       }
       <form method="post" asp-page-handler="End" asp-route-id="@Model.Current.Id" class="toolbar-row">
-        <div class="field"><label for="closing">Tiền mặt cuối ca</label><input id="closing" name="ClosingCash" type="number" min="0" step="1000" class="input" value="@Model.Current.OpeningCash"></div>
+        <div class="field"><label for="closing">Tiền mặt cuối ca</label><input id="closing" name="ClosingCash" type="number" min="0" step="any" class="input" value="@Model.Current.OpeningCash"></div>
         <button type="submit" class="btn btn-primary">Đóng ca</button>
       </form>
     }

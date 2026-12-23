@@ -37,7 +37,7 @@
               </div>
               <div class="order-edit-fields">
                 <label>SL <input name="lines[@i].Quantity" type="number" min="0" step="1" class="input" value="@line.Quantity" aria-label="Số lượng @line.ItemName"></label>
-                <label>Đơn giá <input name="lines[@i].UnitPrice" type="number" min="0" step="1000" class="input" value="@line.UnitPrice" aria-label="Đơn giá @line.ItemName"></label>
+                <label>Đơn giá <input name="lines[@i].UnitPrice" type="number" min="0" step="any" class="input" value="@line.UnitPrice" aria-label="Đơn giá @line.ItemName"></label>
               </div>
             </div>
           }
@@ -51,7 +51,7 @@
             }
           </select>
           <input id="order-add-qty" type="number" min="1" step="1" value="1" class="input" aria-label="Số lượng món thêm" placeholder="SL">
-          <input id="order-add-price" type="number" min="0" step="1000" class="input" aria-label="Đơn giá món thêm" placeholder="Đơn giá">
+          <input id="order-add-price" type="number" min="0" step="any" class="input" aria-label="Đơn giá món thêm" placeholder="Đơn giá">
           <button type="button" class="btn btn-secondary" id="order-add-item-btn">Thêm món</button>
         </div>
         <template id="order-new-line-template">
@@ -61,7 +61,7 @@
             <div><strong class="order-new-line-name"></strong></div>
             <div class="order-edit-fields">
               <label>SL <input name="lines[__index__].Quantity" type="number" min="1" step="1" value="1" class="input"></label>
-              <label>Đơn giá <input name="lines[__index__].UnitPrice" type="number" min="0" step="1000" class="input"></label>
+              <label>Đơn giá <input name="lines[__index__].UnitPrice" type="number" min="0" step="any" class="input"></label>
               <button type="button" class="btn btn-secondary btn-sm" data-remove-new-line>Bỏ</button>
             </div>
           </div>
@@ -84,7 +84,7 @@
               }
             </select>
           </div>
-          <div class="field"><label for="edit-paid">Khách đưa</label><input id="edit-paid" name="amountPaid" type="number" min="0" step="1000" class="input" value="@o.AmountPaid"></div>
+          <div class="field"><label for="edit-paid">Khách đưa</label><input id="edit-paid" name="amountPaid" type="number" min="0" step="any" class="input" value="@o.AmountPaid"></div>
           <div class="field"><label for="edit-note">Ghi chú</label><input id="edit-note" name="note" class="input" value="@o.Note"></div>
         </div>
         <div class="modal-actions">

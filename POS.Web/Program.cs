@@ -68,6 +68,7 @@ builder.Services.AddSingleton<CostBreakdownService>();
 builder.Services.AddSingleton<GetInventoryHandler>();
 builder.Services.AddSingleton<SaveIngredientHandler>();
 builder.Services.AddSingleton<DeleteIngredientHandler>();
+builder.Services.AddSingleton<DeleteCatalogIngredientHandler>();
 builder.Services.AddSingleton<OpenIngredientHandler>();
 builder.Services.AddSingleton<SaveIngredientInfoHandler>();
 builder.Services.AddSingleton<GetMenuCatalogHandler>();

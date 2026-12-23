@@ -80,16 +80,18 @@ window.hxConfirm = (message, options = {}) => new Promise((resolve) => {
 });
 // Custom confirmation for destructive forms/buttons (capture phase).
 document.addEventListener('submit', (event) => {
-  const form = event.target.closest?.('form[data-confirm]');
-  if (!form) return;
+  const form = event.target.closest?.('form');
+  const trigger = event.submitter?.closest?.('[data-confirm]') ?? event.target.closest?.('form[data-confirm]');
+  if (!form || !trigger) return;
   if (form.dataset.confirmBypass === '1') { delete form.dataset.confirmBypass; return; }
   event.preventDefault();
   event.stopImmediatePropagation();
-  const message = form.dataset.confirm || 'Bạn có chắc muốn tiếp tục?';
-  window.hxConfirm(message, { confirmLabel: form.dataset.confirmLabel || 'Xoá' }).then((ok) => {
+  const submitter = event.submitter;
+  const message = trigger.dataset.confirm || 'Bạn có chắc muốn tiếp tục?';
+  window.hxConfirm(message, { confirmLabel: trigger.dataset.confirmLabel || 'Xoá' }).then((ok) => {
     if (!ok) return;
     form.dataset.confirmBypass = '1';
-    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    if (typeof form.requestSubmit === 'function') form.requestSubmit(submitter && form.contains(submitter) ? submitter : undefined);
     else form.submit();
     setTimeout(() => { delete form.dataset.confirmBypass; }, 0);
   });

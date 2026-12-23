@@ -27,6 +27,8 @@ public interface IIngredientRepository
     Task<IngredientEntry> AddIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default);
     Task<bool> UpdateIngredientAsync(IngredientEntry entry, CancellationToken cancellationToken = default);
     Task DeleteIngredientAsync(int id, CancellationToken cancellationToken = default);
+    Task<bool> DeleteCatalogIngredientAsync(int id, CancellationToken cancellationToken = default);
+    Task<bool> UpdateIngredientMasterAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, decimal? minStock, decimal? openedShelfLifeDays, CancellationToken cancellationToken = default);
     Task<bool> ReplaceIngredientConversionsAsync(int ingredientId, IReadOnlyList<IngredientConversion> conversions, CancellationToken cancellationToken = default);
     Task<bool> UpsertIngredientConversionAsync(int ingredientId, string fromUnit, string toUnit, decimal factor, CancellationToken cancellationToken = default);
     Task<bool> UpdateIngredientInfoAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, decimal minStock = 0, decimal openedShelfLifeDays = 0, CancellationToken cancellationToken = default);

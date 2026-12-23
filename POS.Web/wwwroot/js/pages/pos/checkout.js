@@ -102,7 +102,7 @@ function openCheckoutModal() {
           <div class="hint" id="coupon-status" role="status"></div>
         </div>
         <div class="field"><label for="checkout-amount">Khách đưa <span class="hint">(mặc định đúng tiền)</span></label>
-          <input id="checkout-amount" class="input" type="number" min="0" step="1000" value="${t.grand}"></div>
+          <input id="checkout-amount" class="input" type="number" min="0" step="any" value="${t.grand}"></div>
         <div class="quick-amounts" id="checkout-quick">${quickAmountsHtml(t.grand)}</div>
         <div class="coupon-line" id="coupon-line" hidden><span>Giảm giá (<span id="coupon-label"></span>)</span><strong id="coupon-amount"></strong></div>
         <div class="change-line"><span>Tiền thừa</span><span id="change-amount">${money(0)}</span></div>
