@@ -45,19 +45,29 @@
   }
   @{
     var viewingIncome = Model.ActiveView == "income";
+    var isDaily = Model.DisplayMode == "daily";
     var activeSort = viewingIncome ? Model.IncomeSort : Model.ExpenseSort;
     var activeSortName = viewingIncome ? "incomeSort" : "expenseSort";
     var otherSortName = viewingIncome ? "expenseSort" : "incomeSort";
     var otherSortValue = viewingIncome ? Model.ExpenseSort : Model.IncomeSort;
+    var detailUrl = Model.ListUrl(Model.ActiveView, mode: "detail");
+    var dailyUrl = Model.ListUrl(Model.ActiveView, mode: "daily");
   }
   <div class="finance-list-controls card">
-    <div class="finance-view-tabs" role="group" aria-label="Chọn danh sách thu hoặc chi">
-      <a class="finance-view-tab @(viewingIncome ? "active" : "")" href="@Model.ListUrl("income")" aria-current="@(viewingIncome ? "page" : null)">Thu <span class="finance-view-count">@Model.IncomePager.TotalCount</span></a>
-      <a class="finance-view-tab @(!viewingIncome ? "active" : "")" href="@Model.ListUrl("expense")" aria-current="@(!viewingIncome ? "page" : null)">Chi <span class="finance-view-count">@Model.ExpensePager.TotalCount</span></a>
+    <div class="finance-list-groups">
+      <div class="finance-view-tabs" role="group" aria-label="Chọn danh sách thu hoặc chi">
+        <a class="finance-view-tab @(viewingIncome ? "active" : "")" href="@Model.ListUrl("income")" aria-current="@(viewingIncome ? "page" : null)">Thu <span class="finance-view-count">@Model.IncomeTotalCount</span></a>
+        <a class="finance-view-tab @(!viewingIncome ? "active" : "")" href="@Model.ListUrl("expense")" aria-current="@(!viewingIncome ? "page" : null)">Chi <span class="finance-view-count">@Model.ExpenseTotalCount</span></a>
+      </div>
+      <div class="finance-mode-tabs" role="group" aria-label="Kiểu hiển thị thu chi">
+        <a class="finance-mode-tab @(!isDaily ? "active" : "")" href="@detailUrl" aria-current="@(!isDaily ? "page" : null)">Chi tiết</a>
+        <a class="finance-mode-tab @(isDaily ? "active" : "")" href="@dailyUrl" aria-current="@(isDaily ? "page" : null)">Theo ngày</a>
+      </div>
     </div>
     <form method="get" class="finance-sort-form" aria-label="Sắp xếp danh sách @(viewingIncome ? "khoản thu" : "khoản chi")">
       <input type="hidden" name="tab" value="list">
       <input type="hidden" name="view" value="@Model.ActiveView">
+      <input type="hidden" name="mode" value="@Model.DisplayMode">
       @if (!string.IsNullOrWhiteSpace(Model.From)) { <input type="hidden" name="from" value="@Model.From"> }
       @if (!string.IsNullOrWhiteSpace(Model.To)) { <input type="hidden" name="to" value="@Model.To"> }
       <input type="hidden" name="@otherSortName" value="@otherSortValue">
@@ -65,6 +75,7 @@
       <select id="finance-sort" name="@activeSortName" class="input">
         @foreach (var option in Model.SortOptions)
         {
+          if (isDaily && option.Value == "name_asc") { continue; }
           <option value="@option.Value" selected="@(activeSort == option.Value ? "selected" : null)">@option.Label</option>
         }
       </select>
@@ -73,8 +84,37 @@
   </div>
   <div class="finance-split finance-list-single">
     <section class="card" data-finance-panel="income" hidden="@(viewingIncome ? null : "hidden")">
-      <div class="section-title"><h2>Khoản thu (@Model.IncomePager.TotalCount)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=income">+ Thêm thu</a></div>
-      @if (incomeEntries.Count == 0)
+      <div class="section-title"><h2>@(isDaily ? $"Khoản thu theo ngày ({Model.IncomePager.TotalCount} ngày)" : $"Khoản thu ({Model.IncomeTotalCount})")</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=income">+ Thêm thu</a></div>
+      @if (isDaily)
+      {
+        @if (Model.IncomeDailyRows.Count == 0)
+        {
+          <p class="hint">Chưa có khoản thu nào.</p>
+        }
+        else
+        {
+          <div class="data-list">
+            @foreach (var row in Model.IncomeDailyRows)
+            {
+              <div class="data-row finance-daily-row" data-finance-daily="income" data-date="@row.Date" data-count="@row.Count" data-total="@row.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                <div class="finance-daily-main">
+                  <strong>@row.Date</strong>
+                  <span class="muted">@row.Count khoản thu</span>
+                  <span class="finance-amount finance-amount-in">+@String.Format(vn, "{0:N0} ₫", row.Amount)</span>
+                  @if (row.CapitalAmount > 0m)
+                  {
+                    <span class="muted">gồm vốn góp +@String.Format(vn, "{0:N0} ₫", row.CapitalAmount)</span>
+                  }
+                </div>
+                <div class="row-actions">
+                  <a class="btn btn-secondary btn-sm" href="@Model.DayDetailUrl("income", row.Date)">Chi tiết ngày</a>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+      else if (incomeEntries.Count == 0)
       {
         <p class="hint">Chưa có khoản thu nào.</p>
       }
@@ -83,7 +123,7 @@
         <div class="data-list">
           @foreach (var e in incomeEntries)
           {
-            <div class="data-row">
+            <div class="data-row" data-finance-entry="income" data-amount="@e.Income.ToString(System.Globalization.CultureInfo.InvariantCulture)">
               <div><strong>@e.EntryDate</strong> — @e.Description @if (string.Equals(e.EntryKind, "capital", StringComparison.OrdinalIgnoreCase)) { <span class="badge badge-info">Vốn góp</span> } <span class="finance-amount finance-amount-in">+@String.Format(vn, "{0:N0} ₫", e.Income)</span></div>
               <div class="row-actions">
                 <a class="btn btn-secondary btn-sm" href="/finance?tab=entry&type=income&editId=@e.Id">Sửa</a>
@@ -96,8 +136,33 @@
       <partial name="_Pager" model="Model.IncomePager" />
     </section>
     <section class="card" data-finance-panel="expense" hidden="@(viewingIncome ? "hidden" : null)">
-      <div class="section-title"><h2>Khoản chi (@Model.ExpensePager.TotalCount)</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=expense">+ Thêm chi</a></div>
-      @if (expenseEntries.Count == 0)
+      <div class="section-title"><h2>@(isDaily ? $"Khoản chi theo ngày ({Model.ExpensePager.TotalCount} ngày)" : $"Khoản chi ({Model.ExpenseTotalCount})")</h2><a class="btn btn-primary btn-sm" href="/finance?tab=entry&type=expense">+ Thêm chi</a></div>
+      @if (isDaily)
+      {
+        @if (Model.ExpenseDailyRows.Count == 0)
+        {
+          <p class="hint">Chưa có khoản chi nào.</p>
+        }
+        else
+        {
+          <div class="data-list">
+            @foreach (var row in Model.ExpenseDailyRows)
+            {
+              <div class="data-row finance-daily-row" data-finance-daily="expense" data-date="@row.Date" data-count="@row.Count" data-total="@row.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                <div class="finance-daily-main">
+                  <strong>@row.Date</strong>
+                  <span class="muted">@row.Count khoản chi</span>
+                  <span class="finance-amount finance-amount-out">-@String.Format(vn, "{0:N0} ₫", row.Amount)</span>
+                </div>
+                <div class="row-actions">
+                  <a class="btn btn-secondary btn-sm" href="@Model.DayDetailUrl("expense", row.Date)">Chi tiết ngày</a>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+      else if (expenseEntries.Count == 0)
       {
         <p class="hint">Chưa có khoản chi nào.</p>
       }
@@ -106,7 +171,7 @@
         <div class="data-list">
           @foreach (var e in expenseEntries)
           {
-            <div class="data-row">
+            <div class="data-row" data-finance-entry="expense" data-amount="@e.Expense.ToString(System.Globalization.CultureInfo.InvariantCulture)">
               <div><strong>@e.EntryDate</strong> — @e.Description
                 @if (e.IngredientEntryId.HasValue) { <a class="badge badge-info" href="/inventory?tab=imports&editId=@e.IngredientEntryId" title="Khoản chi tự động từ lần nhập kho">Từ kho</a> }
                 else if (string.Equals(e.ExpenseKind, "ingredient", StringComparison.OrdinalIgnoreCase)) { <span class="badge badge-warning">Nguyên liệu</span> }
@@ -141,7 +206,7 @@
       <div class="form-grid">
         <div class="field"><label for="f-date">Ngày</label><input id="f-date" name="EntryDate" type="date" class="input" value="@Model.EntryDate"></div>
         <div class="field"><label for="f-desc">Diễn giải</label><input id="f-desc" name="Description" class="input" value="@Model.Description" required></div>
-        <div class="field"><label for="f-amount">@(isExpense ? "Số tiền chi" : "Số tiền thu")</label><input id="f-amount" name="Amount" type="number" min="0" step="1000" class="input" value="@Model.Amount" required></div>
+        <div class="field"><label for="f-amount">@(isExpense ? "Số tiền chi" : "Số tiền thu")</label><input id="f-amount" name="Amount" type="number" min="0" step="any" class="input" value="@Model.Amount" required></div>
         <div class="field"><label for="f-note">Ghi chú</label><input id="f-note" name="Note" class="input" value="@Model.Note"></div>
         <div class="field"><label for="f-kind">Phân loại khoản thu</label>
           <select id="f-kind" name="EntryKind" class="input">

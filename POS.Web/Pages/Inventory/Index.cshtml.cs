@@ -7,7 +7,7 @@ using POS.Web.ViewModels.Inventory;
 
 namespace POS.Web.Pages.Inventory;
 
-public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
+public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, DeleteCatalogIngredientHandler deleteCatalogHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
 {
     public sealed class BulkImportRow
     {
@@ -40,6 +40,12 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     [BindProperty] public string? FinishedDate { get; set; }
     [BindProperty] public string? UseReason { get; set; }
     [BindProperty] public string? Supplier { get; set; }
+    [BindProperty] public string? Sku { get; set; }
+    [BindProperty] public string? Brand { get; set; }
+    [BindProperty] public string? Category { get; set; }
+    [BindProperty] public string? Storage { get; set; }
+    [BindProperty] public string? CatalogNote { get; set; }
+    [BindProperty] public decimal? MinStock { get; set; }
     [BindProperty] public int? EditId { get; set; }
     [BindProperty] public bool PostToFinance { get; set; } = true;
     [BindProperty] public decimal? RemainingQty { get; set; }
@@ -90,15 +96,22 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         UseReason = entry.UseReason;
         Supplier = entry.Supplier;
         Note = entry.Note;
-        var conv = View.Catalog.FirstOrDefault(c => string.Equals(c.Name, entry.ItemName, StringComparison.OrdinalIgnoreCase))?
-            .Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, entry.Unit, StringComparison.OrdinalIgnoreCase));
+        var catalogItem = entry.IngredientId.HasValue
+            ? View.Catalog.FirstOrDefault(c => c.Id == entry.IngredientId.Value)
+            : View.Catalog.FirstOrDefault(c => string.Equals(c.Name, entry.ItemName, StringComparison.OrdinalIgnoreCase));
+        var conv = catalogItem?.Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, entry.Unit, StringComparison.OrdinalIgnoreCase));
         if (conv is not null)
         {
             SubUnit = conv.ToUnit;
             SubFactor = conv.Factor;
         }
-        var catalogItem = entry.IngredientId.HasValue ? View.Catalog.FirstOrDefault(c => c.Id == entry.IngredientId.Value) : null;
         OpenedShelfLifeDays = entry.OpenedShelfLifeDays > 0m ? entry.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
+        Sku = catalogItem?.Sku;
+        Brand = catalogItem?.Brand;
+        Category = catalogItem?.Category;
+        Storage = catalogItem?.Storage;
+        CatalogNote = catalogItem?.Note;
+        MinStock = catalogItem?.MinStock ?? 0m;
         PostToFinance = FinanceLinkedIds.Contains(entry.Id);
     }
 
@@ -106,7 +119,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
     {
         var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
             EditId, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note,
-            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor, RemainingQty, OpenedShelfLifeDays, PostToFinance: PostToFinance), ct);
+            ProductionDate, OpenedDate, UsedDate, FinishedDate, UseReason, Supplier, SubUnit, SubFactor, RemainingQty, OpenedShelfLifeDays,
+            PostToFinance: PostToFinance, Sku: Sku, Brand: Brand, Category: Category, Storage: Storage, CatalogNote: CatalogNote, MinStock: MinStock), ct);
         if (!result.IsSuccess)
         {
             Error = result.Error!.Message;
@@ -182,6 +196,13 @@ public sealed class IndexModel(GetInventoryHandler getHandler, SaveIngredientHan
         return RedirectToPage(new { tab = "imports" });
     }
 
+    public async Task<IActionResult> OnPostDeleteCatalogAsync(int id, CancellationToken ct)
+    {
+        var result = await deleteCatalogHandler.HandleAsync(id, ct);
+        Toast = result.IsSuccess ? "Đã xoá nguyên liệu" : null;
+        Error = result.IsSuccess ? null : result.Error!.Message;
+        return RedirectToPage(new { tab = "monitor" });
+    }
     public async Task<IActionResult> OnPostInfoAsync(CancellationToken ct)
     {
         var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote, InfoSubUnit, InfoSubFactor, InfoMinStock, InfoConversions, InfoConversionsEdited, InfoOpenedShelfLifeDays), ct);

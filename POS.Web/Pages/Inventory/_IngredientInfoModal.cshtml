@@ -109,6 +109,7 @@
               <div class="field ingredient-field-wide"><label for="info-note-@cat.Id">Ghi chú</label><textarea id="info-note-@cat.Id" name="InfoNote" class="input" rows="2" maxlength="300" placeholder="Thông tin thêm về nguyên liệu...">@cat.Note</textarea></div>
             </div>
             <div class="modal-actions">
+              <button type="submit" class="btn btn-danger ingredient-delete-action" formaction="/inventory?handler=DeleteCatalog&id=@cat.Id" formnovalidate data-confirm="Xoá nguyên liệu &quot;@cat.Name&quot;? Các lô nhập, dòng công thức và khoản chi liên quan cũng sẽ bị xoá. Hành động này không thể hoàn tác." data-confirm-label="Xoá nguyên liệu">Xoá nguyên liệu</button>
               <button type="button" class="btn btn-ghost" data-action="close-modal">Huỷ</button>
               <button type="submit" class="btn btn-primary">Lưu thông tin</button>
             </div>

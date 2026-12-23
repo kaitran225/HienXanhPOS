@@ -343,6 +343,70 @@ public async Task DeleteIngredientAsync(int id, CancellationToken cancellationTo
     await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 }
 
+public async Task<bool> DeleteCatalogIngredientAsync(int id, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+    foreach (var sql in new[]
+    {
+        "DELETE FROM recipe_ingredients WHERE ingredient_id = @Id",
+        "DELETE FROM ingredient_tracking WHERE ingredient_id = @Id",
+        "DELETE FROM ingredient_conversions WHERE ingredient_id = @Id"
+    })
+    {
+        await using var cleanup = conn.CreateTextCommand(sql);
+        cleanup.Transaction = tx;
+        cleanup.Parameters.AddWithValue("@Id", id);
+        await cleanup.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+    int deleted;
+    await using (var cmd = conn.CreateTextCommand("DELETE FROM ingredients WHERE id = @Id"))
+    {
+        cmd.Transaction = tx;
+        cmd.Parameters.AddWithValue("@Id", id);
+        deleted = await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+    await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+    return deleted > 0;
+}
+
+public async Task<bool> UpdateIngredientMasterAsync(int id, string name, string unit, string? sku, string? brand, string? category, string? storage, string? note, decimal? minStock, decimal? openedShelfLifeDays, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+    await using (var cmd = conn.CreateTextCommand(
+        "UPDATE ingredients SET name = @Name, unit = COALESCE(NULLIF(@Unit, ''), unit), " +
+        "sku = COALESCE(NULLIF(@Sku, ''), sku), brand = COALESCE(NULLIF(@Brand, ''), brand), " +
+        "category = COALESCE(NULLIF(@Category, ''), category), storage = COALESCE(NULLIF(@Storage, ''), storage), " +
+        "note = COALESCE(NULLIF(@Note, ''), note), " +
+        "min_stock = COALESCE(@MinStock, min_stock), opened_shelf_life_days = COALESCE(@OpenedDays, opened_shelf_life_days) WHERE id = @Id"))
+    {
+        cmd.Transaction = tx;
+        cmd.Parameters.AddWithValue("@Name", name);
+        cmd.Parameters.AddWithValue("@Unit", unit);
+        cmd.Parameters.AddWithValue("@Sku", (object?)NullIfBlank(sku) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Brand", (object?)NullIfBlank(brand) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Category", (object?)NullIfBlank(category) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Storage", (object?)NullIfBlank(storage) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Note", (object?)NullIfBlank(note) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@MinStock", (object?)minStock ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@OpenedDays", (object?)openedShelfLifeDays ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Id", id);
+        if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0) return false;
+    }
+    await using (var sync = conn.CreateTextCommand("UPDATE ingredient_tracking SET item_name = @Name WHERE ingredient_id = @Id"))
+    {
+        sync.Transaction = tx;
+        sync.Parameters.AddWithValue("@Name", name);
+        sync.Parameters.AddWithValue("@Id", id);
+        await sync.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+    await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+    return true;
+}
+
 private static void BindIngredient(DbCommand cmd, IngredientEntry entry)
 {
     cmd.Parameters.AddWithValue("@IngredientId", (object?)entry.IngredientId ?? DBNull.Value);
