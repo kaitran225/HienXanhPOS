@@ -74,14 +74,26 @@ public sealed class SalesReportService : ISalesReportService
             var name = (entry.ItemName ?? string.Empty).Trim();
             if (name.Length == 0) continue;
             var revenue = entry.Quantity * entry.UnitPrice;
+            var lineCost = entry.LineCost;
             if (itemMap.TryGetValue(name, out var existing))
             {
                 existing.Quantity += entry.Quantity;
                 existing.Revenue += revenue;
+                existing.ManualQuantity += entry.Quantity;
+                if (lineCost.HasValue) existing.ManualRawCost = (existing.ManualRawCost ?? 0m) + lineCost.Value;
+                else existing.ManualMissingQuantity += entry.Quantity;
             }
             else
             {
-                itemMap[name] = new SalesReportItem { Name = name, Quantity = entry.Quantity, Revenue = revenue };
+                itemMap[name] = new SalesReportItem
+                {
+                    Name = name,
+                    Quantity = entry.Quantity,
+                    Revenue = revenue,
+                    ManualQuantity = entry.Quantity,
+                    ManualRawCost = lineCost,
+                    ManualMissingQuantity = lineCost.HasValue ? 0m : entry.Quantity
+                };
             }
         }
         var items = itemMap.Values.OrderByDescending(x => x.Revenue).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();

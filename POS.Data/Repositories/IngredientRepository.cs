@@ -96,6 +96,8 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
                 : new List<IngredientConversion>()
         });
     }
+    await reader.DisposeAsync().ConfigureAwait(false);
+    await POS.Data.Services.IngredientCostAverager.ApplyAsync(conn, list, cancellationToken).ConfigureAwait(false);
     return list;
 }
 

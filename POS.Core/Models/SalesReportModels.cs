@@ -43,6 +43,9 @@ public sealed class SalesReportItem
     public string Name { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
     public decimal Revenue { get; set; }
+    public decimal ManualQuantity { get; set; }
+    public decimal? ManualRawCost { get; set; }
+    public decimal ManualMissingQuantity { get; set; }
 }
 
 public sealed class SalesReportBreakdown

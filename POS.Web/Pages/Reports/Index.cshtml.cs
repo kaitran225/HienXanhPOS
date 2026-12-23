@@ -135,13 +135,31 @@ public sealed class IndexModel(
         var rows = new List<ReportsPageViewModel.ItemRow>();
         foreach (var item in items)
         {
-            decimal? unitCost = null;
+            var posQuantity = Math.Max(0m, item.Quantity - item.ManualQuantity);
+            decimal? posUnitCost = null;
             if (products.TryGetValue(item.Name.Trim(), out var product))
             {
                 var breakdown = costBreakdown.For(product.CostPrice is > 0m ? product.CostPrice : null, product.SellPrice);
-                unitCost = breakdown.TotalCost;
+                posUnitCost = breakdown.TotalCost;
             }
-            var cost = unitCost.HasValue ? unitCost.Value * item.Quantity : (decimal?)null;
+            decimal totalCost = 0m;
+            var complete = true;
+            if (posQuantity > 0m)
+            {
+                if (posUnitCost.HasValue) totalCost += posUnitCost.Value * posQuantity;
+                else complete = false;
+            }
+            if (item.ManualQuantity > 0m)
+            {
+                if (item.ManualRawCost.HasValue) totalCost += item.ManualRawCost.Value;
+                if (item.ManualMissingQuantity > 0m)
+                {
+                    if (posUnitCost.HasValue) totalCost += posUnitCost.Value * item.ManualMissingQuantity;
+                    else complete = false;
+                }
+            }
+            decimal? unitCost = complete && item.Quantity > 0m ? totalCost / item.Quantity : null;
+            var cost = complete ? totalCost : (decimal?)null;
             var profit = cost.HasValue ? item.Revenue - cost.Value : (decimal?)null;
             rows.Add(new ReportsPageViewModel.ItemRow(item.Name, (int)Math.Round(item.Quantity), item.Revenue, unitCost, cost, profit,
                 profit.HasValue && item.Revenue > 0 ? profit.Value / item.Revenue * 100m : null));

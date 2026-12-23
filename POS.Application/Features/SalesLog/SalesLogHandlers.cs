@@ -18,7 +18,9 @@ public sealed record SalesLogSummary(
     int Items,
     decimal PosRevenue = 0m,
     int PosQuantity = 0,
-    int PosOrderCount = 0);
+    int PosOrderCount = 0,
+    decimal ManualRawCost = 0m,
+    int ManualCostMissingCount = 0);
 public sealed record PosSalesLineDto(
     int OrderId, string SaleDate, string ItemName, int Quantity, decimal UnitPrice, decimal LineTotal, string PaymentMethod, decimal GrossLineTotal = 0m);
 public sealed record SalesLogPageDto(
@@ -82,7 +84,9 @@ public sealed class GetSalesLogHandler(
             items,
             posRevenue,
             posQuantity,
-            posOrders);
+            posOrders,
+            counted.Where(e => e.RawCostTotal.HasValue).Sum(e => e.RawCostTotal!.Value),
+            counted.Count(e => !e.RawCostTotal.HasValue));
         return Result<SalesLogPageDto>.Success(new SalesLogPageDto(entries, summary, posLines));
     }
 }
@@ -95,7 +99,7 @@ public sealed record SaveSalesLogRequest(
     string? Note,
     string? ReportMode);
 
-public sealed class SaveSalesLogHandler(ISalesLogRepository repo, IBusinessClock clock)
+public sealed class SaveSalesLogHandler(ISalesLogRepository repo, IMenuItemRepository menuItems, IRecipeCostService costService, IBusinessClock clock)
 {
     public async Task<Result<int>> HandleAsync(SaveSalesLogRequest request, CancellationToken ct = default)
     {
@@ -109,15 +113,26 @@ public sealed class SaveSalesLogHandler(ISalesLogRepository repo, IBusinessClock
         if (request.UnitPrice < 0) return Result<int>.Failure(new Error("validation", "Đơn giá không hợp lệ."));
         if (!SalesLogPolicy.IsValidReportMode(request.ReportMode))
             return Result<int>.Failure(new Error("validation", "Chế độ tính báo cáo không hợp lệ."));
+        var itemName = request.ItemName.Trim();
+        var existing = request.Id.HasValue
+            ? (await repo.GetDailySalesAsync(null, null, ct).ConfigureAwait(false)).FirstOrDefault(e => e.Id == request.Id.Value)
+            : null;
+        decimal? unitCost = null;
+        if (existing is not null && string.Equals(existing.ItemName?.Trim(), itemName, StringComparison.OrdinalIgnoreCase))
+            unitCost = existing.UnitCost ?? (existing.RawCostTotal.HasValue && existing.Quantity > 0 ? existing.RawCostTotal.Value / existing.Quantity : null);
+        if (unitCost is null) unitCost = await ResolveUnitCostAsync(itemName, ct).ConfigureAwait(false);
         var entry = new DailySaleEntry
         {
             Id = request.Id ?? 0,
             SaleDate = date,
-            ItemName = request.ItemName.Trim(),
+            ItemName = itemName,
             Quantity = request.Quantity,
             UnitPrice = request.UnitPrice,
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
-            ReportMode = SalesLogPolicy.NormalizeReportMode(request.ReportMode)
+            ReportMode = SalesLogPolicy.NormalizeReportMode(request.ReportMode),
+            UnitCost = unitCost,
+            RawCostTotal = unitCost.HasValue ? unitCost.Value * request.Quantity : null,
+            CostStatus = unitCost.HasValue ? "estimated" : "missing"
         };
         if (entry.Id == 0)
         {
@@ -128,6 +143,16 @@ public sealed class SaveSalesLogHandler(ISalesLogRepository repo, IBusinessClock
             return Result<int>.Failure(new Error("not_found", "Không tìm thấy dòng bán hàng."));
         }
         return Result<int>.Success(entry.Id);
+    }
+    private async Task<decimal?> ResolveUnitCostAsync(string itemName, CancellationToken ct)
+    {
+        var menu = await menuItems.GetAllAsync(ct).ConfigureAwait(false);
+        var item = menu.FirstOrDefault(m => string.Equals(m.Name?.Trim(), itemName.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (item is null) return null;
+        if (item.CostOverride.HasValue) return item.CostOverride.Value;
+        var costs = await costService.GetRecipeCostsAsync(ct).ConfigureAwait(false);
+        var recipeCost = costs.FirstOrDefault(c => c.MenuItemId == item.Id);
+        return recipeCost?.Complete == true ? recipeCost.TotalCost : null;
     }
 }
 

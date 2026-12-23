@@ -48,9 +48,14 @@ public sealed class DailySaleEntry
     public DateTime CreatedAt { get; set; }
     /// <summary>auto = tính vào báo cáo (mặc định); include = luôn tính; exclude = không tính.</summary>
     public string ReportMode { get; set; } = "auto";
+    public decimal? UnitCost { get; set; }
+    public decimal? RawCostTotal { get; set; }
+    public string CostStatus { get; set; } = "missing";
     /// <summary>Ngày bán có ít nhất một đơn POS (tính lúc đọc số liệu).</summary>
     public bool HasPosOrders { get; set; }
     public decimal LineTotal => Quantity * UnitPrice;
+    public decimal? LineCost => RawCostTotal ?? (UnitCost.HasValue ? UnitCost.Value * Quantity : null);
+    public decimal? LineProfit => LineCost.HasValue ? LineTotal - LineCost.Value : null;
     public bool CountsInReport() => POS.Core.Services.SalesLogPolicy.Counts(ReportMode, HasPosOrders);
 }
 
@@ -104,6 +109,10 @@ public sealed class IngredientCatalogItem
     public int TrackingCount { get; set; }
     public decimal? LatestUnitPrice { get; set; }
     public string? LatestPriceUnit { get; set; }
+    /// <summary>Quantity-weighted average cost of the latest 3 purchase lots, in <see cref="AverageCostUnit"/>.</summary>
+    public decimal? AverageUnitCost { get; set; }
+    public string? AverageCostUnit { get; set; }
+    public int AverageCostLotCount { get; set; }
     public List<IngredientConversion> Conversions { get; set; } = new();
 }
 public sealed class IngredientConversion
