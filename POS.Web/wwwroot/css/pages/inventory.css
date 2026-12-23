@@ -114,11 +114,16 @@
 .ingredient-group-meta { font-size: calc(12px * var(--type-scale)); color: var(--muted); }
 .ingredient-group-head .kanban-count { width: auto; }
 .ingredient-batch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; align-items: start; }
-.ingredient-batch-card { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; border-radius: 16px; background: var(--surface-2); box-shadow: none; }
-.ingredient-batch-card .ingredient-title strong { font-size: calc(13.5px * var(--type-scale)); }
-.ingredient-batch-card .ingredient-facts { display: flex; flex-wrap: wrap; gap: 3px 12px; }
-.ingredient-batch-card .ingredient-fact { font-size: calc(12px * var(--type-scale)); }
-.ingredient-batch-card .row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ingredient-batch-card { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; border-radius: 18px; background: var(--surface-2); box-shadow: none; }
+.ingredient-batch-card .ingredient-main { gap: 10px; }
+.ingredient-batch-card .ingredient-title { gap: 6px 8px; }
+.ingredient-batch-card .ingredient-title strong { font-size: calc(14px * var(--type-scale)); line-height: 1.35; }
+.ingredient-batch-card .ingredient-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.ingredient-batch-card .ingredient-fact { font-size: calc(12px * var(--type-scale)); gap: 3px; }
+.ingredient-batch-card .ingredient-fact > span { font-size: calc(11.5px * var(--type-scale)); line-height: 1.3; }
+.ingredient-batch-card .ingredient-fact > strong { font-size: calc(13.5px * var(--type-scale)); line-height: 1.4; }
+.ingredient-batch-card .ingredient-note { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: calc(12.5px * var(--type-scale)); line-height: 1.45; }
+.ingredient-batch-card .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; padding-top: 10px; border-top: 1px dashed var(--border); }
 .ingredient-batch-card .row-actions form { margin: 0; }
 @media (max-width: 560px) { .ingredient-group { padding: 10px; border-radius: 16px; } .ingredient-batch-grid { grid-template-columns: 1fr; } }
 
