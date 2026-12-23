@@ -13,7 +13,7 @@ public sealed class CostBreakdownModel(GetMenuCatalogHandler menuHandler, CostBr
     public decimal SuppliesPerCup => costBreakdown.SuppliesPerCup;
     public decimal OperatingPerCup => costBreakdown.OperatingPerCup;
     public decimal LaborPerCup => costBreakdown.LaborPerCup;
-    public async Task OnGetAsync(int page = 1, CancellationToken ct = default)
+    public async Task OnGetAsync(int costPage = 1, CancellationToken ct = default)
     {
         var menu = await menuHandler.HandleAsync(ct);
         if (menu.Value is null) return;
@@ -22,8 +22,8 @@ public sealed class CostBreakdownModel(GetMenuCatalogHandler menuHandler, CostBr
             var b = costBreakdown.For(p.CostPrice is > 0m ? p.CostPrice : null, p.SellPrice);
             return new CostRow(p.Name, p.SellPrice, b.IngredientCost, b.SuppliesPerCup, b.OperatingPerCup, b.LaborPerCup, b.TotalCost, b.CostRatioPercent, b.Profit);
         }).Where(r => r.TotalCost.HasValue).ToList();
-        var slice = PagerModel.Slice(CostRows, page, 12);
+        var slice = PagerModel.Slice(CostRows, costPage, 12);
         PagedCostRows = slice.Items;
-        Pager = new PagerModel { Page = slice.Page, PageSize = 12, TotalCount = slice.TotalCount, BaseUrl = "/costs/breakdown", Label = "Phân trang giá vốn mỗi ly" };
+        Pager = new PagerModel { Page = slice.Page, PageSize = 12, TotalCount = slice.TotalCount, BaseUrl = "/costs/breakdown", ParamName = "costPage", Label = "Phân trang giá vốn mỗi ly" };
     }
 }
