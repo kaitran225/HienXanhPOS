@@ -16,9 +16,22 @@ public sealed class IndexModel(
     IFinanceRepository financeRepo,
     GetMenuCatalogHandler menuHandler,
     CostBreakdownService costBreakdown,
+    CostConfigStore costStore,
     ISalesReportService reportService,
     IBusinessClock clock) : PageModel
 {
+    public sealed class SupplyInput
+    {
+        public string? Name { get; set; }
+        public decimal PackPrice { get; set; }
+        public decimal PackQuantity { get; set; } = 1m;
+        public decimal PerCup { get; set; } = 1m;
+    }
+    public sealed class OperatingInput
+    {
+        public string? Name { get; set; }
+        public decimal MonthlyAmount { get; set; }
+    }
     public FinancePageDto View { get; private set; } = new(Array.Empty<POS.Core.Models.FinanceEntry>(), 0m, 0m, 0m);
     public string ActiveTab { get; private set; } = "list";
     public string ActiveView { get; private set; } = "income";
@@ -89,11 +102,22 @@ public sealed class IndexModel(
     [BindProperty] public string ExpenseKind { get; set; } = "other";
     [BindProperty] public decimal Amount { get; set; }
     [BindProperty] public string? Note { get; set; }
+    [BindProperty] public string VatName { get; set; } = "VAT";
+    [BindProperty] public decimal VatRatePercent { get; set; } = 10m;
+    [BindProperty] public decimal DaysPerMonth { get; set; } = 30m;
+    [BindProperty] public decimal CupsPerDay { get; set; } = 30m;
+    [BindProperty] public decimal DailyLabor { get; set; }
+    [BindProperty] public List<SupplyInput> Supplies { get; set; } = new();
+    [BindProperty] public List<OperatingInput> Operating { get; set; } = new();
+    public decimal SuppliesPerCup { get; private set; }
+    public decimal OperatingPerCup { get; private set; }
+    public decimal LaborPerCup { get; private set; }
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
     public async Task OnGetAsync(string? tab, int? editId, string? type, string? from, string? to, string? view, string? mode, string? incomeSort, string? expenseSort, int incomePage = 1, int expensePage = 1, CancellationToken ct = default)
     {
-        ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
+        ActiveTab = tab == "costs" ? "costs" : tab == "entry" || editId.HasValue ? "entry" : "list";
+        if (ActiveTab == "costs") { LoadCostConfig(); return; }
         ActiveView = string.Equals(view, "expense", StringComparison.OrdinalIgnoreCase) ? "expense" : "income";
         DisplayMode = string.Equals(mode, "daily", StringComparison.OrdinalIgnoreCase) ? "daily" : "detail";
         IncomeSort = NormalizeSort(incomeSort);
@@ -200,6 +224,95 @@ public sealed class IndexModel(
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã xoá khoản thu/chi";
         return RedirectToPage(new { tab = "list" });
+    }
+    public IActionResult OnPostSaveCosts()
+    {
+        ActiveTab = "costs";
+        if (VatRatePercent is < 0m or > 100m)
+        {
+            Error = "Thuế suất VAT phải nằm trong khoảng 0–100%.";
+            RefreshCostPreview();
+            return Page();
+        }
+        if (DaysPerMonth <= 0m || CupsPerDay <= 0m)
+        {
+            Error = "Số ngày bán mỗi tháng và số ly mỗi ngày phải lớn hơn 0.";
+            RefreshCostPreview();
+            return Page();
+        }
+        if (DailyLabor < 0m)
+        {
+            Error = "Chi phí nhân công mỗi ngày không được âm.";
+            RefreshCostPreview();
+            return Page();
+        }
+        var supplies = new List<SupplyCostItem>();
+        foreach (var row in Supplies ?? new())
+        {
+            if (string.IsNullOrWhiteSpace(row.Name)) continue;
+            if (row.PackPrice < 0m || row.PackQuantity <= 0m || row.PerCup < 0m)
+            {
+                Error = "Giá, số lượng trong gói và số dùng mỗi ly của vật tư không hợp lệ.";
+                RefreshCostPreview();
+                return Page();
+            }
+            supplies.Add(new SupplyCostItem { Name = row.Name.Trim(), PackPrice = row.PackPrice, PackQuantity = row.PackQuantity, PerCup = row.PerCup });
+        }
+        var operating = new List<OperatingCostItem>();
+        foreach (var row in Operating ?? new())
+        {
+            if (string.IsNullOrWhiteSpace(row.Name)) continue;
+            if (row.MonthlyAmount < 0m)
+            {
+                Error = "Chi phí vận hành không được âm.";
+                RefreshCostPreview();
+                return Page();
+            }
+            operating.Add(new OperatingCostItem { Name = row.Name.Trim(), MonthlyAmount = row.MonthlyAmount });
+        }
+        costStore.Save(new CostOptions
+        {
+            VatName = string.IsNullOrWhiteSpace(VatName) ? "VAT" : VatName.Trim(),
+            VatRate = VatRatePercent / 100m,
+            DaysPerMonth = DaysPerMonth,
+            CupsPerDay = CupsPerDay,
+            DailyLabor = DailyLabor,
+            Supplies = supplies,
+            Operating = operating
+        });
+        Toast = "Đã lưu cấu hình chi phí";
+        return RedirectToPage(new { tab = "costs" });
+    }
+    private void LoadCostConfig()
+    {
+        var options = costBreakdown.Options;
+        VatName = options.VatName;
+        VatRatePercent = options.VatRate * 100m;
+        DaysPerMonth = options.DaysPerMonth;
+        CupsPerDay = options.CupsPerDay;
+        DailyLabor = options.DailyLabor;
+        Supplies = (options.Supplies ?? new()).Select(s => new SupplyInput
+        {
+            Name = s.Name,
+            PackPrice = s.PackPrice,
+            PackQuantity = s.PackQuantity,
+            PerCup = s.PerCup
+        }).ToList();
+        Operating = (options.Operating ?? new()).Select(o => new OperatingInput
+        {
+            Name = o.Name,
+            MonthlyAmount = o.MonthlyAmount
+        }).ToList();
+        RefreshCostPreview();
+    }
+    private void RefreshCostPreview()
+    {
+        if (DaysPerMonth <= 0m) DaysPerMonth = 30m;
+        if (CupsPerDay <= 0m) CupsPerDay = 30m;
+        SuppliesPerCup = (Supplies ?? new()).Where(s => s.PackQuantity > 0m).Sum(s => s.PackPrice / s.PackQuantity * s.PerCup);
+        var monthly = (Operating ?? new()).Sum(o => o.MonthlyAmount);
+        OperatingPerCup = monthly / DaysPerMonth / CupsPerDay;
+        LaborPerCup = DailyLabor / CupsPerDay;
     }
     private static string NormalizeSort(string? sort) =>
         sort is "date_desc" or "date_asc" or "amount_desc" or "amount_asc" or "name_asc" ? sort : "date_desc";
