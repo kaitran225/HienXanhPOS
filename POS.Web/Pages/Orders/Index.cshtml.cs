@@ -13,15 +13,15 @@ public sealed class IndexModel(GetOrdersHandler handler, DeleteOrderHandler dele
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
     public DateTime LocalTime(DateTime utc) => POS.Core.Services.BusinessTime.FromUtc(utc, clock.TimeZone);
-    public async Task OnGetAsync(string? q, int page = 1, CancellationToken ct = default)
+    public async Task OnGetAsync(string? q, int orderPage = 1, CancellationToken ct = default)
     {
         Q = q;
         var result = await handler.HandleAsync(200, q, ct);
         Orders = (result.Value ?? Array.Empty<OrderSummaryDto>()).OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id).ToList();
-        var slice = PagerModel.Slice(Orders, page, 10);
+        var slice = PagerModel.Slice(Orders, orderPage, 10);
         PagedOrders = slice.Items;
         var baseUrl = "/orders" + (string.IsNullOrWhiteSpace(Q) ? "" : $"?q={Uri.EscapeDataString(Q)}");
-        Pager = new PagerModel { Page = slice.Page, PageSize = 10, TotalCount = slice.TotalCount, BaseUrl = baseUrl, Label = "Phân trang đơn hàng" };
+        Pager = new PagerModel { Page = slice.Page, PageSize = 10, TotalCount = slice.TotalCount, BaseUrl = baseUrl, ParamName = "orderPage", Label = "Phân trang đơn hàng" };
     }
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
     {

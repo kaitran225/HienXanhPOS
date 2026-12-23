@@ -24,14 +24,14 @@ public sealed class IndexModel(GetSalesLogHandler getHandler, SaveSalesLogHandle
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(string? tab, int? editId, int page = 1, CancellationToken ct = default)
+    public async Task OnGetAsync(string? tab, int? editId, int salesPage = 1, CancellationToken ct = default)
     {
         ActiveTab = tab == "entry" || editId.HasValue ? "entry" : "list";
         await LoadAsync(ct);
         var allDates = View.Entries.Select(e => e.SaleDate).Concat(View.PosLines.Select(p => p.SaleDate)).Distinct().OrderByDescending(d => d).ToList();
-        var slice = PagerModel.Slice(allDates, page, 5);
+        var slice = PagerModel.Slice(allDates, salesPage, 5);
         PagedDates = slice.Items;
-        Pager = new PagerModel { Page = slice.Page, PageSize = 5, TotalCount = slice.TotalCount, BaseUrl = "/saleslog?tab=list", Label = "Phân trang sổ bán hàng" };
+        Pager = new PagerModel { Page = slice.Page, PageSize = 5, TotalCount = slice.TotalCount, BaseUrl = "/saleslog?tab=list", ParamName = "salesPage", Label = "Phân trang sổ bán hàng" };
         if (SaleDate is null) SaleDate = DateTime.Today.ToString("yyyy-MM-dd");
         if (editId.HasValue)
         {

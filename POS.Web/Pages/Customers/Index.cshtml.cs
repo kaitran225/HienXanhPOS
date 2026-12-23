@@ -21,16 +21,16 @@ public sealed class IndexModel(SearchCustomersHandler searchHandler, SaveCustome
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(string? tab, string? q, string? editPhone, int page = 1, CancellationToken ct = default)
+    public async Task OnGetAsync(string? tab, string? q, string? editPhone, int customerPage = 1, CancellationToken ct = default)
     {
         Q = q;
         ActiveTab = tab == "entry" || !string.IsNullOrWhiteSpace(editPhone) ? "entry" : "list";
         await LoadAsync(ct);
         var ordered = Customers.OrderByDescending(c => c.Id).ToList();
-        var slice = PagerModel.Slice(ordered, page, 12);
+        var slice = PagerModel.Slice(ordered, customerPage, 12);
         PagedCustomers = slice.Items;
         var baseUrl = "/customers?tab=list" + (string.IsNullOrWhiteSpace(Q) ? "" : $"&q={Uri.EscapeDataString(Q)}");
-        Pager = new PagerModel { Page = slice.Page, PageSize = 12, TotalCount = slice.TotalCount, BaseUrl = baseUrl, Label = "Phân trang khách hàng" };
+        Pager = new PagerModel { Page = slice.Page, PageSize = 12, TotalCount = slice.TotalCount, BaseUrl = baseUrl, ParamName = "customerPage", Label = "Phân trang khách hàng" };
         if (!string.IsNullOrWhiteSpace(editPhone))
         {
             var c = Customers.FirstOrDefault(x => string.Equals(x.PhoneNumber, editPhone, StringComparison.OrdinalIgnoreCase));

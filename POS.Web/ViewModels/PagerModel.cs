@@ -5,7 +5,8 @@ public sealed class PagerModel
     public int PageSize { get; init; } = 10;
     public int TotalCount { get; init; }
     public string BaseUrl { get; init; } = "/";
-    public string ParamName { get; init; } = "page";
+    // Razor Pages reserves "page" as a route value; never use it as the pager query key.
+    public string ParamName { get; init; } = "p";
     public string Label { get; init; } = "Phân trang";
     public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)Math.Max(1, PageSize)));
     public string UrlFor(int page)
