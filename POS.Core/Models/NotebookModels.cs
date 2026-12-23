@@ -114,3 +114,10 @@ public sealed class IngredientConversion
     public string ToUnit { get; set; } = string.Empty;
     public decimal Factor { get; set; }
 }
+
+public sealed class IngredientCategory
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int IngredientCount { get; set; }
+}

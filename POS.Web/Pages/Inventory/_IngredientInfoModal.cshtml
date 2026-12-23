@@ -1,8 +1,13 @@
-@model POS.Core.Models.IngredientCatalogItem
+@model POS.Web.ViewModels.Inventory.IngredientInfoModalModel
 @{
-    var cat = Model;
+    var cat = Model.Item;
     var existingConv = cat.Conversions.FirstOrDefault(c => string.Equals(c.FromUnit, cat.Unit, StringComparison.OrdinalIgnoreCase));
     var isPackagingUnit = POS.Core.Services.StandardMeasurement.IsPackaging(cat.Unit);
+    var categoryNames = Model.Categories.Select(c => c.Name)
+        .Concat(string.IsNullOrWhiteSpace(cat.Category) ? Array.Empty<string>() : new[] { cat.Category.Trim() })
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+        .ToList();
 }
         <div id="info-modal-@cat.Id" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="info-title-@cat.Id">
           <div class="backdrop" data-action="close-modal"></div>
@@ -21,7 +26,15 @@
               <div class="field"><label for="info-name-@cat.Id">Tên nguyên liệu</label><input id="info-name-@cat.Id" name="InfoName" class="input" value="@cat.Name" required></div>
               <div class="field"><label for="info-sku-@cat.Id">SKU</label><input id="info-sku-@cat.Id" name="InfoSku" class="input" value="@cat.Sku" placeholder="VD: CF-001" maxlength="60"></div>
               <div class="field"><label for="info-brand-@cat.Id">Thương hiệu</label><input id="info-brand-@cat.Id" name="InfoBrand" class="input" value="@cat.Brand" placeholder="VD: Trung Nguyên" maxlength="120"></div>
-              <div class="field"><label for="info-cat-@cat.Id">Nhóm nguyên liệu</label><input id="info-cat-@cat.Id" name="InfoCategory" class="input" value="@cat.Category" placeholder="VD: Cà phê, Trà, Sữa, Bao bì" maxlength="60"></div>
+              <div class="field"><label for="info-cat-@cat.Id">Nhóm nguyên liệu</label>
+                <select id="info-cat-@cat.Id" name="InfoCategory" class="input">
+                  <option value="">— Chọn nhóm —</option>
+                  @foreach (var groupName in categoryNames)
+                  {
+                    <option value="@groupName" selected="@(string.Equals(cat.Category, groupName, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@groupName</option>
+                  }
+                </select>
+              </div>
               <div class="field"><label for="info-unit-@cat.Id">Đơn vị chuẩn</label>
                 <select id="info-unit-@cat.Id" name="InfoUnit" class="input" data-unit-select="true">
                   <option value="">— Chọn đơn vị —</option>
