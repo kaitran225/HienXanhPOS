@@ -42,6 +42,14 @@
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
         .ToList();
+    var showMoreImport = Model.EditId.HasValue
+        || !string.IsNullOrWhiteSpace(Model.Sku) || !string.IsNullOrWhiteSpace(Model.Brand) || !string.IsNullOrWhiteSpace(Model.Category)
+        || !string.IsNullOrWhiteSpace(Model.Storage) || (Model.MinStock ?? 0m) > 0m
+        || !string.IsNullOrWhiteSpace(Model.Supplier) || !string.IsNullOrWhiteSpace(Model.ProductionDate)
+        || !string.IsNullOrWhiteSpace(Model.OpenedDate) || (Model.OpenedShelfLifeDays ?? 0m) > 0m
+        || !string.IsNullOrWhiteSpace(Model.UsedDate) || !string.IsNullOrWhiteSpace(Model.FinishedDate)
+        || !string.IsNullOrWhiteSpace(Model.UseReason) || !string.IsNullOrWhiteSpace(Model.Note) || !string.IsNullOrWhiteSpace(Model.CatalogNote)
+        || !Model.PostToFinance;
 }
 @if (!string.IsNullOrEmpty(Model.Toast))
 {
@@ -237,19 +245,6 @@
       <div class="form-grid">
         <div class="field"><label for="item-name">Tên nguyên liệu</label><input id="item-name" name="ItemName" class="input" list="ingredient-name-list" value="@Model.ItemName" placeholder="Chọn hoặc nhập tên mới" required></div>
         <div class="field"><label for="purchase-date">Ngày nhập</label><input id="purchase-date" name="PurchaseDate" type="date" class="input" value="@Model.PurchaseDate"></div>
-        <div class="field"><label for="item-sku">SKU</label><input id="item-sku" name="Sku" class="input" value="@Model.Sku" placeholder="VD: CF-001" maxlength="60"></div>
-        <div class="field"><label for="item-brand">Thương hiệu</label><input id="item-brand" name="Brand" class="input" value="@Model.Brand" placeholder="VD: Trung Nguyên" maxlength="120"></div>
-        <div class="field"><label for="item-category">Nhóm nguyên liệu</label>
-          <select id="item-category" name="Category" class="input">
-            <option value="">— Chọn nhóm —</option>
-            @foreach (var groupName in ingredientCategoryNames)
-            {
-              <option value="@groupName" selected="@(string.Equals(Model.Category, groupName, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@groupName</option>
-            }
-          </select>
-        </div>
-        <div class="field"><label for="item-storage">Nơi bảo quản</label><input id="item-storage" name="Storage" class="input" value="@Model.Storage" list="storage-options" placeholder="Kho khô, Ngăn mát, Ngăn đông" maxlength="60"></div>
-        <div class="field"><label for="item-min-stock">Ngưỡng tồn tối thiểu</label><input id="item-min-stock" name="MinStock" type="number" step="0.01" min="0" class="input" value="@((Model.MinStock ?? 0m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"></div>
         <div class="field"><label for="unit">Đơn vị</label>
           <select id="unit" name="Unit" class="input" data-unit-select="true">
             <option value="">— Chọn đơn vị —</option>
@@ -286,32 +281,52 @@
         <div class="field"><label for="remaining-qty">Còn lại</label><input id="remaining-qty" name="RemainingQty" type="number" step="0.01" min="0" class="input" value="@(Model.RemainingQty?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="Mặc định bằng số lượng"></div>
         <div class="field"><label for="unit-price">Đơn giá</label><input id="unit-price" name="UnitPrice" type="number" step="any" min="0" class="input" value="@Model.UnitPrice"></div>
         <div class="field"><label for="total-price">Thành tiền</label><input id="total-price" name="TotalPrice" type="number" step="any" min="0" class="input" value="@Model.TotalPrice"></div>
-        <div class="field"><label for="supplier">Nhà cung cấp</label><input id="supplier" name="Supplier" class="input" value="@Model.Supplier"></div>
         <div class="field"><label for="expiry-date">Hạn sử dụng</label><input id="expiry-date" name="ExpiryDate" type="date" class="input" value="@Model.ExpiryDate"></div>
-        <div class="field"><label for="prod-date">Ngày sản xuất</label><input id="prod-date" name="ProductionDate" type="date" class="input" value="@Model.ProductionDate"></div>
-        <div class="field"><label for="opened-date">Ngày mở bao bì</label><input id="opened-date" name="OpenedDate" type="date" class="input" value="@Model.OpenedDate"></div>
-        <div class="field"><label for="opened-shelf-days">Hạn sau khi mở (ngày)</label><input id="opened-shelf-days" name="OpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@(Model.OpenedShelfLifeDays?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="VD: 7"></div>
-        <div class="field"><label for="used-date">Ngày dùng</label><input id="used-date" name="UsedDate" type="date" class="input" value="@Model.UsedDate"></div>
-        <div class="field"><label for="finished-date">Dùng hết</label><input id="finished-date" name="FinishedDate" type="date" class="input" value="@Model.FinishedDate"></div>
-        <div class="field"><label for="use-reason">Lý do dùng</label>
-          <datalist id="use-reason-list">
-            <option value="Pha chế"></option>
-            <option value="Hết hạn"></option>
-          </datalist>
-          <input id="use-reason" name="UseReason" class="input" list="use-reason-list" value="@Model.UseReason" placeholder="Chọn hoặc nhập lý do khác" maxlength="120">
-        </div>
-        <div class="field"><label for="note">Ghi chú lần nhập</label><input id="note" name="Note" class="input" value="@Model.Note"></div>
-        <div class="field"><label for="item-catalog-note">Ghi chú nguyên liệu</label><input id="item-catalog-note" name="CatalogNote" class="input" value="@Model.CatalogNote" placeholder="Thông tin thêm về nguyên liệu" maxlength="300"></div>
-        <div class="field ingredient-field-wide">
-          <label class="check-field" for="post-finance">
-            <input type="checkbox" id="post-finance" name="PostToFinance" value="true" checked="@(Model.PostToFinance ? "checked" : null)">
-            <input type="hidden" name="PostToFinance" value="false">
-            <span>Ghi vào Thu chi</span>
-          </label>
-          <p class="hint">Tự tạo/cập nhật khoản chi “Nhập nguyên liệu” trong Thu chi. Bỏ chọn nếu chỉ theo dõi kho.</p>
-        </div>
       </div>
-      <div class="modal-actions">
+      <details class="form-details" open="@(showMoreImport ? "open" : null)">
+        <summary><span>Thông tin thêm <span class="form-details-hint">SKU, thương hiệu, nhóm, nhà cung cấp, ghi chú...</span></span></summary>
+        <div class="form-details-body">
+          <div class="form-grid">
+            <div class="field"><label for="item-sku">SKU</label><input id="item-sku" name="Sku" class="input" value="@Model.Sku" placeholder="VD: CF-001" maxlength="60"></div>
+            <div class="field"><label for="item-brand">Thương hiệu</label><input id="item-brand" name="Brand" class="input" value="@Model.Brand" placeholder="VD: Trung Nguyên" maxlength="120"></div>
+            <div class="field"><label for="item-category">Nhóm nguyên liệu</label>
+              <select id="item-category" name="Category" class="input">
+                <option value="">— Chọn nhóm —</option>
+                @foreach (var groupName in ingredientCategoryNames)
+                {
+                  <option value="@groupName" selected="@(string.Equals(Model.Category, groupName, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@groupName</option>
+                }
+              </select>
+            </div>
+            <div class="field"><label for="item-storage">Nơi bảo quản</label><input id="item-storage" name="Storage" class="input" value="@Model.Storage" list="storage-options" placeholder="Kho khô, Ngăn mát, Ngăn đông" maxlength="60"></div>
+            <div class="field"><label for="item-min-stock">Ngưỡng tồn tối thiểu</label><input id="item-min-stock" name="MinStock" type="number" step="0.01" min="0" class="input" value="@((Model.MinStock ?? 0m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"></div>
+            <div class="field"><label for="supplier">Nhà cung cấp</label><input id="supplier" name="Supplier" class="input" value="@Model.Supplier"></div>
+            <div class="field"><label for="prod-date">Ngày sản xuất</label><input id="prod-date" name="ProductionDate" type="date" class="input" value="@Model.ProductionDate"></div>
+            <div class="field"><label for="opened-date">Ngày mở bao bì</label><input id="opened-date" name="OpenedDate" type="date" class="input" value="@Model.OpenedDate"></div>
+            <div class="field"><label for="opened-shelf-days">Hạn sau khi mở (ngày)</label><input id="opened-shelf-days" name="OpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@(Model.OpenedShelfLifeDays?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="VD: 7"></div>
+            <div class="field"><label for="used-date">Ngày dùng</label><input id="used-date" name="UsedDate" type="date" class="input" value="@Model.UsedDate"></div>
+            <div class="field"><label for="finished-date">Dùng hết</label><input id="finished-date" name="FinishedDate" type="date" class="input" value="@Model.FinishedDate"></div>
+            <div class="field"><label for="use-reason">Lý do dùng</label>
+              <datalist id="use-reason-list">
+                <option value="Pha chế"></option>
+                <option value="Hết hạn"></option>
+              </datalist>
+              <input id="use-reason" name="UseReason" class="input" list="use-reason-list" value="@Model.UseReason" placeholder="Chọn hoặc nhập lý do khác" maxlength="120">
+            </div>
+            <div class="field"><label for="note">Ghi chú lần nhập</label><input id="note" name="Note" class="input" value="@Model.Note"></div>
+            <div class="field"><label for="item-catalog-note">Ghi chú nguyên liệu</label><input id="item-catalog-note" name="CatalogNote" class="input" value="@Model.CatalogNote" placeholder="Thông tin thêm về nguyên liệu" maxlength="300"></div>
+            <div class="field ingredient-field-wide">
+              <label class="check-field" for="post-finance">
+                <input type="checkbox" id="post-finance" name="PostToFinance" value="true" checked="@(Model.PostToFinance ? "checked" : null)">
+                <input type="hidden" name="PostToFinance" value="false">
+                <span>Ghi vào Thu chi</span>
+              </label>
+              <p class="hint">Tự tạo/cập nhật khoản chi “Nhập nguyên liệu” trong Thu chi. Bỏ chọn nếu chỉ theo dõi kho.</p>
+            </div>
+          </div>
+        </div>
+      </details>
+      <div class="modal-actions form-sticky-actions">
         @if (Model.EditId.HasValue)
         {
           <a class="btn btn-secondary" href="/inventory?tab=imports">Huỷ</a>
