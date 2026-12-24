@@ -59,18 +59,14 @@
 {
     <div class="form-error" role="alert">@Model.Error</div>
 }
-<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Nguyên liệu", "/inventory?tab=monitor", monitor), new POS.Web.ViewModels.PageTabItem("Nhập nguyên liệu", "/inventory?tab=imports", Model.ActiveTab == "imports"), new POS.Web.ViewModels.PageTabItem("Nhập hàng loạt", "/inventory?tab=bulk", Model.ActiveTab == "bulk") }' />
+<partial name="_InventoryTabs" model="Model.ActiveTab" />
 
 <section class="page-panel" hidden="@(monitor ? null : "hidden")">
   <div class="module-head card">
     <div><div class="music-kicker">Nguyên liệu</div><h2>Theo dõi nguyên liệu</h2><p class="hint">Phân loại trạng thái, hạn dùng và quy đổi đơn vị để tính giá vốn.</p></div>
-    <div class="module-head-actions">
-      <a class="btn btn-secondary" href="/inventory/history">Lịch sử nhập</a>
-      <a class="btn btn-secondary" href="/inventory/categories">Nhóm nguyên liệu</a>
-      <a class="btn btn-primary" href="/inventory?tab=imports">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Nhập nguyên liệu
-      </a>
-    </div>
+    <a class="btn btn-primary" href="/inventory/import">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Nhập nguyên liệu
+    </a>
   </div>
   <div class="kpi-grid ingredient-kpis">
     <div class="kpi"><div class="kpi-label">Nguyên liệu</div><div class="kpi-value">@Model.View.Catalog.Count</div><div class="kpi-sub">Trong danh mục</div></div>
@@ -202,7 +198,7 @@
                               {
                                 <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@batch.Id" data-name="@batch.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@batch.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
                               }
-                              <a class="master-batch-link" href="/inventory?tab=imports&editId=@batch.Id">Sửa lô</a>
+                              <a class="master-batch-link" href="/inventory/import?editId=@batch.Id">Sửa lô</a>
                             </div>
                           </div>
                         </div>
@@ -223,20 +219,10 @@
 
 <section class="page-panel" hidden="@(Model.ActiveTab == "imports" ? null : "hidden")">
   <div class="module-head card">
-    <div><div class="music-kicker">Kho</div><h2>Nhập nguyên liệu</h2><p class="hint">Thêm lần nhập mới; lịch sử, hạn dùng và lặp lại hằng ngày ở trang Lịch sử nhập.</p></div>
-    <div class="module-head-actions">
-      <a class="btn btn-secondary" href="/inventory/history">Lịch sử nhập</a>
-      <a class="btn btn-secondary" href="/inventory?tab=monitor">Theo dõi nguyên liệu</a>
-    </div>
-  </div>
-  <div class="kpi-grid ingredient-kpis">
-    <div class="kpi"><div class="kpi-label">Tổng chi nhập</div><div class="kpi-value">@String.Format("{0:N0} ₫", totalSpent)</div><div class="kpi-sub">@Model.View.Ingredients.Count lần nhập</div></div>
-    <div class="kpi"><div class="kpi-label">Sắp hết hạn</div><div class="kpi-value" style="color:var(--warning)">@importsSoon</div><div class="kpi-sub">Trong 7 ngày tới</div></div>
-    <div class="kpi"><div class="kpi-label">Đã mở</div><div class="kpi-value" style="color:var(--info)">@importsOpened</div><div class="kpi-sub">Bao bì đang mở</div></div>
-    <div class="kpi"><div class="kpi-label">Đã kết thúc</div><div class="kpi-value">@importsFinished</div><div class="kpi-sub">Lượt nhập đã dùng hết</div></div>
+    <div><div class="music-kicker">Kho</div><h2>Nhập nguyên liệu</h2><p class="hint">Thêm một lần nhập mới; xem lịch sử, lặp lại hằng ngày ở tab Lịch sử nhập.</p></div>
   </div>
   <section class="card">
-    <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa lần nhập" : "Nhập nguyên liệu")</h2></div>
+    <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa lần nhập" : "Thông tin lần nhập")</h2></div>
     <form method="post" asp-page-handler="Save">
       <input type="hidden" name="EditId" value="@Model.EditId" />
       <datalist id="ingredient-name-list">
@@ -333,7 +319,7 @@
       <div class="modal-actions form-sticky-actions">
         @if (Model.EditId.HasValue)
         {
-          <a class="btn btn-secondary" href="/inventory?tab=imports">Huỷ</a>
+          <a class="btn btn-secondary" href="/inventory/import">Huỷ</a>
         }
         <button type="submit" class="btn btn-primary">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> @(Model.EditId.HasValue ? "Cập nhật lần nhập" : "Lưu nguyên liệu")

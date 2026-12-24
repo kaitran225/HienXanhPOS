@@ -118,7 +118,7 @@
                       var available = item.RemainingQty ?? item.Quantity;
                       <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
                     }
-                    <a class="btn btn-secondary btn-sm" href="/inventory?tab=imports&editId=@item.Id">Sửa</a>
+                    <a class="btn btn-secondary btn-sm" href="/inventory/import?editId=@item.Id">Sửa</a>
                     @if (item.IngredientId.HasValue && scheduledIngredientIds.Contains(item.IngredientId.Value))
                     {
                       <span class="badge badge-info">Hằng ngày</span>

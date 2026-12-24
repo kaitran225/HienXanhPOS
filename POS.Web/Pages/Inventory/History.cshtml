@@ -9,12 +9,10 @@
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+<partial name="_InventoryTabs" model='"history"' />
 <div class="module-head card">
   <div><div class="music-kicker">Kho</div><h2>Lịch sử nhập kho</h2><p class="hint">Theo dõi từng lần nhập, hạn dùng, lặp lại hằng ngày và xoá lần nhập.</p></div>
-  <div class="module-head-actions">
-    <a class="btn btn-primary" href="/inventory?tab=imports">+ Nhập nguyên liệu</a>
-    <a class="btn btn-secondary" href="/inventory?tab=monitor">Theo dõi nguyên liệu</a>
-  </div>
+  <a class="btn btn-primary" href="/inventory/import">+ Nhập nguyên liệu</a>
 </div>
 <div class="kpi-grid ingredient-kpis">
   <div class="kpi"><div class="kpi-label">Tổng chi nhập</div><div class="kpi-value">@String.Format("{0:N0} ₫", totalSpent)</div><div class="kpi-sub">@Model.View.Ingredients.Count lần nhập</div></div>
