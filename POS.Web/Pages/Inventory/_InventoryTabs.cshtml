@@ -1,0 +1,5 @@
+@model string
+@{
+    var active = Model ?? string.Empty;
+}
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Nguyên liệu", "/inventory", active == "monitor"), new POS.Web.ViewModels.PageTabItem("Nhập nguyên liệu", "/inventory/import", active == "imports"), new POS.Web.ViewModels.PageTabItem("Nhập hàng loạt", "/inventory/bulk", active == "bulk"), new POS.Web.ViewModels.PageTabItem("Lịch sử nhập", "/inventory/history", active == "history"), new POS.Web.ViewModels.PageTabItem("Nhóm nguyên liệu", "/inventory/categories", active == "categories") }' />

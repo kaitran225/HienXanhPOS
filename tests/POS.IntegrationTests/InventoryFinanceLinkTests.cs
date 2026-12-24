@@ -43,7 +43,7 @@ public sealed class InventoryFinanceLinkTests : IClassFixture<TestWebAppFactory>
 
         var financeHtml = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance"));
         Assert.Contains("Từ kho", financeHtml);
-        Assert.Contains($"/inventory?tab=imports&editId={entry.Id}", financeHtml);
+        Assert.Contains($"/inventory/import?editId={entry.Id}", financeHtml);
         Assert.DoesNotContain($"/finance?tab=entry&type=expense&editId={financeId}", financeHtml);
         var linkedEdit = await client.GetAsync($"/finance?tab=entry&type=expense&editId={financeId}");
         Assert.Equal(HttpStatusCode.OK, linkedEdit.StatusCode);

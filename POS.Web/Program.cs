@@ -172,6 +172,8 @@ app.UseMiddleware<AntiforgeryValidationMiddleware>();
 app.MapPosHealthEndpoints();
 app.MapControllers();
 app.MapGet("/settings/costs", () => Results.Redirect("/finance?tab=costs", permanent: true));
+app.MapGet("/inventory/import", (HttpRequest request) => Results.Redirect("/inventory?tab=imports" + (request.QueryString.HasValue ? "&" + request.QueryString.Value!.TrimStart('?') : "")));
+app.MapGet("/inventory/bulk", (HttpRequest request) => Results.Redirect("/inventory?tab=bulk" + (request.QueryString.HasValue ? "&" + request.QueryString.Value!.TrimStart('?') : "")));
 app.MapRazorPages();
 
 app.MapGet("/api/health", (IConfiguration config) => Results.Ok(new

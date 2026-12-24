@@ -5,13 +5,13 @@
 }
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+<partial name="_InventoryTabs" model='"categories"' />
 <div class="module-head card">
   <div>
     <div class="music-kicker">Nguyên liệu</div>
     <h2>Nhóm nguyên liệu</h2>
     <p class="hint">Quản lý các nhóm hiển thị trong dropdown Nhóm nguyên liệu khi thêm hoặc sửa nguyên liệu.</p>
   </div>
-  <a class="btn btn-secondary" href="/inventory?tab=monitor">← Nguyên liệu</a>
 </div>
 <section class="card">
   <form method="post" asp-page-handler="Save" class="toolbar-row">
