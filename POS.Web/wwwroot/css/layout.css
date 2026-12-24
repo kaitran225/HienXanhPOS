@@ -194,6 +194,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .badge-error { background: var(--error-bg); color: var(--error); }
 .badge-info { background: var(--info-bg); color: var(--info); }
 .badge-muted { background: var(--surface-3); color: var(--muted); }
+.badge-finished { background: #111110; color: #FFFFFF; }
 .empty-state { text-align: center; padding: 34px 18px; color: var(--muted); display: grid; gap: 8px; justify-items: center; }
 .empty-state .empty-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--accent-soft); display: grid; place-items: center; color: var(--accent); }
 .empty-state h3 { color: var(--text); font-size: calc(16px * var(--type-scale)); }

@@ -7,7 +7,7 @@
 
     (string Label, string Cls) ExpiryState(string? expiry, string? finished)
     {
-        if (!string.IsNullOrWhiteSpace(finished)) return ("Đã kết thúc", "badge-muted");
+        if (!string.IsNullOrWhiteSpace(finished)) return ("Đã kết thúc", "badge-finished");
         if (string.IsNullOrWhiteSpace(expiry)) return ("Không HSD", "badge-muted");
         if (string.CompareOrdinal(expiry, Model.Today) < 0) return ("Đã hết hạn", "badge-error");
         if (string.CompareOrdinal(expiry, Model.Soon) <= 0) return ("Sắp hết hạn", "badge-warning");
