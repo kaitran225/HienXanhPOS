@@ -1,0 +1,30 @@
+@page "/inventory/history"
+@model POS.Web.Pages.Inventory.HistoryModel
+@{
+    ViewData["Title"] = "Lịch sử nhập";
+    var totalSpent = Model.View.Ingredients.Sum(i => i.TotalPrice);
+    var importsSoon = Model.View.Ingredients.Count(i => string.IsNullOrWhiteSpace(i.FinishedDate) && !string.IsNullOrWhiteSpace(i.ExpiryDate) && string.CompareOrdinal(i.ExpiryDate, Model.Today) >= 0 && string.CompareOrdinal(i.ExpiryDate, Model.Soon) <= 0);
+    var importsFinished = Model.View.Ingredients.Count(i => !string.IsNullOrWhiteSpace(i.FinishedDate));
+    var importsOpened = Model.View.Ingredients.Count(i => string.IsNullOrWhiteSpace(i.FinishedDate) && !string.IsNullOrWhiteSpace(i.OpenedDate));
+}
+@if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
+@if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
+<div class="module-head card">
+  <div><div class="music-kicker">Kho</div><h2>Lịch sử nhập kho</h2><p class="hint">Theo dõi từng lần nhập, hạn dùng, lặp lại hằng ngày và xoá lần nhập.</p></div>
+  <div class="module-head-actions">
+    <a class="btn btn-primary" href="/inventory?tab=imports">+ Nhập nguyên liệu</a>
+    <a class="btn btn-secondary" href="/inventory?tab=monitor">Theo dõi nguyên liệu</a>
+  </div>
+</div>
+<div class="kpi-grid ingredient-kpis">
+  <div class="kpi"><div class="kpi-label">Tổng chi nhập</div><div class="kpi-value">@String.Format("{0:N0} ₫", totalSpent)</div><div class="kpi-sub">@Model.View.Ingredients.Count lần nhập</div></div>
+  <div class="kpi"><div class="kpi-label">Sắp hết hạn</div><div class="kpi-value" style="color:var(--warning)">@importsSoon</div><div class="kpi-sub">Trong 7 ngày tới</div></div>
+  <div class="kpi"><div class="kpi-label">Đã mở</div><div class="kpi-value" style="color:var(--info)">@importsOpened</div><div class="kpi-sub">Bao bì đang mở</div></div>
+  <div class="kpi"><div class="kpi-label">Đã kết thúc</div><div class="kpi-value">@importsFinished</div><div class="kpi-sub">Lượt nhập đã dùng hết</div></div>
+</div>
+<partial name="_DailyImportCard" model="Model" />
+<partial name="_ImportHistoryList" model="Model" />
+<partial name="_OpenBatchModal" model="Model.Today" />
+@section Scripts {
+  <script type="module" src="/js/pages/inventory/ingredient.js" asp-append-version="true"></script>
+}

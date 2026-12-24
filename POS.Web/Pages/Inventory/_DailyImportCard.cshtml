@@ -1,4 +1,4 @@
-@model POS.Web.Pages.Inventory.IndexModel
+@model POS.Web.Pages.Inventory.HistoryModel
 @{
     var activeSchedules = Model.View.Schedules.Where(s => s.Active).ToList();
     var dueSchedules = activeSchedules
