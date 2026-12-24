@@ -29,12 +29,12 @@ public sealed class RecurringImportTests : IClassFixture<TestWebAppFactory>
         var scheduleResult = await _factory.Services.GetRequiredService<SaveIngredientScheduleHandler>().HandleAsync(first.Id);
         Assert.True(scheduleResult.IsSuccess, scheduleResult.Error?.Message);
 
-        var page = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory?tab=imports"));
+        var page = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory/history"));
         Assert.Contains("Cần nhập hôm nay", page);
         Assert.Contains("Đúng như lần trước", page);
         Assert.Contains("Recurring Ice Test", page);
 
-        var saved = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=SaveDueImports", new Dictionary<string, string>
+        var saved = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory/history?handler=SaveDueImports", new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = token
         }));
@@ -54,17 +54,17 @@ public sealed class RecurringImportTests : IClassFixture<TestWebAppFactory>
         Assert.NotNull(schedule);
         Assert.Equal(todayKey, schedule!.LastRunDate);
 
-        var secondSave = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=SaveDueImports", new Dictionary<string, string>
+        var secondSave = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory/history?handler=SaveDueImports", new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = token
         }));
         Assert.True(secondSave.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"second save due {(int)secondSave.StatusCode}");
         Assert.Equal(2, (await ingredientRepo.GetIngredientsAsync(null, null)).Count(e => e.ItemName == "Recurring Ice Test"));
-        var after = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory?tab=imports"));
+        var after = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory/history"));
         Assert.Contains("Hôm nay đã lưu đủ", after);
         Assert.DoesNotContain("Cần nhập hôm nay", after);
 
-        var removed = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, $"/inventory?handler=DeleteSchedule&ingredientId={first.IngredientId.Value}", new Dictionary<string, string>
+        var removed = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, $"/inventory/history?handler=DeleteSchedule&ingredientId={first.IngredientId.Value}", new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = token
         }));

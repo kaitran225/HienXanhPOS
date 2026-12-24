@@ -1,4 +1,4 @@
-@model POS.Web.Pages.Inventory.IndexModel
+@model string
 <div id="open-batch-modal" class="modal-root" role="dialog" aria-modal="true" aria-labelledby="open-batch-title">
   <div class="backdrop" data-action="close-modal"></div>
   <form class="modal-card" method="post" asp-page-handler="Open">
@@ -15,7 +15,7 @@
     <div class="form-grid">
       <div class="field"><label for="open-qty">Số lượng mở (<span id="open-unit-label">—</span>)</label><input id="open-qty" name="openQty" type="number" step="0.01" min="0.01" class="input" value="1" required></div>
       <div class="field"><label for="open-shelf-days">Hạn sau khi mở (ngày)</label><input id="open-shelf-days" name="openedShelfLifeDays" type="number" step="1" min="0" class="input" value="0"></div>
-      <div class="field"><label for="open-date">Ngày mở</label><input id="open-date" name="openedDate" type="date" class="input" value="@Model.Today" required></div>
+      <div class="field"><label for="open-date">Ngày mở</label><input id="open-date" name="openedDate" type="date" class="input" value="@Model" required></div>
       <div class="field"><label>Hạn sử dụng sau khi mở</label><div class="input open-batch-preview" id="open-expiry-preview">—</div></div>
     </div>
     <p class="hint">Nhập số ngày hạn sau khi mở để tự tính hạn sử dụng từ ngày mở. Mỗi thẻ (đã mở / chưa mở) được sửa hoặc xoá riêng.</p>

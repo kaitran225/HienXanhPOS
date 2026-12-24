@@ -1,0 +1,148 @@
+@model POS.Web.Pages.Inventory.HistoryModel
+@{
+    (string Label, string Cls) ExpiryState(string? expiry, string? finished)
+    {
+        if (!string.IsNullOrWhiteSpace(finished)) return ("Đã kết thúc", "badge-finished");
+        if (string.IsNullOrWhiteSpace(expiry)) return ("Không HSD", "badge-muted");
+        if (string.CompareOrdinal(expiry, Model.Today) < 0) return ("Đã hết hạn", "badge-error");
+        if (string.CompareOrdinal(expiry, Model.Soon) <= 0) return ("Sắp hết hạn", "badge-warning");
+        return ("Còn hạn", "badge-success");
+    }
+    (string Label, string Cls)? ExpiryCountdown(string? expiry, string? finished)
+    {
+        if (!string.IsNullOrWhiteSpace(finished) || string.IsNullOrWhiteSpace(expiry)) return null;
+        if (!DateOnly.TryParseExact(expiry, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date) ||
+            !DateOnly.TryParseExact(Model.Today, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var today)) return null;
+        var days = date.DayNumber - today.DayNumber;
+        if (days < 0) return ($"Quá hạn {-days} ngày", "badge-error");
+        if (days == 0) return ("Hết hạn hôm nay", "badge-warning");
+        if (days <= 7) return ($"Còn {days} ngày", "badge-warning");
+        return ($"Còn {days} ngày", "badge-muted");
+    }
+    var scheduledIngredientIds = Model.View.Schedules.Where(s => s.Active).Select(s => s.IngredientId).ToHashSet();
+}
+  <section class="ingredient-history">
+    <div class="section-title"><h2>Lịch sử nhập (@Model.View.Ingredients.Count)</h2></div>
+    <div class="filter-bar card ingredient-filter">
+      <label class="field-inline grow"><span>Tìm trong lịch sử</span><input id="ing-import-search" class="input" aria-label="Tìm trong lịch sử nhập" type="search" placeholder="Tên, nhà cung cấp hoặc ghi chú"></label>
+    </div>
+    @if (Model.View.Ingredients.Count == 0)
+    {
+      <p class="hint">Chưa có lần nhập nào.</p>
+    }
+    else
+    {
+        var catalogNames = Model.View.Catalog.ToDictionary(c => c.Id, c => c.Name);
+        string MasterName(POS.Core.Models.IngredientEntry i) =>
+          i.IngredientId.HasValue && catalogNames.TryGetValue(i.IngredientId.Value, out var masterName)
+            ? masterName
+            : string.IsNullOrWhiteSpace(i.ItemName) ? "Khác" : i.ItemName.Trim();
+        var groups = Model.View.Ingredients
+          .GroupBy(MasterName, StringComparer.OrdinalIgnoreCase)
+          .Select(g => new
+          {
+            Name = g.Key,
+            Unit = g.First().Unit,
+            Items = g.OrderByDescending(x => x.PurchaseDate, StringComparer.Ordinal).ThenByDescending(x => x.Id).ToList()
+          })
+          .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+          .ToList();
+      <div id="ingredients-list" class="ingredient-groups">
+        @foreach (var group in groups)
+        {
+          var totalRemaining = group.Items.Sum(i => i.RemainingQty ?? i.Quantity);
+          var openedCount = group.Items.Count(i => !string.IsNullOrWhiteSpace(i.OpenedDate) && string.IsNullOrWhiteSpace(i.FinishedDate));
+          var groupCountdowns = group.Items.Select(i => ExpiryCountdown(i.ExpiryDate, i.FinishedDate)).Where(c => c is not null).Select(c => c!.Value).ToList();
+          var nearest = groupCountdowns.OrderBy(c => c.Cls == "badge-error" ? 0 : c.Cls == "badge-warning" ? 1 : 2).FirstOrDefault();
+          <section class="ingredient-group" data-ingredient-group>
+            <header class="ingredient-group-head">
+              <div class="ingredient-group-title">
+                <h3>@group.Name</h3>
+                <span class="ingredient-group-meta">@totalRemaining.ToString("0.##") @group.Unit còn lại • @group.Items.Count lô</span>
+                @if (openedCount > 0) { <span class="badge badge-info">Đã mở @openedCount</span> }
+                @if (nearest.Label is not null) { <span class="badge @nearest.Cls">@nearest.Label</span> }
+              </div>
+              <span class="kanban-count" data-batch-count>@group.Items.Count lô</span>
+            </header>
+            <div class="ingredient-batch-grid">
+              @foreach (var item in group.Items)
+              {
+                var status = ExpiryState(item.ExpiryDate, item.FinishedDate);
+                var catalogItem = item.IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == item.IngredientId.Value) : null;
+                var itemBrand = catalogItem?.Brand;
+                var searchText = $"{group.Name} {item.ItemName} {itemBrand} {item.Unit} {item.Supplier} {item.Note} {item.UseReason} {item.PurchaseDate} {item.ExpiryDate} {item.OpenedDate}";
+                <article class="ingredient-row ingredient-batch-card" data-search="@searchText">
+                  <div class="ingredient-main">
+                    <div class="ingredient-title">
+                      <strong>@((item.RemainingQty ?? item.Quantity).ToString("0.##")) @item.Unit còn lại</strong>
+                      @if (!string.Equals(item.ItemName, group.Name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(item.ItemName))
+                      {
+                        <span class="ingredient-group-meta">@item.ItemName</span>
+                      }
+                      <span class="badge @status.Cls">@status.Label</span>
+                      @if (!string.IsNullOrWhiteSpace(item.OpenedDate)) { <span class="badge badge-info">Đã mở</span> }
+                      @{ var itemCountdown = ExpiryCountdown(item.ExpiryDate, item.FinishedDate); }
+                      @if (itemCountdown is not null) { <span class="badge @itemCountdown.Value.Cls">@itemCountdown.Value.Label</span> }
+                      @if (Model.FinanceLinkedIds.Contains(item.Id))
+                      {
+                        <a class="badge badge-info" href="/finance?tab=list" title="Đã ghi tự động vào Thu chi">Thu chi</a>
+                      }
+                    </div>
+                    <div class="ingredient-facts">
+                      <div class="ingredient-fact"><span>Tên nguyên liệu</span><strong>@item.ItemName</strong></div>
+                      <div class="ingredient-fact"><span>Thương hiệu</span><strong>@(string.IsNullOrWhiteSpace(itemBrand) ? "—" : itemBrand)</strong></div>
+                      <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
+                      <div class="ingredient-fact"><span>Số lượng</span><strong>@item.Quantity.ToString("0.##") @item.Unit</strong></div>
+                      <div class="ingredient-fact"><span>Đơn giá</span><strong>@String.Format("{0:N0} ₫", item.UnitPrice)</strong></div>
+                      <div class="ingredient-fact"><span>Thành tiền</span><strong>@String.Format("{0:N0} ₫", item.TotalPrice)</strong></div>
+                      <div class="ingredient-fact"><span>Hạn sử dụng</span><strong>@(item.ExpiryDate ?? "—")</strong></div>
+                      <div class="ingredient-fact"><span>Mở bao bì</span><strong>@(item.OpenedDate ?? "—")</strong></div>
+                      @if (item.OpenedShelfLifeDays > 0)
+                      {
+                        <div class="ingredient-fact"><span>Hạn sau mở</span><strong>@item.OpenedShelfLifeDays.ToString("0.##") ngày</strong></div>
+                      }
+                      @if (!string.IsNullOrWhiteSpace(item.Supplier))
+                      {
+                        <div class="ingredient-fact ingredient-fact-wide"><span>Nhà cung cấp</span><strong>@item.Supplier</strong></div>
+                      }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(item.Note) && !string.Equals(item.Note, status.Label, StringComparison.OrdinalIgnoreCase))
+                    {
+                      <div class="ingredient-note">@item.Note</div>
+                    }
+                  </div>
+                  <div class="row-actions">
+                    @if (string.IsNullOrWhiteSpace(item.OpenedDate) && (item.RemainingQty ?? item.Quantity) > 0m)
+                    {
+                      var defaultDays = item.OpenedShelfLifeDays > 0m ? item.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
+                      var available = item.RemainingQty ?? item.Quantity;
+                      <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
+                    }
+                    <a class="btn btn-secondary btn-sm" href="/inventory?tab=imports&editId=@item.Id">Sửa</a>
+                    @if (item.IngredientId.HasValue && scheduledIngredientIds.Contains(item.IngredientId.Value))
+                    {
+                      <span class="badge badge-info">Hằng ngày</span>
+                      <form method="post" asp-page-handler="DeleteSchedule" asp-route-ingredientId="@item.IngredientId.Value">
+                        <button type="submit" class="btn btn-ghost btn-sm">Bỏ lặp lại</button>
+                      </form>
+                    }
+                    else if (item.IngredientId.HasValue)
+                    {
+                      <form method="post" asp-page-handler="SaveSchedule" asp-route-id="@item.Id">
+                        <button type="submit" class="btn btn-secondary btn-sm">Lặp lại hằng ngày</button>
+                      </form>
+                    }
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" data-confirm="Xoá lần nhập &quot;@item.ItemName&quot;? Hành động này không thể hoàn tác.">
+                      <button type="submit" class="icon-btn ingredient-delete" aria-label="Xoá lần nhập">
+                        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>
+                      </button>
+                    </form>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+  </section>
