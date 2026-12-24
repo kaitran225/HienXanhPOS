@@ -7,7 +7,7 @@ using POS.Web.ViewModels.Inventory;
 
 namespace POS.Web.Pages.Inventory;
 
-public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCategoriesHandler categoryHandler, SaveIngredientHandler saveHandler, DeleteIngredientHandler deleteHandler, DeleteCatalogIngredientHandler deleteCatalogHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
+public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCategoriesHandler categoryHandler, GetIngredientSchedulesHandler scheduleHandler, SaveIngredientHandler saveHandler, SaveIngredientScheduleHandler saveScheduleHandler, DeleteIngredientScheduleHandler deleteScheduleHandler, SaveDueImportsHandler dueImportsHandler, DeleteIngredientHandler deleteHandler, DeleteCatalogIngredientHandler deleteCatalogHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
 {
     public sealed class BulkImportRow
     {
@@ -203,6 +203,32 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
         Error = result.IsSuccess ? null : result.Error!.Message;
         return RedirectToPage(new { tab = "monitor" });
     }
+    public async Task<IActionResult> OnPostSaveScheduleAsync(int id, CancellationToken ct)
+    {
+        var result = await saveScheduleHandler.HandleAsync(id, ct);
+        Toast = result.IsSuccess ? "Đã bật lặp lại hằng ngày cho nguyên liệu" : null;
+        Error = result.IsSuccess ? null : result.Error!.Message;
+        return RedirectToPage(new { tab = "imports" });
+    }
+    public async Task<IActionResult> OnPostDeleteScheduleAsync(int ingredientId, CancellationToken ct)
+    {
+        var result = await deleteScheduleHandler.HandleAsync(ingredientId, ct);
+        Toast = result.IsSuccess ? "Đã tắt lặp lại hằng ngày" : null;
+        Error = result.IsSuccess ? null : result.Error!.Message;
+        return RedirectToPage(new { tab = "imports" });
+    }
+    public async Task<IActionResult> OnPostSaveDueImportsAsync(CancellationToken ct)
+    {
+        var result = await dueImportsHandler.HandleAsync(ct);
+        if (result.IsSuccess)
+        {
+            var value = result.Value!;
+            Toast = value.Saved > 0 ? $"Đã lưu {value.Saved} lần nhập cho hôm nay" : "Hôm nay không có lần nhập định kỳ nào cần lưu.";
+            if (value.Errors.Count > 0) Error = string.Join(" ", value.Errors);
+        }
+        else Error = result.Error!.Message;
+        return RedirectToPage(new { tab = "imports" });
+    }
     public async Task<IActionResult> OnPostInfoAsync(CancellationToken ct)
     {
         var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote, InfoSubUnit, InfoSubFactor, InfoMinStock, InfoConversions, InfoConversionsEdited, InfoOpenedShelfLifeDays), ct);
@@ -218,6 +244,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
         Soon = businessToday.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var result = await getHandler.HandleAsync(null, null, ct);
         var categoriesResult = await categoryHandler.HandleAsync(ct);
+        var schedulesResult = await scheduleHandler.HandleAsync(ct);
         var ingredientEntries = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>();
         var financeEntries = await financeRepo.GetFinanceAsync(null, null, ct).ConfigureAwait(false);
         FinanceLinkedIds = financeEntries.Where(e => e.IngredientEntryId.HasValue).Select(e => e.IngredientEntryId!.Value).ToHashSet();
@@ -238,7 +265,8 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
             Catalog = result.Value?.Catalog ?? Array.Empty<POS.Core.Models.IngredientCatalogItem>(),
             ErrorMessage = Error,
             BatchesByIngredient = batchesByIngredient,
-            IngredientCategories = categoriesResult.Value ?? Array.Empty<POS.Core.Models.IngredientCategory>()
+            IngredientCategories = categoriesResult.Value ?? Array.Empty<POS.Core.Models.IngredientCategory>(),
+            Schedules = schedulesResult.Value ?? Array.Empty<POS.Core.Models.IngredientImportSchedule>()
         };
     }
 }

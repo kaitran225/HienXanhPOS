@@ -50,6 +50,7 @@
         || !string.IsNullOrWhiteSpace(Model.UsedDate) || !string.IsNullOrWhiteSpace(Model.FinishedDate)
         || !string.IsNullOrWhiteSpace(Model.UseReason) || !string.IsNullOrWhiteSpace(Model.Note) || !string.IsNullOrWhiteSpace(Model.CatalogNote)
         || !Model.PostToFinance;
+    var scheduledIngredientIds = Model.View.Schedules.Where(s => s.Active).Select(s => s.IngredientId).ToHashSet();
 }
 @if (!string.IsNullOrEmpty(Model.Toast))
 {
@@ -231,6 +232,7 @@
     <div class="kpi"><div class="kpi-label">Đã mở</div><div class="kpi-value" style="color:var(--info)">@importsOpened</div><div class="kpi-sub">Bao bì đang mở</div></div>
     <div class="kpi"><div class="kpi-label">Đã kết thúc</div><div class="kpi-value">@importsFinished</div><div class="kpi-sub">Lượt nhập đã dùng hết</div></div>
   </div>
+  <partial name="_DailyImportCard" model="Model" />
   <section class="card">
     <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa lần nhập" : "Nhập nguyên liệu")</h2></div>
     <form method="post" asp-page-handler="Save">
@@ -435,6 +437,19 @@
                       <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
                     }
                     <a class="btn btn-secondary btn-sm" href="/inventory?tab=imports&editId=@item.Id">Sửa</a>
+                    @if (item.IngredientId.HasValue && scheduledIngredientIds.Contains(item.IngredientId.Value))
+                    {
+                      <span class="badge badge-info">Hằng ngày</span>
+                      <form method="post" asp-page-handler="DeleteSchedule" asp-route-ingredientId="@item.IngredientId.Value">
+                        <button type="submit" class="btn btn-ghost btn-sm">Bỏ lặp lại</button>
+                      </form>
+                    }
+                    else if (item.IngredientId.HasValue)
+                    {
+                      <form method="post" asp-page-handler="SaveSchedule" asp-route-id="@item.Id">
+                        <button type="submit" class="btn btn-secondary btn-sm">Lặp lại hằng ngày</button>
+                      </form>
+                    }
                     <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" data-confirm="Xoá lần nhập &quot;@item.ItemName&quot;? Hành động này không thể hoàn tác.">
                       <button type="submit" class="icon-btn ingredient-delete" aria-label="Xoá lần nhập">
                         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg>

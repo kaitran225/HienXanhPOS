@@ -261,3 +261,7 @@ details.master-batch-card[open] .master-batch-caret { transform: rotate(180deg);
 @media (max-width: 760px) {
   .ingredient-combo-menu { position: static; margin-top: 4px; max-height: 240px; }
 }
+
+.daily-import-card .form-details { margin-bottom: 0; }
+.daily-import-meta { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; margin-top: 2px; font-size: calc(12px * var(--type-scale)); }
+.daily-import-meta strong { color: var(--text); }
