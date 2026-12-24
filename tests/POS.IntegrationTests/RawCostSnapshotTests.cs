@@ -96,4 +96,46 @@ public sealed class RawCostSnapshotTests : IClassFixture<TestWebAppFactory>
         var entryJs = await client.GetStringAsync("/js/pages/saleslog/entry.js");
         Assert.Contains("updateCostPreview", entryJs);
     }
+    [Fact]
+    public async Task Incomplete_recipe_is_not_priced_from_partial_known_cost()
+    {
+        var ingredientRepo = _factory.Services.GetRequiredService<IIngredientRepository>();
+        var saveIngredient = _factory.Services.GetRequiredService<SaveIngredientHandler>();
+        var created = await saveIngredient.HandleAsync(new SaveIngredientRequest(
+            null, "Incomplete No Price Ing", "g", 100m, 10m, 1000m, "2032-07-02", null, null, PostToFinance: false));
+        Assert.True(created.IsSuccess, created.Error?.Message);
+        var batch = (await ingredientRepo.GetIngredientsAsync(null, null)).Single(i => i.ItemName == "Incomplete No Price Ing");
+        await ingredientRepo.DeleteIngredientAsync(batch.Id);
+        var catalog = await ingredientRepo.GetIngredientCatalogAsync();
+        var known = catalog.Single(i => i.Name == "Bột cà phê");
+        var missing = catalog.Single(i => i.Name == "Incomplete No Price Ing");
+        Assert.False(missing.AverageUnitCost.HasValue && missing.AverageCostLotCount > 0);
+
+        var categories = _factory.Services.GetRequiredService<ICategoryRepository>();
+        var categoryId = (await categories.GetAllAsync()).First().Id;
+        var productResult = await _factory.Services.GetRequiredService<SaveProductHandler>()
+            .HandleAsync(new SaveProductRequest(null, "Incomplete Cost Drink", 30000m, categoryId, null, null));
+        Assert.True(productResult.IsSuccess, productResult.Error?.Message);
+        var recipeResult = await _factory.Services.GetRequiredService<SaveRecipeHandler>().HandleAsync(
+            new SaveRecipeRequest(null, "Incomplete Cost Recipe", productResult.Value, "", null, new[]
+            {
+                new RecipeItemInput { IngredientId = known.Id, IngredientName = known.Name, Quantity = 20m, Unit = "g" },
+                new RecipeItemInput { IngredientId = missing.Id, IngredientName = missing.Name, Quantity = 5m, Unit = "g" }
+            }));
+        Assert.True(recipeResult.IsSuccess, recipeResult.Error?.Message);
+        var menu = await _factory.Services.GetRequiredService<GetMenuCatalogHandler>().HandleAsync();
+        var product = menu.Value!.Products.Single(p => p.Id == productResult.Value);
+        Assert.Null(product.CostPrice);
+
+        var saveSale = _factory.Services.GetRequiredService<SaveSalesLogHandler>();
+        var sale = await saveSale.HandleAsync(new SaveSalesLogRequest(null, "2032-07-01", "Incomplete Cost Drink", 2, 30000m, null, "auto"));
+        Assert.True(sale.IsSuccess, sale.Error?.Message);
+        var entry = (await _factory.Services.GetRequiredService<ISalesLogRepository>().GetDailySalesAsync("2032-07-01", "2032-07-01")).Single();
+        Assert.Null(entry.UnitCost);
+        Assert.Null(entry.RawCostTotal);
+        Assert.Equal("missing", entry.CostStatus);
+        Assert.Null(entry.LineCost);
+        Assert.Null(entry.LineProfit);
+    }
+
 }
