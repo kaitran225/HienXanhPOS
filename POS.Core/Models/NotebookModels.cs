@@ -124,6 +124,23 @@ public sealed class IngredientConversion
     public decimal Factor { get; set; }
 }
 
+public sealed class IngredientImportSchedule
+{
+    public int Id { get; set; }
+    public int IngredientId { get; set; }
+    public string ItemName { get; set; } = string.Empty;
+    public decimal Quantity { get; set; }
+    public string Unit { get; set; } = string.Empty;
+    public decimal UnitPrice { get; set; }
+    public decimal TotalPrice { get; set; }
+    public string? Supplier { get; set; }
+    public string? Note { get; set; }
+    public bool PostToFinance { get; set; } = true;
+    public bool Active { get; set; } = true;
+    public string? LastRunDate { get; set; }
+    public string? UpdatedAt { get; set; }
+}
+
 public sealed class IngredientCategory
 {
     public int Id { get; set; }

@@ -1,0 +1,63 @@
+@model POS.Web.Pages.Inventory.IndexModel
+@{
+    var activeSchedules = Model.View.Schedules.Where(s => s.Active).ToList();
+    var dueSchedules = activeSchedules
+        .Where(s => s.Quantity > 0m && !string.Equals(s.LastRunDate, Model.Today, StringComparison.Ordinal))
+        .ToList();
+}
+@if (dueSchedules.Count > 0 || activeSchedules.Count > 0)
+{
+  <section class="card daily-import-card">
+    @if (dueSchedules.Count > 0)
+    {
+      <div class="section-title"><h2>Cần nhập hôm nay (@dueSchedules.Count)</h2><span class="hint">@Model.Today</span></div>
+      <form method="post" asp-page-handler="SaveDueImports">
+        <div class="data-list">
+          @foreach (var schedule in dueSchedules)
+          {
+            <div class="data-row daily-import-row">
+              <div>
+                <strong>@schedule.ItemName</strong>
+                <div class="muted daily-import-meta">
+                  @schedule.Quantity.ToString("0.##") @schedule.Unit × @String.Format("{0:N0} ₫", schedule.UnitPrice) = <strong>@String.Format("{0:N0} ₫", schedule.TotalPrice > 0m ? schedule.TotalPrice : schedule.Quantity * schedule.UnitPrice)</strong>
+                  @if (!string.IsNullOrWhiteSpace(schedule.Supplier)) { <span>• @schedule.Supplier</span> }
+                </div>
+              </div>
+              <span class="badge badge-info">Hằng ngày</span>
+            </div>
+          }
+        </div>
+        <p class="hint">Tạo đúng số lượng, đơn giá, nhà cung cấp như lần trước và tự ghi khoản chi nguyên liệu (nếu mẫu có ghi Thu chi).</p>
+        <div class="modal-actions form-sticky-actions">
+          <button type="submit" class="btn btn-primary">Đúng như lần trước — Lưu tất cả (@dueSchedules.Count)</button>
+        </div>
+      </form>
+    }
+    else
+    {
+      <div class="section-title"><h2>Lịch nhập hằng ngày</h2><span class="badge badge-success">Hôm nay đã lưu đủ</span></div>
+    }
+    @if (activeSchedules.Count > 0)
+    {
+      <details class="form-details" open="@(dueSchedules.Count == 0 ? "open" : null)">
+        <summary><span>Lịch nhập hằng ngày (@activeSchedules.Count) <span class="form-details-hint">bấm để sửa hoặc tắt lặp lại</span></span></summary>
+        <div class="form-details-body">
+          <div class="data-list">
+            @foreach (var schedule in activeSchedules)
+            {
+              <div class="data-row daily-import-row">
+                <div>
+                  <strong>@schedule.ItemName</strong>
+                  <span class="muted">@schedule.Quantity.ToString("0.##") @schedule.Unit × @String.Format("{0:N0} ₫", schedule.UnitPrice)@(string.Equals(schedule.LastRunDate, Model.Today, StringComparison.Ordinal) ? " • đã lưu hôm nay" : "")</span>
+                </div>
+                <form method="post" asp-page-handler="DeleteSchedule" asp-route-ingredientId="@schedule.IngredientId">
+                  <button type="submit" class="btn btn-secondary btn-sm">Bỏ lặp lại</button>
+                </form>
+              </div>
+            }
+          </div>
+        </div>
+      </details>
+    }
+  </section>
+}
