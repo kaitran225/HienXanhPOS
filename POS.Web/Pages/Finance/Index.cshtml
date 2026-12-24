@@ -44,7 +44,7 @@
     <div class="kpi"><div class="kpi-label">Vốn góp</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.Capital)</div><div class="kpi-sub">Tách khỏi doanh thu</div></div>
     <div class="kpi"><div class="kpi-label">Tổng chi</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.View.Expense)</div><div class="kpi-sub">@Model.View.Entries.Count(e => e.Expense > 0m) khoản chi</div></div>
     <div class="kpi"><div class="kpi-label">Cân đối</div><div class="kpi-value">@String.Format(vn, "{0:N0} ₫", Model.Balance)</div><div class="kpi-sub">Tổng thu + Vốn góp − Tổng chi</div></div>
-    <div class="kpi"><div class="kpi-label">Chi phí ước tính</div><div class="kpi-value">@(Model.EstimatedCost.HasValue ? String.Format(vn, "{0:N0} ₫", Model.EstimatedCost.Value) : "—")</div><div class="kpi-sub">Theo công thức@(Model.EstimatedCostMissing > 0 ? $" • thiếu {Model.EstimatedCostMissing} món" : "") • không trừ vào Tổng chi</div></div>
+    <div class="kpi"><div class="kpi-label">Giá vốn NL ước tính</div><div class="kpi-value">@(Model.EstimatedCost.HasValue ? String.Format(vn, "{0:N0} ₫", Model.EstimatedCost.Value) : "—")</div><div class="kpi-sub">Theo công thức &amp; snapshot@(Model.EstimatedCostMissing > 0 ? $" • thiếu {Model.EstimatedCostMissing} món" : "") • không trừ vào Tổng chi</div></div>
   </div>
   @if (Model.HasComparison)
   {

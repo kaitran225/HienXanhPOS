@@ -31,7 +31,7 @@ public sealed class FinancePageTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Bán hàng:", afterHtml);
         Assert.Contains("Sổ thu:", afterHtml);
         Assert.Contains("Vốn góp", afterHtml);
-        Assert.Contains("Chi phí ước tính", afterHtml);
+        Assert.Contains("Giá vốn NL ước tính", afterHtml);
         var incomePage = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance?tab=entry&type=income"));
         Assert.Contains("Thêm khoản thu", incomePage);
         Assert.Contains("name=\"EditId\"", incomePage);

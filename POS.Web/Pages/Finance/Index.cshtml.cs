@@ -354,10 +354,9 @@ public sealed class IndexModel(
         if (menu.Value is null) return;
         var products = menu.Value.Products;
         var costByName = products
-            .Select(p => (p.Name, Breakdown: costBreakdown.For(p.CostPrice is > 0m ? p.CostPrice : null, p.SellPrice)))
-            .Where(x => x.Breakdown.TotalCost.HasValue)
-            .GroupBy(x => x.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First().Breakdown.TotalCost!.Value, StringComparer.OrdinalIgnoreCase);
+            .Where(p => p.CostPrice is > 0m)
+            .GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().CostPrice!.Value, StringComparer.OrdinalIgnoreCase);
         decimal estimated = 0m;
         var missing = 0;
         foreach (var item in report.Items)
