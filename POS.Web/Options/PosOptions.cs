@@ -38,6 +38,9 @@ public sealed class DatabaseOptions
 public sealed class BusinessOptions
 {
     public string TimeZone { get; set; } = "Asia/Ho_Chi_Minh";
+    public string OpenTime { get; set; } = "07:00";
+    public string CloseTime { get; set; } = "22:00";
+    public bool RestrictPriceChangesToClosedHours { get; set; } = true;
 }
 
 public sealed class MusicOptions

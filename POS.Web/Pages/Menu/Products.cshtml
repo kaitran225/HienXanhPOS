@@ -3,12 +3,13 @@
 @{
     ViewData["Title"] = "Thực đơn";
     var isList = Model.ActiveTab == "list";
+    var priceLocked = Model.Id.HasValue && !string.IsNullOrEmpty(Model.PriceChangeBlockedMessage);
     var showProductMore = Model.Id.HasValue || Model.CostOverride.HasValue
         || !string.IsNullOrWhiteSpace(Model.ImagePath) || !string.IsNullOrWhiteSpace(Model.EnglishName)
         || !string.IsNullOrWhiteSpace(Model.Code) || !string.IsNullOrWhiteSpace(Model.Barcode)
         || !string.IsNullOrWhiteSpace(Model.Description);
 }
-<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Thực đơn", "/menu/products?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.Id.HasValue ? "Sửa thực đơn" : "Nhập thực đơn", "/menu/products?tab=entry", !isList), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts") }' />
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Thực đơn", "/menu/products?tab=list", isList), new POS.Web.ViewModels.PageTabItem(Model.Id.HasValue ? "Sửa thực đơn" : "Nhập thực đơn", "/menu/products?tab=entry", !isList), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts"), new POS.Web.ViewModels.PageTabItem("Lịch sử giá", "/menu/price-history") }' />
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
 
@@ -102,11 +103,19 @@
             }
           </select>
         </div>
-        <div class="field"><label for="sell">Giá bán</label><input id="sell" name="SellPrice" type="number" min="0" step="any" class="input" value="@Model.SellPrice"></div>
-        <div class="field"><label for="cost-override">Giá vốn tuỳ chỉnh</label><input id="cost-override" name="CostOverride" type="number" min="0" step="any" class="input" value="@Model.CostOverride"></div>
+        <div class="field"><label for="sell">Giá bán</label><input id="sell" name="SellPrice" type="number" min="0" step="any" class="input" value="@Model.SellPrice" readonly="@(priceLocked ? "readonly" : null)"></div>
+        <div class="field"><label for="cost-override">Giá vốn tuỳ chỉnh</label><input id="cost-override" name="CostOverride" type="number" min="0" step="any" class="input" value="@Model.CostOverride" readonly="@(priceLocked ? "readonly" : null)"></div>
         <label class="check-field"><input type="checkbox" name="IsFeatured" value="true" checked="@(Model.IsFeatured ? "checked" : null)"><span>Món nổi bật</span></label>
         <label class="check-field"><input type="checkbox" name="IsAvailable" value="true" checked="@(Model.IsAvailable ? "checked" : null)"><input type="hidden" name="IsAvailable" value="false"><span>Đang bán</span></label>
       </div>
+      @if (priceLocked)
+      {
+        <p class="hint"><strong>@Model.PriceChangeBlockedMessage</strong></p>
+      }
+      else if (Model.Id.HasValue)
+      {
+        <p class="hint">Có thể đổi giá ngoài giờ mở cửa (@Model.BusinessHoursLabel).</p>
+      }
       <details class="form-details" open="@(showProductMore ? "open" : null)">
         <summary><span>Thông tin thêm <span class="form-details-hint">Ảnh, tên tiếng Anh, mã món, barcode, mô tả</span></span></summary>
         <div class="form-details-body">

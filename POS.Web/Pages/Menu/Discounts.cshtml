@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Giảm giá";
 }
-<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sản phẩm", "/menu/products"), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts", true) }' />
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sản phẩm", "/menu/products"), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts", true), new POS.Web.ViewModels.PageTabItem("Lịch sử giá", "/menu/price-history") }' />
 @if (!string.IsNullOrEmpty(Model.Toast)) { <div class="card" role="status">@Model.Toast</div> }
 @if (!string.IsNullOrEmpty(Model.Error)) { <div class="form-error" role="alert">@Model.Error</div> }
 <section class="card">
