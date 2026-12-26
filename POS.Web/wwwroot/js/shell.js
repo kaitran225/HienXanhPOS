@@ -78,6 +78,60 @@ window.hxConfirm = (message, options = {}) => new Promise((resolve) => {
   document.body.classList.add('modal-open');
   requestAnimationFrame(() => rootEl.querySelector('.modal-actions [data-confirm-action="cancel"]')?.focus());
 });
+// Centered result dialog for server-side save/delete success or error messages.
+let noticeRoot = null;
+let noticeTimer = null;
+function ensureNoticeRoot() {
+  if (noticeRoot) return noticeRoot;
+  noticeRoot = document.createElement('div');
+  noticeRoot.id = 'hx-notice-root';
+  noticeRoot.className = 'modal-root';
+  document.body.appendChild(noticeRoot);
+  noticeRoot.addEventListener('click', (event) => {
+    if (event.target.closest?.('[data-notice-action="close"], .backdrop')) closeHxNotice();
+  });
+  noticeRoot.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); closeHxNotice(); }
+  });
+  return noticeRoot;
+}
+function closeHxNotice() {
+  if (noticeTimer) { window.clearTimeout(noticeTimer); noticeTimer = null; }
+  if (!noticeRoot || !noticeRoot.classList.contains('open')) return;
+  noticeRoot.classList.remove('open');
+  noticeRoot.innerHTML = '';
+  if (!confirmRoot?.classList.contains('open')) document.body.classList.remove('modal-open');
+}
+window.hxNotice = (message, options = {}) => {
+  const text = String(message || '').trim();
+  if (!text) return;
+  const isError = options.type === 'error';
+  const defaultTitle = isError ? 'Không lưu được' : (text.startsWith('Đã xoá') ? 'Đã xoá' : text.startsWith('Đã nhập') ? 'Đã nhập' : 'Đã lưu thành công');
+  const title = options.title || defaultTitle;
+  const rootEl = ensureNoticeRoot();
+  if (noticeTimer) window.clearTimeout(noticeTimer);
+  rootEl.setAttribute('role', 'alertdialog');
+  rootEl.setAttribute('aria-modal', 'true');
+  rootEl.setAttribute('aria-labelledby', 'hx-notice-title');
+  rootEl.setAttribute('aria-describedby', 'hx-notice-message');
+  rootEl.innerHTML = `<div class="backdrop" data-notice-action="close"></div>
+    <div class="modal-card notice-card ${isError ? 'error' : 'success'}" role="document">
+      <div class="notice-icon" aria-hidden="true">${isError ? '!' : '✓'}</div>
+      <div class="notice-body">
+        <h2 id="hx-notice-title"></h2>
+        <p id="hx-notice-message"></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-notice-action="close">Đóng</button>
+      </div>
+    </div>`;
+  rootEl.querySelector('#hx-notice-title').textContent = title;
+  rootEl.querySelector('#hx-notice-message').textContent = text;
+  rootEl.classList.add('open');
+  document.body.classList.add('modal-open');
+  requestAnimationFrame(() => rootEl.querySelector('[data-notice-action="close"].btn')?.focus());
+  if (!isError) noticeTimer = window.setTimeout(closeHxNotice, 5000);
+};
 // Custom confirmation for destructive forms/buttons (capture phase).
 document.addEventListener('submit', (event) => {
   const form = event.target.closest?.('form');
@@ -179,7 +233,7 @@ document.querySelectorAll('#main > .card[role="status"], #main > .form-error[rol
   const isError = node.classList.contains('form-error');
   node.hidden = true;
   node.setAttribute('aria-hidden', 'true');
-  showToast(text, isError ? 'error' : 'success', isError ? 5000 : 3500);
+  window.hxNotice(text, { type: isError ? 'error' : 'success' });
 });
 
 // VI/EN shell + page label toggle
