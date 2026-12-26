@@ -64,6 +64,9 @@ public sealed class IndexModel(
         var estimatedCost = itemRows.Where(r => r.Cost.HasValue).Sum(r => r.Cost!.Value);
         var missingCost = itemRows.Count(r => !r.Cost.HasValue);
         var profit = report.Summary.TotalRevenue - estimatedCost;
+        var overheadPerCup = costBreakdown.SuppliesPerCup + costBreakdown.OperatingPerCup + costBreakdown.LaborPerCup;
+        var overheadCost = itemRows.Sum(r => r.OverheadCost);
+        var netProfit = report.Summary.TotalRevenue - estimatedCost - overheadCost;
         var vatRows = await BuildVatRowsAsync(fromDate, toDate, ct);
         View = new ReportsPageViewModel
         {
@@ -74,6 +77,10 @@ public sealed class IndexModel(
             EstimatedCost = estimatedCost,
             EstimatedProfit = profit,
             ProfitMarginPercent = report.Summary.TotalRevenue > 0 ? profit / report.Summary.TotalRevenue * 100m : null,
+            OverheadPerCup = overheadPerCup,
+            OverheadCost = overheadCost,
+            NetProfit = netProfit,
+            NetProfitMarginPercent = report.Summary.TotalRevenue > 0 ? netProfit / report.Summary.TotalRevenue * 100m : null,
             CostRatioPercent = report.Summary.TotalRevenue > 0 ? estimatedCost / report.Summary.TotalRevenue * 100m : null,
             MissingCostItems = missingCost,
             VatCollected = vatRows.Sum(x => x.NetTax),
@@ -135,16 +142,36 @@ public sealed class IndexModel(
         var rows = new List<ReportsPageViewModel.ItemRow>();
         foreach (var item in items)
         {
-            decimal? unitCost = null;
-            if (products.TryGetValue(item.Name.Trim(), out var product))
+            var posQuantity = Math.Max(0m, item.Quantity - item.ManualQuantity);
+            decimal? posUnitCost = null;
+            if (products.TryGetValue(item.Name.Trim(), out var product) && product.CostPrice is > 0m)
+                posUnitCost = product.CostPrice.Value;
+            decimal totalCost = 0m;
+            var complete = true;
+            if (posQuantity > 0m)
             {
-                var breakdown = costBreakdown.For(product.CostPrice is > 0m ? product.CostPrice : null, product.SellPrice);
-                unitCost = breakdown.TotalCost;
+                if (posUnitCost.HasValue) totalCost += posUnitCost.Value * posQuantity;
+                else complete = false;
             }
-            var cost = unitCost.HasValue ? unitCost.Value * item.Quantity : (decimal?)null;
+            if (item.ManualQuantity > 0m)
+            {
+                if (item.ManualRawCost.HasValue) totalCost += item.ManualRawCost.Value;
+                if (item.ManualMissingQuantity > 0m)
+                {
+                    if (posUnitCost.HasValue) totalCost += posUnitCost.Value * item.ManualMissingQuantity;
+                    else complete = false;
+                }
+            }
+            decimal? unitCost = complete && item.Quantity > 0m ? totalCost / item.Quantity : null;
+            var cost = complete ? totalCost : (decimal?)null;
             var profit = cost.HasValue ? item.Revenue - cost.Value : (decimal?)null;
+            var overheadPerCup = costBreakdown.SuppliesPerCup + costBreakdown.OperatingPerCup + costBreakdown.LaborPerCup;
+            var overheadCost = overheadPerCup * item.Quantity;
+            var netProfit = profit.HasValue ? profit.Value - overheadCost : (decimal?)null;
             rows.Add(new ReportsPageViewModel.ItemRow(item.Name, (int)Math.Round(item.Quantity), item.Revenue, unitCost, cost, profit,
-                profit.HasValue && item.Revenue > 0 ? profit.Value / item.Revenue * 100m : null));
+                profit.HasValue && item.Revenue > 0 ? profit.Value / item.Revenue * 100m : null,
+                overheadPerCup, overheadCost, netProfit,
+                netProfit.HasValue && item.Revenue > 0m ? netProfit.Value / item.Revenue * 100m : null));
         }
         return rows;
     }
@@ -167,14 +194,16 @@ public sealed class IndexModel(
         Row("Tổng doanh thu", Num(report.Summary.TotalRevenue)); Row("Số đơn POS", report.Summary.OrderCount.ToString(CultureInfo.InvariantCulture));
         Row("Số dòng sổ tay", report.Summary.SalesLogCount.ToString(CultureInfo.InvariantCulture));
         Row("Tổng ly", report.Summary.TotalQuantity.ToString(CultureInfo.InvariantCulture));
-        Row("Giá vốn ước tính", items.Where(x => x.Cost.HasValue).Sum(x => x.Cost!.Value).ToString("0.##", CultureInfo.InvariantCulture));
-        Row("Lợi nhuận ước tính", (report.Summary.TotalRevenue - items.Where(x => x.Cost.HasValue).Sum(x => x.Cost!.Value)).ToString("0.##", CultureInfo.InvariantCulture));
+        Row("Giá vốn nguyên liệu", items.Where(x => x.Cost.HasValue).Sum(x => x.Cost!.Value).ToString("0.##", CultureInfo.InvariantCulture));
+        Row("Lãi gộp", (report.Summary.TotalRevenue - items.Where(x => x.Cost.HasValue).Sum(x => x.Cost!.Value)).ToString("0.##", CultureInfo.InvariantCulture));
+        Row("Chi phí vận hành & nhân công", items.Sum(x => x.OverheadCost).ToString("0.##", CultureInfo.InvariantCulture));
+        Row("Lợi nhuận sau vận hành & nhân công", (report.Summary.TotalRevenue - items.Where(x => x.Cost.HasValue).Sum(x => x.Cost!.Value) - items.Sum(x => x.OverheadCost)).ToString("0.##", CultureInfo.InvariantCulture));
         Row("VAT thu được", vat.Sum(x => x.NetTax).ToString("0.##", CultureInfo.InvariantCulture));
         Row(); Row("DOANH THU THEO NGÀY"); Row("Ngày", "POS", "Sổ tay", "Tổng");
         foreach (var d in report.Daily) Row(d.Date, Num(d.PosRevenue), Num(d.SalesLogRevenue), Num(d.TotalRevenue));
-        Row(); Row("CHI TIẾT THEO MÓN"); Row("Món", "Số lượng", "Doanh thu", "Giá vốn", "Lợi nhuận", "Biên %");
+        Row(); Row("CHI TIẾT THEO MÓN"); Row("Món", "Số lượng", "Doanh thu", "Giá vốn NL", "Lãi gộp", "Biên gộp %", "Vận hành + NC", "Lợi nhuận sau CP", "Biên ròng %");
         foreach (var i in items)
-            Row(i.Name, i.Quantity.ToString(CultureInfo.InvariantCulture), Num(i.Revenue), i.Cost.HasValue ? Num(i.Cost.Value) : "", i.Profit.HasValue ? Num(i.Profit.Value) : "", i.MarginPercent.HasValue ? i.MarginPercent.Value.ToString("0.0", CultureInfo.InvariantCulture) : "");
+            Row(i.Name, i.Quantity.ToString(CultureInfo.InvariantCulture), Num(i.Revenue), i.Cost.HasValue ? Num(i.Cost.Value) : "", i.Profit.HasValue ? Num(i.Profit.Value) : "", i.MarginPercent.HasValue ? i.MarginPercent.Value.ToString("0.0", CultureInfo.InvariantCulture) : "", Num(i.OverheadCost), i.NetProfit.HasValue ? Num(i.NetProfit.Value) : "", i.NetMarginPercent.HasValue ? i.NetMarginPercent.Value.ToString("0.0", CultureInfo.InvariantCulture) : "");
         Row(); Row("PHƯƠNG THỨC THANH TOÁN"); Row("Phương thức", "Số đơn", "Doanh thu");
         foreach (var p in report.PaymentMethods) Row(p.Name, p.Count.ToString(CultureInfo.InvariantCulture), Num(p.Revenue));
         Row(); Row("HÌNH THỨC PHỤC VỤ"); Row("Hình thức", "Số đơn", "Doanh thu");
@@ -207,8 +236,8 @@ public sealed class IndexModel(
         Tr("Tổng ly", report.Summary.TotalQuantity.ToString(CultureInfo.InvariantCulture));
         Head("Theo ngày"); Tr("Ngày", "POS", "Sổ tay", "Tổng");
         foreach (var d in report.Daily) Tr(d.Date, Num(d.PosRevenue), Num(d.SalesLogRevenue), Num(d.TotalRevenue));
-        Head("Theo món"); Tr("Món", "SL", "Doanh thu", "Giá vốn", "Lợi nhuận", "Biên %");
-        foreach (var i in items) Tr(i.Name, i.Quantity.ToString(CultureInfo.InvariantCulture), Num(i.Revenue), i.Cost.HasValue ? Num(i.Cost.Value) : "", i.Profit.HasValue ? Num(i.Profit.Value) : "", i.MarginPercent.HasValue ? i.MarginPercent.Value.ToString("0.0", CultureInfo.InvariantCulture) : "");
+        Head("Theo món"); Tr("Món", "SL", "Doanh thu", "Giá vốn NL", "Lãi gộp", "Biên gộp %", "Vận hành + NC", "Lợi nhuận sau CP", "Biên ròng %");
+        foreach (var i in items) Tr(i.Name, i.Quantity.ToString(CultureInfo.InvariantCulture), Num(i.Revenue), i.Cost.HasValue ? Num(i.Cost.Value) : "", i.Profit.HasValue ? Num(i.Profit.Value) : "", i.MarginPercent.HasValue ? i.MarginPercent.Value.ToString("0.0", CultureInfo.InvariantCulture) : "", Num(i.OverheadCost), i.NetProfit.HasValue ? Num(i.NetProfit.Value) : "", i.NetMarginPercent.HasValue ? i.NetMarginPercent.Value.ToString("0.0", CultureInfo.InvariantCulture) : "");
         Head("Thanh toán"); Tr("Phương thức", "Số đơn", "Doanh thu");
         foreach (var p in report.PaymentMethods) Tr(p.Name, p.Count.ToString(CultureInfo.InvariantCulture), Num(p.Revenue));
         Head("Thu chi"); Tr("Tổng thu", Num(report.Finance.Income)); Tr("Vốn góp", Num(report.Finance.Capital)); Tr("Tổng chi", Num(report.Finance.Expense)); Tr("Cân đối", Num(report.Finance.Balance));

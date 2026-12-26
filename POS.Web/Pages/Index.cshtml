@@ -15,11 +15,9 @@
         (Href: "/finance", Title: "Thu chi", Icon: "wallet", Tint: "tint-blue", Meta: "Sổ thu/chi"),
         (Href: "/saleslog", Title: "Sổ bán hàng", Icon: "orders", Tint: "tint-rose", Meta: "Bán thủ công"),
         (Href: "/reports", Title: "Báo cáo", Icon: "reports", Tint: "tint-violet", Meta: "Doanh thu & biểu đồ"),
-        (Href: "/customers", Title: "Khách hàng", Icon: "customers", Tint: "tint-teal", Meta: "Tích điểm"),
-        (Href: "/shift", Title: "Ca làm việc", Icon: "shift", Tint: "tint-amber", Meta: "Mở/đóng ca"),
         (Href: "/music", Title: "Nhạc", Icon: "music", Tint: "tint-rose", Meta: "Trình phát"),
         (Href: "/admin", Title: "Admin", Icon: "admin", Tint: "tint-blue", Meta: "SQL & ERD"),
-        (Href: "/costs", Title: "Cấu hình chi phí", Icon: "wallet", Tint: "tint-teal", Meta: $"Cộng thêm {String.Format(vn, "{0:N0} ₫", Model.CostExtraPerCup)}/ly"),
+        (Href: "/finance?tab=costs", Title: "Chi phí vận hành", Icon: "wallet", Tint: "tint-teal", Meta: $"Cộng thêm {String.Format(vn, "{0:N0} ₫", Model.CostExtraPerCup)}/ly"),
         (Href: "/settings", Title: "Cài đặt", Icon: "settings", Tint: "tint-green", Meta: "Cấu hình quán")
     };
 }
@@ -57,7 +55,9 @@
     <span class="bento-compare @(Model.PreviousRevenue is > 0 && Model.TodayRevenue < Model.PreviousRevenue ? "down" : "up")">@Model.ComparisonText</span>
   </a>
 
-  <section class="bento-tile bento-music bento-span-2 tint-rose" id="music-bento" aria-label="Trình phát nhạc">
+  @if (Model.HasMusic)
+  {
+  <section class="bento-tile bento-music bento-span-2 tint-rose" id="music-bento" hidden aria-label="Trình phát nhạc">
     <div class="bento-music-row">
       <a class="bento-music-link" href="/music" aria-label="Mở trang nhạc">
         <span class="bento-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-music"></use></svg></span>
@@ -75,6 +75,7 @@
     </div>
     <div class="bento-music-progress" data-bento-progress-wrap hidden><span data-bento-progress></span></div>
   </section>
+  }
   <section class="bento-recent bento-span-2" aria-label="Đơn gần đây">
     <div class="bento-recent-head"><h3>Đơn gần đây</h3><a href="/orders">Xem tất cả</a></div>
     @if (Model.RecentOrders.Count == 0)

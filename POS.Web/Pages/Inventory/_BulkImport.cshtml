@@ -2,7 +2,7 @@
 <section class="page-panel" hidden="@(Model.ActiveTab == "bulk" ? null : "hidden")">
   <div class="module-head card">
     <div><div class="music-kicker">Kho</div><h2>Nhập hàng loạt</h2><p class="hint">Thêm nhiều nguyên liệu trong một lần nhập. Mỗi dòng được lưu thành một thẻ riêng, sửa / mở bao bì / xoá độc lập.</p></div>
-    <a class="btn btn-secondary" href="/inventory?tab=imports">Lịch sử nhập</a>
+    <a class="btn btn-secondary" href="/inventory/import">Nhập từng dòng</a>
   </div>
   <section class="card">
     <form method="post" asp-page-handler="BulkImport">
@@ -54,7 +54,7 @@
       </button>
       <p class="hint" style="margin-top:6px">Mỗi dòng tạo một thẻ nguyên liệu độc lập trong lịch sử nhập; đơn vị đóng gói tự lấy quy đổi đã cấu hình.</p>
       <div class="modal-actions form-sticky-actions">
-        <a class="btn btn-secondary" href="/inventory?tab=imports">Huỷ</a>
+        <a class="btn btn-secondary" href="/inventory/import">Huỷ</a>
         <button type="submit" class="btn btn-primary">Nhập tất cả</button>
       </div>
     </form>

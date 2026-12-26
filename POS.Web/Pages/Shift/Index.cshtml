@@ -36,7 +36,7 @@
           var varianceLabel = rec?.Variance is null ? "Chưa đối soát" : rec.Variance == 0 ? "Khớp" : rec.Variance > 0 ? $"Thừa {String.Format(vn, "{0:N0} ₫", rec.Variance.Value)}" : $"Thiếu {String.Format(vn, "{0:N0} ₫", -rec.Variance.Value)}";
           <div class="data-row">
             <div>
-              <strong>@s.Username</strong> <span class="badge @(s.EndAt.HasValue ? "badge-muted" : "badge-success")">@(s.EndAt.HasValue ? "Đã kết thúc" : "Đang mở")</span>
+              <strong>@s.Username</strong> <span class="badge @(s.EndAt.HasValue ? "badge-finished" : "badge-success")">@(s.EndAt.HasValue ? "Đã kết thúc" : "Đang mở")</span>
               <div class="muted">@s.StartAt.ToString("HH:mm") → @(s.EndAt.HasValue ? s.EndAt.Value.ToString("HH:mm") : "...") • đầu @String.Format(vn, "{0:N0} ₫", s.OpeningCash)@(s.ClosingCash.HasValue ? $" • cuối {String.Format(vn, "{0:N0} ₫", s.ClosingCash.Value)}" : "")</div>
               @if (rec is not null)
               {

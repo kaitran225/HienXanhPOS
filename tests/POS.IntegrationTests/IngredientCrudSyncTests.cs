@@ -90,4 +90,30 @@ public sealed class IngredientCrudSyncTests : IClassFixture<TestWebAppFactory>
         var storedRecipe = (await _factory.Services.GetRequiredService<IRecipeRepository>().GetRecipesAsync()).Single(r => r.Id == recipe.Value);
         Assert.DoesNotContain(storedRecipe.Items, i => i.IngredientId == created.Id);
     }
+    [Fact]
+    public async Task Ingredient_lots_keep_individual_brands_and_show_them_on_cards()
+    {
+        using var client = await AuthTestHelper.LoginClientAsync(_factory);
+        var save = _factory.Services.GetRequiredService<SaveIngredientHandler>();
+        foreach (var (date, brand, price) in new[] { ("2032-08-01", "TH true milk", 30000m), ("2032-08-02", "Vinamilk", 32000m) })
+        {
+            var saved = await save.HandleAsync(new SaveIngredientRequest(
+                null, "Lot Brand Milk", "g", 1m, price, price, date, null, null, PostToFinance: false, Brand: brand));
+            Assert.True(saved.IsSuccess, saved.Error?.Message);
+        }
+        var repo = _factory.Services.GetRequiredService<IIngredientRepository>();
+        var lots = (await repo.GetIngredientsAsync(null, null)).Where(e => e.ItemName == "Lot Brand Milk").OrderBy(e => e.Id).ToList();
+        Assert.Equal(new[] { "TH true milk", "Vinamilk" }, lots.Select(e => e.Brand));
+        var catalog = (await repo.GetIngredientCatalogAsync()).Single(c => c.Name == "Lot Brand Milk");
+        Assert.Equal("Vinamilk", catalog.Brand);
+
+        var monitor = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory"));
+        Assert.Contains("TH true milk", monitor);
+        Assert.Contains("Vinamilk", monitor);
+        Assert.Contains("master-batch-identity", monitor);
+        var history = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory/history"));
+        Assert.Contains("TH true milk", history);
+        Assert.Contains("Vinamilk", history);
+    }
+
 }

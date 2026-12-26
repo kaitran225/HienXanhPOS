@@ -172,14 +172,6 @@ function formatVnDate(iso) {
   const parts = iso.split('-');
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
 }
-function syncOpenedExpiry() {
-  const opened = document.querySelector('#opened-date');
-  const days = document.querySelector('#opened-shelf-days');
-  const expiry = document.querySelector('#expiry-date');
-  if (!opened || !days || !expiry) return;
-  const computed = addDaysIso(opened.value, Number(days.value) || 0);
-  if (computed) expiry.value = computed;
-}
 function syncOpenPreview() {
   const dateInput = document.querySelector('#open-date');
   const daysInput = document.querySelector('#open-shelf-days');
@@ -188,9 +180,6 @@ function syncOpenPreview() {
   const computed = addDaysIso(dateInput.value, Number(daysInput.value) || 0);
   preview.textContent = computed ? formatVnDate(computed) : 'Giữ hạn sử dụng hiện tại';
 }
-document.querySelector('#opened-date')?.addEventListener('change', syncOpenedExpiry);
-document.querySelector('#opened-shelf-days')?.addEventListener('input', syncOpenedExpiry);
-document.querySelector('#opened-shelf-days')?.addEventListener('change', syncOpenedExpiry);
 document.querySelector('#open-date')?.addEventListener('change', syncOpenPreview);
 document.querySelector('#open-shelf-days')?.addEventListener('input', syncOpenPreview);
 
@@ -202,7 +191,21 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeModals();
 });
 
-document.querySelector('#ing-cat-search')?.addEventListener('input', (e) => filterList(e.target, '#ingredient-catalog-list'));
+document.querySelectorAll('#ing-cat-search, #ing-import-search').forEach((input) => {
+  const searchStorageKey = `hx.inv.search:${location.pathname}:${input.id}`;
+  const target = input.id === 'ing-cat-search' ? '#ingredient-catalog-list' : '#ingredients-list';
+  input.addEventListener('input', () => {
+    try { sessionStorage.setItem(searchStorageKey, input.value); } catch { /* ignore storage errors */ }
+    filterList(input, target);
+  });
+  try {
+    const savedSearch = sessionStorage.getItem(searchStorageKey);
+    if (savedSearch) {
+      input.value = savedSearch;
+      filterList(input, target);
+    }
+  } catch { /* ignore storage errors */ }
+});
 const backLinkIngredient = new URLSearchParams(window.location.search).get('ingredient');
 if (backLinkIngredient) {
   const searchInput = document.querySelector('#ing-cat-search');
@@ -212,7 +215,6 @@ if (backLinkIngredient) {
     filterList(searchInput, '#ingredient-catalog-list');
   }
 }
-document.querySelector('#ing-import-search')?.addEventListener('input', (e) => filterList(e.target, '#ingredients-list'));
 
 const totalInput = document.querySelector('#total-price');
 const qtyInput = document.querySelector('#qty');
@@ -249,7 +251,6 @@ if (importNameInput && importUnitSelect) {
     const openedDays = form?.querySelector('#opened-shelf-days');
     if (openedDays && Number(match.dataset.openedDays) > 0) {
       openedDays.value = match.dataset.openedDays;
-      syncOpenedExpiry();
     }
     const setField = (selector, value) => { const field = document.querySelector(selector); if (field) field.value = value || ''; };
     setField('#item-sku', match.dataset.sku);
