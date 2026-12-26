@@ -107,7 +107,7 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
         }
         OpenedShelfLifeDays = entry.OpenedShelfLifeDays > 0m ? entry.OpenedShelfLifeDays : catalogItem?.OpenedShelfLifeDays ?? 0m;
         Sku = catalogItem?.Sku;
-        Brand = catalogItem?.Brand;
+        Brand = !string.IsNullOrWhiteSpace(entry.Brand) ? entry.Brand : catalogItem?.Brand;
         Category = catalogItem?.Category;
         Storage = catalogItem?.Storage;
         CatalogNote = catalogItem?.Note;

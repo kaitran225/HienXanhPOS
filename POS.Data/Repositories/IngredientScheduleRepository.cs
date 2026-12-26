@@ -13,7 +13,7 @@ public sealed class IngredientScheduleRepository(IDbConnectionFactory factory) :
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
             "SELECT s.id, s.ingredient_id, COALESCE(i.name, 'Nguyên liệu'), s.quantity, s.unit, s.unit_price, s.total_price, " +
-            "s.supplier, s.note, s.post_to_finance, s.active, s.last_run_date, s.updated_at " +
+            "s.supplier, s.note, s.brand, s.post_to_finance, s.active, s.last_run_date, s.updated_at " +
             "FROM ingredient_import_schedules s JOIN ingredients i ON i.id = s.ingredient_id ORDER BY i.name COLLATE NOCASE");
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -27,7 +27,7 @@ public sealed class IngredientScheduleRepository(IDbConnectionFactory factory) :
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
             "SELECT s.id, s.ingredient_id, COALESCE(i.name, 'Nguyên liệu'), s.quantity, s.unit, s.unit_price, s.total_price, " +
-            "s.supplier, s.note, s.post_to_finance, s.active, s.last_run_date, s.updated_at " +
+            "s.supplier, s.note, s.brand, s.post_to_finance, s.active, s.last_run_date, s.updated_at " +
             "FROM ingredient_import_schedules s JOIN ingredients i ON i.id = s.ingredient_id WHERE s.ingredient_id = @Id");
         cmd.Parameters.AddWithValue("@Id", ingredientId);
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -39,10 +39,10 @@ public sealed class IngredientScheduleRepository(IDbConnectionFactory factory) :
         await using var conn = factory.CreateConnection();
         await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = conn.CreateTextCommand(
-            "INSERT INTO ingredient_import_schedules (ingredient_id, quantity, unit, unit_price, total_price, supplier, note, post_to_finance, active, last_run_date, updated_at) " +
-            "VALUES (@IngredientId, @Quantity, @Unit, @UnitPrice, @TotalPrice, @Supplier, @Note, @PostToFinance, @Active, @LastRunDate, @UpdatedAt) " +
+            "INSERT INTO ingredient_import_schedules (ingredient_id, quantity, unit, unit_price, total_price, supplier, note, brand, post_to_finance, active, last_run_date, updated_at) " +
+            "VALUES (@IngredientId, @Quantity, @Unit, @UnitPrice, @TotalPrice, @Supplier, @Note, @Brand, @PostToFinance, @Active, @LastRunDate, @UpdatedAt) " +
             "ON CONFLICT(ingredient_id) DO UPDATE SET quantity = excluded.quantity, unit = excluded.unit, unit_price = excluded.unit_price, " +
-            "total_price = excluded.total_price, supplier = excluded.supplier, note = excluded.note, post_to_finance = excluded.post_to_finance, " +
+            "total_price = excluded.total_price, supplier = excluded.supplier, note = excluded.note, brand = excluded.brand, post_to_finance = excluded.post_to_finance, " +
             "active = excluded.active, last_run_date = excluded.last_run_date, updated_at = excluded.updated_at");
         cmd.Parameters.AddWithValue("@IngredientId", schedule.IngredientId);
         cmd.Parameters.AddWithValue("@Quantity", schedule.Quantity);
@@ -51,6 +51,7 @@ public sealed class IngredientScheduleRepository(IDbConnectionFactory factory) :
         cmd.Parameters.AddWithValue("@TotalPrice", schedule.TotalPrice);
         cmd.Parameters.AddWithValue("@Supplier", (object?)NullIfBlank(schedule.Supplier) ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@Note", (object?)NullIfBlank(schedule.Note) ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@Brand", (object?)NullIfBlank(schedule.Brand) ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@PostToFinance", schedule.PostToFinance ? 1 : 0);
         cmd.Parameters.AddWithValue("@Active", schedule.Active ? 1 : 0);
         cmd.Parameters.AddWithValue("@LastRunDate", (object?)NullIfBlank(schedule.LastRunDate) ?? DBNull.Value);
@@ -89,10 +90,11 @@ public sealed class IngredientScheduleRepository(IDbConnectionFactory factory) :
         TotalPrice = reader.GetDecimal(6),
         Supplier = reader.IsDBNull(7) ? null : reader.GetString(7),
         Note = reader.IsDBNull(8) ? null : reader.GetString(8),
-        PostToFinance = reader.GetInt32(9) != 0,
-        Active = reader.GetInt32(10) != 0,
-        LastRunDate = reader.IsDBNull(11) ? null : reader.GetString(11),
-        UpdatedAt = reader.IsDBNull(12) ? null : reader.GetString(12)
+        Brand = reader.IsDBNull(9) || string.IsNullOrWhiteSpace(reader.GetString(9)) ? null : reader.GetString(9),
+        PostToFinance = reader.GetInt32(10) != 0,
+        Active = reader.GetInt32(11) != 0,
+        LastRunDate = reader.IsDBNull(12) ? null : reader.GetString(12),
+        UpdatedAt = reader.IsDBNull(13) ? null : reader.GetString(13)
     };
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

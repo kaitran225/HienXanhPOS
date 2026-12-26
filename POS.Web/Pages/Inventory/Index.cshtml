@@ -176,6 +176,9 @@
                       var batchCountdown = ExpiryCountdown(batch.ExpiryDate, batch.FinishedDate);
                       var defaultDays = batch.OpenedShelfLifeDays > 0m ? batch.OpenedShelfLifeDays : cat.OpenedShelfLifeDays;
                       var available = batch.RemainingQty ?? batch.Quantity;
+                      var batchBrand = !string.IsNullOrWhiteSpace(batch.Brand) ? batch.Brand : cat.Brand;
+                      var batchIdentity = string.Join(" • ", new[] { batchBrand, batch.Supplier, batch.Note }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                      var effectiveUnitPrice = batch.UnitPrice > 0m ? batch.UnitPrice : (batch.Quantity > 0m ? Math.Round(batch.TotalPrice / batch.Quantity, 2) : batch.TotalPrice);
                       <details class="master-batch-card @(string.IsNullOrWhiteSpace(batch.OpenedDate) ? "" : "is-opened")">
                         <summary class="master-batch-summary">
                           <strong>@available.ToString("0.##") @batch.Unit</strong>
@@ -188,6 +191,10 @@
                             <span class="badge @batchStatus.Cls">@batchStatus.Label</span>
                           }
                           <span class="master-batch-caret" aria-hidden="true">▾</span>
+                          @if (!string.IsNullOrWhiteSpace(batchIdentity))
+                          {
+                            <span class="master-batch-identity">@batchIdentity</span>
+                          }
                         </summary>
                         <div class="master-batch-detail">
                           <div class="master-batch-meta">
@@ -196,7 +203,7 @@
                             @if (!string.IsNullOrWhiteSpace(batch.OpenedDate)) { <span>Mở @VnDate(batch.OpenedDate)</span> }
                           </div>
                           <div class="master-batch-foot">
-                            <span class="master-batch-price">@String.Format("{0:N0} ₫", batch.UnitPrice)</span>
+                            <span class="master-batch-price">@String.Format("{0:N0} ₫", effectiveUnitPrice)</span>
                             <div class="master-batch-actions">
                               @if (string.IsNullOrWhiteSpace(batch.OpenedDate) && available > 0m)
                               {
@@ -282,7 +289,7 @@
         <div class="form-details-body">
           <div class="form-grid">
             <div class="field"><label for="item-sku">SKU</label><input id="item-sku" name="Sku" class="input" value="@Model.Sku" placeholder="VD: CF-001" maxlength="60"></div>
-            <div class="field"><label for="item-brand">Thương hiệu</label><input id="item-brand" name="Brand" class="input" value="@Model.Brand" placeholder="VD: Trung Nguyên" maxlength="120"></div>
+            <div class="field"><label for="item-brand">Thương hiệu / loại hàng</label><input id="item-brand" name="Brand" class="input" value="@Model.Brand" placeholder="VD: TH true milk, Vinamilk" maxlength="120"></div>
             <div class="field"><label for="item-category">Nhóm nguyên liệu</label>
               <select id="item-category" name="Category" class="input">
                 <option value="">— Chọn nhóm —</option>
