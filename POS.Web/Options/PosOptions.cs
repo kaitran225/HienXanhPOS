@@ -35,11 +35,16 @@ public sealed class DatabaseOptions
     public string Path { get; set; } = "data/hienxanh.db";
 }
 
+public sealed class BusinessHourRange
+{
+    public string Open { get; set; } = "07:00";
+    public string Close { get; set; } = "22:00";
+}
+
 public sealed class BusinessOptions
 {
     public string TimeZone { get; set; } = "Asia/Ho_Chi_Minh";
-    public string OpenTime { get; set; } = "07:00";
-    public string CloseTime { get; set; } = "22:00";
+    public List<BusinessHourRange> Hours { get; set; } = new() { new BusinessHourRange() };
     public bool RestrictPriceChangesToClosedHours { get; set; } = true;
 }
 
