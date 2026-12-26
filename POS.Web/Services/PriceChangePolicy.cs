@@ -11,7 +11,7 @@ public sealed class PriceChangePolicy(IOptions<BusinessOptions> options, IBusine
     private const string TimeFormat = "HH:mm";
     private readonly BusinessOptions _options = options.Value;
 
-    public string BusinessHoursLabel => $"{OpenText}–{CloseText}";
+    public string BusinessHoursLabel => string.Join(", ", Ranges().Select(r => $"{r.Open.ToString(TimeFormat, CultureInfo.InvariantCulture)}–{r.Close.ToString(TimeFormat, CultureInfo.InvariantCulture)}"));
 
     public bool CanChangePrice(out string message)
     {
@@ -26,25 +26,33 @@ public sealed class PriceChangePolicy(IOptions<BusinessOptions> options, IBusine
             message = string.Empty;
             return true;
         }
-        message = $"Chỉ được đổi giá ngoài giờ mở cửa ({BusinessHoursLabel}).";
+        var label = BusinessHoursLabel;
+        message = $"Chỉ được đổi giá ngoài giờ mở cửa ({label}).";
         return false;
     }
 
-    private string OpenText => TimeOnly.TryParseExact(_options.OpenTime, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value)
-        ? value.ToString(TimeFormat, CultureInfo.InvariantCulture)
-        : "07:00";
-    private string CloseText => TimeOnly.TryParseExact(_options.CloseTime, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value)
-        ? value.ToString(TimeFormat, CultureInfo.InvariantCulture)
-        : "22:00";
+    private IEnumerable<(TimeOnly Open, TimeOnly Close)> Ranges()
+    {
+        foreach (var range in _options.Hours ?? new List<BusinessHourRange>())
+        {
+            if (range is null) continue;
+            if (!TimeOnly.TryParseExact(range.Open, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var open)) continue;
+            if (!TimeOnly.TryParseExact(range.Close, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var close)) continue;
+            if (open == close) continue;
+            yield return (open, close);
+        }
+    }
 
     private bool IsInsideBusinessHours(DateTime local)
     {
-        var open = TimeOnly.ParseExact(OpenText, TimeFormat, CultureInfo.InvariantCulture);
-        var close = TimeOnly.ParseExact(CloseText, TimeFormat, CultureInfo.InvariantCulture);
         var now = TimeOnly.FromDateTime(local);
-        if (open == close) return false;
-        return open < close
-            ? now >= open && now < close
-            : now >= open || now < close;
+        foreach (var (open, close) in Ranges())
+        {
+            var inside = open < close
+                ? now >= open && now < close
+                : now >= open || now < close;
+            if (inside) return true;
+        }
+        return false;
     }
 }

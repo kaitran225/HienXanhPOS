@@ -46,8 +46,14 @@ public sealed class PriceHistoryAuditTests : IClassFixture<TestWebAppFactory>
     public void Price_change_window_allows_only_outside_business_hours()
     {
         var zone = TimeZoneInfo.Utc;
-        var options = Options.Create(new BusinessOptions { TimeZone = "UTC", OpenTime = "07:00", CloseTime = "22:00", RestrictPriceChangesToClosedHours = true });
+        static BusinessOptions RangeOptions(string open, string close) => new()
+        {
+            TimeZone = "UTC",
+            Hours = new() { new BusinessHourRange { Open = open, Close = close } },
+            RestrictPriceChangesToClosedHours = true
+        };
 
+        var options = Options.Create(RangeOptions("07:00", "22:00"));
         var inside = new PriceChangePolicy(options, new FixedClock(zone, new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc)));
         Assert.False(inside.CanChangePrice(out var message));
         Assert.Contains("07:00–22:00", message);
@@ -58,11 +64,33 @@ public sealed class PriceHistoryAuditTests : IClassFixture<TestWebAppFactory>
         var beforeOpen = new PriceChangePolicy(options, new FixedClock(zone, new DateTime(2026, 12, 27, 6, 59, 0, DateTimeKind.Utc)));
         Assert.True(beforeOpen.CanChangePrice(out _));
 
-        var overnight = Options.Create(new BusinessOptions { TimeZone = "UTC", OpenTime = "22:00", CloseTime = "06:00", RestrictPriceChangesToClosedHours = true });
+        var overnight = Options.Create(RangeOptions("22:00", "06:00"));
         Assert.False(new PriceChangePolicy(overnight, new FixedClock(zone, new DateTime(2026, 12, 27, 23, 0, 0, DateTimeKind.Utc))).CanChangePrice(out _));
         Assert.True(new PriceChangePolicy(overnight, new FixedClock(zone, new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc))).CanChangePrice(out _));
 
-        var disabled = Options.Create(new BusinessOptions { TimeZone = "UTC", OpenTime = "07:00", CloseTime = "22:00", RestrictPriceChangesToClosedHours = false });
+        var split = new BusinessOptions
+        {
+            TimeZone = "UTC",
+            Hours = new()
+            {
+                new BusinessHourRange { Open = "06:00", Close = "12:00" },
+                new BusinessHourRange { Open = "16:00", Close = "22:00" }
+            },
+            RestrictPriceChangesToClosedHours = true
+        };
+        var splitPolicy = new PriceChangePolicy(Options.Create(split), new FixedClock(zone, new DateTime(2026, 12, 27, 8, 0, 0, DateTimeKind.Utc)));
+        Assert.False(splitPolicy.CanChangePrice(out var splitMessage));
+        Assert.Contains("06:00–12:00, 16:00–22:00", splitMessage);
+        Assert.True(new PriceChangePolicy(Options.Create(split), new FixedClock(zone, new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc))).CanChangePrice(out _));
+        Assert.False(new PriceChangePolicy(Options.Create(split), new FixedClock(zone, new DateTime(2026, 12, 27, 17, 0, 0, DateTimeKind.Utc))).CanChangePrice(out _));
+        Assert.True(new PriceChangePolicy(Options.Create(split), new FixedClock(zone, new DateTime(2026, 12, 27, 23, 0, 0, DateTimeKind.Utc))).CanChangePrice(out _));
+
+        var disabled = Options.Create(new BusinessOptions
+        {
+            TimeZone = "UTC",
+            Hours = new() { new BusinessHourRange { Open = "07:00", Close = "22:00" } },
+            RestrictPriceChangesToClosedHours = false
+        });
         Assert.True(new PriceChangePolicy(disabled, new FixedClock(zone, new DateTime(2026, 12, 27, 12, 0, 0, DateTimeKind.Utc))).CanChangePrice(out _));
     }
 
