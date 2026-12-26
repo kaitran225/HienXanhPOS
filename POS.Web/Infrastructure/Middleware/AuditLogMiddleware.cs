@@ -45,7 +45,7 @@ public sealed class AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMid
                 EntityId = entityId,
                 Details = JsonSerializer.Serialize(details, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
                 CreatedAt = DateTime.UtcNow
-            }, context.RequestAborted);
+            }, CancellationToken.None);
         }
         catch (Exception ex)
         {
