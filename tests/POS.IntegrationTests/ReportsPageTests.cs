@@ -22,6 +22,8 @@ public sealed class ReportsPageTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Doanh thu", html);
         Assert.Contains("Thu chi trong khoảng", html);
         Assert.Contains("Hiệu quả kinh doanh", html);
+        Assert.Contains("Chi phí vận hành & nhân công", html);
+        Assert.Contains("Lợi nhuận sau vận hành & nhân công", html);
         Assert.Contains("Doanh thu theo ngày", html);
         Assert.Contains("Phương thức thanh toán", html);
         Assert.Contains("Hình thức phục vụ", html);
@@ -58,6 +60,9 @@ public sealed class ReportsPageTests : IClassFixture<TestWebAppFactory>
         var csv = await client.GetStringAsync("/reports?handler=ExportCsv&from=2026-12-01&to=2026-12-22");
         Assert.Contains("TỔNG QUAN", csv);
         Assert.Contains("CHI TIẾT THEO MÓN", csv);
+        Assert.Contains("Lợi nhuận sau vận hành & nhân công", csv);
+        Assert.Contains("Biên ròng %", csv);
+        Assert.Contains("Vận hành + NC", csv);
         var xls = await client.GetAsync("/reports?handler=ExportExcel&from=2026-12-01&to=2026-12-22");
         Assert.Equal(HttpStatusCode.OK, xls.StatusCode);
         Assert.Contains("Báo cáo kinh doanh", await xls.Content.ReadAsStringAsync());

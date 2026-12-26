@@ -218,12 +218,14 @@
   </div>
 </details>
 <details class="report-section card" open>
-  <summary class="report-section-head"><span><h2>Hiệu quả kinh doanh</h2><span class="hint">Lãi gộp và giá vốn nguyên liệu theo món</span></span><span class="report-caret" aria-hidden="true">▾</span></summary>
+  <summary class="report-section-head"><span><h2>Hiệu quả kinh doanh</h2><span class="hint">Lãi gộp, chi phí vận hành/nhân công và lãi ròng theo món</span></span><span class="report-caret" aria-hidden="true">▾</span></summary>
   <div class="report-section-body">
     <div class="kpi-grid report-kpi-grid">
       <div class="kpi"><div class="kpi-label">Tổng ly đã bán</div><div class="kpi-value">@s.TotalQuantity</div><div class="kpi-sub">POS @s.PosQuantity ly • Sổ tay @s.SalesLogQuantity ly</div></div>
       <div class="kpi"><div class="kpi-label">Giá vốn nguyên liệu</div><div class="kpi-value">@Vnd(Model.View.EstimatedCost)</div><div class="kpi-sub">Theo công thức &amp; snapshot sổ tay • chưa gồm vận hành/nhân công</div></div>
       <div class="kpi"><div class="kpi-label">Lãi gộp ước tính</div><div class="kpi-value" style="color:var(--accent)">@Vnd(Model.View.EstimatedProfit)</div><div class="kpi-sub">@(Model.View.ProfitMarginPercent.HasValue ? $"Biên lãi gộp {Model.View.ProfitMarginPercent.Value:0.0}%" : "Chưa có doanh thu")</div></div>
+      <div class="kpi"><div class="kpi-label">Chi phí vận hành &amp; nhân công</div><div class="kpi-value">@Vnd(Model.View.OverheadCost)</div><div class="kpi-sub">@String.Format(vn, "{0:N0} ₫", Model.View.OverheadPerCup)/ly • vật tư + vận hành + nhân công</div></div>
+      <div class="kpi"><div class="kpi-label">Lợi nhuận sau vận hành &amp; nhân công</div><div class="kpi-value" style="color:var(--accent)">@Vnd(Model.View.NetProfit)</div><div class="kpi-sub">@(Model.View.NetProfitMarginPercent.HasValue ? $"Biên ròng {Model.View.NetProfitMarginPercent.Value:0.0}%" : "Chưa có doanh thu")</div></div>
       <div class="kpi"><div class="kpi-label">Tỷ lệ giá vốn NL</div><div class="kpi-value">@(Model.View.CostRatioPercent.HasValue ? $"{Model.View.CostRatioPercent.Value:0.0}%" : "—")</div><div class="kpi-sub">@(Model.View.MissingCostItems > 0 ? $"{Model.View.MissingCostItems} món chưa đủ giá vốn NL" : "Đã tính đủ giá vốn NL")</div></div>
     </div>
     <div class="report-tabs" role="tablist" aria-label="Chi tiết món" data-report-tabs>
@@ -249,7 +251,7 @@
       {
         <div class="schema-table-wrap" tabindex="0" role="region" aria-label="Chi tiết hiệu quả theo món">
           <table class="schema-table">
-            <thead><tr><th>Món</th><th class="num">SL</th><th class="num">Doanh thu</th><th class="num">Giá vốn NL</th><th class="num">Lãi gộp</th><th class="num">Biên gộp</th></tr></thead>
+            <thead><tr><th>Món</th><th class="num">SL</th><th class="num">Doanh thu</th><th class="num">Giá vốn NL</th><th class="num">Lãi gộp</th><th class="num">Biên gộp</th><th class="num">Vận hành + NC</th><th class="num">Lợi nhuận sau CP</th><th class="num">Biên ròng</th></tr></thead>
             <tbody>
               @foreach (var row in Model.PagedItemRows)
               {
@@ -260,6 +262,9 @@
                   <td class="num">@(row.Cost.HasValue ? Vnd(row.Cost.Value) : "—")</td>
                   <td class="num">@(row.Profit.HasValue ? Vnd(row.Profit.Value) : "—")</td>
                   <td class="num">@(row.MarginPercent.HasValue ? row.MarginPercent.Value.ToString("0.0") + "%" : "—")</td>
+                  <td class="num">@Vnd(row.OverheadCost)</td>
+                  <td class="num">@(row.NetProfit.HasValue ? Vnd(row.NetProfit.Value) : "—")</td>
+                  <td class="num">@(row.NetMarginPercent.HasValue ? row.NetMarginPercent.Value.ToString("0.0") + "%" : "—")</td>
                 </tr>
               }
             </tbody>
