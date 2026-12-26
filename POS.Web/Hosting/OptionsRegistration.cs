@@ -16,7 +16,7 @@ public static class OptionsRegistration
         services.AddOptions<StaffOptions>().Bind(configuration.GetSection("Staff")).ValidateOnStart();
         services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection("Database")).ValidateOnStart();
         services.AddOptions<BusinessOptions>().Bind(configuration.GetSection("Business"))
-            .Validate(o => IsValidTimeZone(o.TimeZone), "Business:TimeZone is invalid").ValidateOnStart();
+            .Validate(o => IsValidTimeZone(o.TimeZone) && IsValidBusinessHours(o.OpenTime, o.CloseTime), "Business timezone or hours are invalid").ValidateOnStart();
         services.AddOptions<MusicOptions>().Bind(configuration.GetSection("Music"))
             .Validate(o => o.TimeoutSeconds >= 0 && o.MaxFileSizeMb >= 0 && o.MaxOutputBytes > 0, "Music options are invalid").ValidateOnStart();
         services.AddOptions<CostOptions>().Bind(configuration.GetSection("Cost"))
@@ -35,8 +35,16 @@ public static class OptionsRegistration
         _ = services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
         var business = services.GetRequiredService<IOptions<BusinessOptions>>().Value;
         if (!IsValidTimeZone(business.TimeZone)) throw new InvalidOperationException("Business:TimeZone is invalid.");
+        if (!IsValidBusinessHours(business.OpenTime, business.CloseTime)) throw new InvalidOperationException("Business:OpenTime and Business:CloseTime are invalid.");
         _ = services.GetRequiredService<IOptions<MusicOptions>>().Value;
         _ = services.GetRequiredService<IOptions<CostOptions>>().Value;
+    }
+
+    private static bool IsValidBusinessHours(string? openTime, string? closeTime)
+    {
+        if (!TimeOnly.TryParseExact(openTime, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var open)) return false;
+        if (!TimeOnly.TryParseExact(closeTime, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var close)) return false;
+        return open != close;
     }
 
     private static bool IsValidTimeZone(string? id)

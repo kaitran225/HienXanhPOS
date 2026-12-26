@@ -8,7 +8,7 @@ namespace POS.Web.Pages.Admin;
 
 public sealed class IndexModel(AdminQueryService service, AdminErdService erdService, IDbConnectionFactory dbFactory) : PageModel
 {
-    public sealed record AuditRow(int Id, DateTime CreatedAt, string Username, string Action, string EntityType, int EntityId, string? Details);
+    public sealed record AuditRow(int Id, DateTime CreatedAt, string Username, string Action, string EntityType, int? EntityId, string? Details);
     public IReadOnlyList<AdminSchemaTable> Tables { get; private set; } = Array.Empty<AdminSchemaTable>();
     public string SchemaJson { get; private set; } = "[]";
     public string ErdSvg { get; private set; } = string.Empty;
@@ -41,7 +41,7 @@ public sealed class IndexModel(AdminQueryService service, AdminErdService erdSer
                 reader.IsDBNull(1) ? "—" : reader.GetString(1),
                 reader.IsDBNull(2) ? "—" : reader.GetString(2),
                 reader.IsDBNull(3) ? "—" : reader.GetString(3),
-                reader.IsDBNull(4) ? 0 : Convert.ToInt32(reader.GetValue(4)),
+                reader.IsDBNull(4) ? (int?)null : Convert.ToInt32(reader.GetValue(4)),
                 reader.IsDBNull(5) ? null : reader.GetString(5)));
         }
         return rows;

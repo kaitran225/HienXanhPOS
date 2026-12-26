@@ -5,9 +5,11 @@ using POS.Web.Services;
 
 namespace POS.Web.Pages.Menu;
 
-public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductHandler saveHandler, DeleteProductHandler deleteHandler, CostBreakdownService costs) : PageModel
+public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductHandler saveHandler, DeleteProductHandler deleteHandler, CostBreakdownService costs, IPriceChangePolicy pricePolicy) : PageModel
 {
     public MenuCatalogDto View { get; private set; } = new(Array.Empty<POS.Core.Models.MenuItem>(), Array.Empty<POS.Core.Models.Category>(), Array.Empty<POS.Core.Models.Discount>(), new Dictionary<int, int>());
+    public string? PriceChangeBlockedMessage { get; private set; }
+    public string BusinessHoursLabel { get; private set; } = string.Empty;
     public string ActiveTab { get; private set; } = "list";
     public int? Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
@@ -41,13 +43,15 @@ public sealed class ProductsModel(GetMenuCatalogHandler getHandler, SaveProductH
             }
         }
         if (CategoryId == 0 && View.Categories.Count > 0) CategoryId = View.Categories[0].Id;
+        BusinessHoursLabel = pricePolicy.BusinessHoursLabel;
+        if (!pricePolicy.CanChangePrice(out var blocked)) PriceChangeBlockedMessage = blocked;
     }
 
     public async Task<IActionResult> OnPostSaveAsync(int? Id, string? Name, decimal SellPrice, int CategoryId, decimal? CostOverride, string? ImagePath,
         string? Description, string? EnglishName, string? Code, string? Barcode, bool? IsFeatured, bool? IsAvailable, CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveProductRequest(Id, Name, SellPrice, CategoryId, CostOverride, ImagePath,
-            Description, EnglishName, Code, Barcode, IsFeatured ?? false, IsAvailable ?? true), ct);
+            Description, EnglishName, Code, Barcode, IsFeatured ?? false, IsAvailable ?? true, User.Identity?.Name ?? "Staff"), ct);
         if (!result.IsSuccess) { Error = result.Error!.Message; return RedirectToPage(new { tab = "entry", editId = Id }); }
         Toast = "Đã lưu sản phẩm";
         return RedirectToPage(new { tab = "list" });
