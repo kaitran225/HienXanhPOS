@@ -36,6 +36,18 @@ public sealed class IngredientEntry
     public string? Note { get; set; }
     public string? Brand { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>Original HSD stays intact; opened shelf life caps the effective use-by date.</summary>
+    public string? EffectiveExpiryDate
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(OpenedDate) || OpenedShelfLifeDays <= 0m) return ExpiryDate;
+            if (!DateOnly.TryParseExact(OpenedDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var opened)) return ExpiryDate;
+            var afterOpen = opened.AddDays((int)Math.Ceiling(OpenedShelfLifeDays)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(ExpiryDate)) return afterOpen;
+            return string.CompareOrdinal(afterOpen, ExpiryDate) < 0 ? afterOpen : ExpiryDate;
+        }
+    }
 }
 
 public sealed class DailySaleEntry

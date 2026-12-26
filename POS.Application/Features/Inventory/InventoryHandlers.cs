@@ -119,9 +119,6 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IIngredien
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
             Brand = brand
         };
-        if (!string.IsNullOrWhiteSpace(entry.OpenedDate) && entry.OpenedShelfLifeDays > 0m &&
-            DateTime.TryParseExact(entry.OpenedDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var openedOn))
-            entry.ExpiryDate = openedOn.AddDays((double)entry.OpenedShelfLifeDays).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         try
         {
             var catalog = await repo.GetIngredientCatalogAsync(ct).ConfigureAwait(false);
@@ -218,10 +215,9 @@ public sealed class OpenIngredientHandler(IIngredientRepository repo, IRecipeCos
         if (openQty <= 0m) return Result<int>.Failure(new Error("validation", "Số lượng mở phải lớn hơn 0."));
         if (shelfLifeDays is < 0m) return Result<int>.Failure(new Error("validation", "Hạn sau khi mở không được âm."));
         var dateText = string.IsNullOrWhiteSpace(openedDate) ? string.Empty : openedDate.Trim();
-        if (!DateTime.TryParseExact(dateText, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var openedOn))
+        if (!DateTime.TryParseExact(dateText, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
             return Result<int>.Failure(new Error("validation", "Ngày mở không hợp lệ."));
         var days = shelfLifeDays ?? 0m;
-        var expiry = days > 0m ? openedOn.AddDays((double)days).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null;
         var entries = await repo.GetIngredientsAsync(null, null, ct).ConfigureAwait(false);
         var row = entries.FirstOrDefault(e => e.Id == id);
         if (row is null) return Result<int>.Failure(new Error("not_found", "Không tìm thấy lần nhập."));
@@ -230,7 +226,7 @@ public sealed class OpenIngredientHandler(IIngredientRepository repo, IRecipeCos
         var available = row.RemainingQty ?? row.Quantity;
         if (openQty > available)
             return Result<int>.Failure(new Error("validation", $"Số lượng mở vượt quá số còn lại ({available:0.##} {row.Unit})."));
-        var newId = await repo.OpenIngredientAsync(id, openQty, dateText, days, expiry, ct).ConfigureAwait(false);
+        var newId = await repo.OpenIngredientAsync(id, openQty, dateText, days, null, ct).ConfigureAwait(false);
         if (newId is null) return Result<int>.Failure(new Error("validation", "Không thể tách bao bì đã mở."));
         await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
         return Result<int>.Success(newId.Value);

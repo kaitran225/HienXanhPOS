@@ -52,7 +52,7 @@
         {
           var totalRemaining = group.Items.Sum(i => i.RemainingQty ?? i.Quantity);
           var openedCount = group.Items.Count(i => !string.IsNullOrWhiteSpace(i.OpenedDate) && string.IsNullOrWhiteSpace(i.FinishedDate));
-          var groupCountdowns = group.Items.Select(i => ExpiryCountdown(i.ExpiryDate, i.FinishedDate)).Where(c => c is not null).Select(c => c!.Value).ToList();
+          var groupCountdowns = group.Items.Select(i => ExpiryCountdown(i.EffectiveExpiryDate, i.FinishedDate)).Where(c => c is not null).Select(c => c!.Value).ToList();
           var nearest = groupCountdowns.OrderBy(c => c.Cls == "badge-error" ? 0 : c.Cls == "badge-warning" ? 1 : 2).FirstOrDefault();
           <section class="ingredient-group" data-ingredient-group>
             <header class="ingredient-group-head">
@@ -67,10 +67,10 @@
             <div class="ingredient-batch-grid">
               @foreach (var item in group.Items)
               {
-                var status = ExpiryState(item.ExpiryDate, item.FinishedDate);
+                var status = ExpiryState(item.EffectiveExpiryDate, item.FinishedDate);
                 var catalogItem = item.IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == item.IngredientId.Value) : null;
                 var itemBrand = !string.IsNullOrWhiteSpace(item.Brand) ? item.Brand : catalogItem?.Brand;
-                var searchText = $"{group.Name} {item.ItemName} {itemBrand} {item.Unit} {item.Supplier} {item.Note} {item.UseReason} {item.PurchaseDate} {item.ExpiryDate} {item.OpenedDate}";
+                var searchText = $"{group.Name} {item.ItemName} {itemBrand} {item.Unit} {item.Supplier} {item.Note} {item.UseReason} {item.PurchaseDate} {item.ExpiryDate} {item.EffectiveExpiryDate} {item.OpenedDate}";
                 <article class="ingredient-row ingredient-batch-card" data-search="@searchText">
                   <div class="ingredient-main">
                     <div class="ingredient-title">
@@ -81,7 +81,7 @@
                       }
                       <span class="badge @status.Cls">@status.Label</span>
                       @if (!string.IsNullOrWhiteSpace(item.OpenedDate)) { <span class="badge badge-info">Đã mở</span> }
-                      @{ var itemCountdown = ExpiryCountdown(item.ExpiryDate, item.FinishedDate); }
+                      @{ var itemCountdown = ExpiryCountdown(item.EffectiveExpiryDate, item.FinishedDate); }
                       @if (itemCountdown is not null) { <span class="badge @itemCountdown.Value.Cls">@itemCountdown.Value.Label</span> }
                       @if (Model.FinanceLinkedIds.Contains(item.Id))
                       {
@@ -97,6 +97,10 @@
                       <div class="ingredient-fact"><span>Đơn giá</span><strong>@String.Format("{0:N0} ₫", item.UnitPrice)</strong></div>
                       <div class="ingredient-fact"><span>Thành tiền</span><strong>@String.Format("{0:N0} ₫", item.TotalPrice)</strong></div>
                       <div class="ingredient-fact"><span>Hạn sử dụng</span><strong>@(item.ExpiryDate ?? "—")</strong></div>
+                      @if (!string.IsNullOrWhiteSpace(item.EffectiveExpiryDate) && !string.Equals(item.EffectiveExpiryDate, item.ExpiryDate, StringComparison.Ordinal))
+                      {
+                        <div class="ingredient-fact"><span>Dùng trước (sau mở)</span><strong>@item.EffectiveExpiryDate</strong></div>
+                      }
                       <div class="ingredient-fact"><span>Mở bao bì</span><strong>@(item.OpenedDate ?? "—")</strong></div>
                       @if (item.OpenedShelfLifeDays > 0)
                       {

@@ -251,7 +251,7 @@ public async Task<int?> OpenIngredientAsync(int id, decimal openQty, string open
         totalPrice = reader.GetDecimal(10);
     }
     if (openQty <= 0m || openQty > remaining) return null;
-    var newExpiry = string.IsNullOrWhiteSpace(expiryDate) ? oldExpiry : expiryDate;
+    var newExpiry = oldExpiry;
     var rest = remaining - openQty;
     if (rest <= 0m)
     {
