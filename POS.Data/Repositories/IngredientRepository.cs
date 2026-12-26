@@ -55,16 +55,35 @@ public async Task<IReadOnlyList<IngredientCatalogItem>> GetIngredientCatalogAsyn
         }
     }
     const string sql =
-        "SELECT i.id, i.name, COALESCE(i.unit, ''), " +
-        "COALESCE((SELECT GROUP_CONCAT(r.title, '|') FROM recipe_ingredients ri JOIN notebook_recipes r ON r.id = ri.recipe_id WHERE ri.ingredient_id = i.id), ''), " +
-        "(SELECT MAX(t.purchase_date) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
-        "(SELECT t.expiry_date FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.finished_date IS NULL ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id), " +
-        "(SELECT t.unit_price FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price >= 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "(SELECT t.unit FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND t.quantity > 0 AND t.unit_price >= 0 AND TRIM(COALESCE(t.unit, '')) <> '' ORDER BY COALESCE(t.purchase_date, '') DESC, t.id DESC LIMIT 1), " +
-        "COALESCE(i.sku, ''), COALESCE(i.brand, ''), COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0), COALESCE(i.opened_shelf_life_days, 0), " +
-        "(SELECT COUNT(*) FROM ingredient_tracking t WHERE t.ingredient_id = i.id AND (t.finished_date IS NULL OR TRIM(t.finished_date) = '') AND TRIM(COALESCE(t.opened_date, '')) <> '') " +
-        "FROM ingredients i ORDER BY i.name COLLATE NOCASE";
+        "WITH recipe_titles AS (" +
+        "  SELECT ri.ingredient_id, GROUP_CONCAT(r.title, '|') AS titles " +
+        "  FROM recipe_ingredients ri JOIN notebook_recipes r ON r.id = ri.recipe_id " +
+        "  WHERE ri.ingredient_id IS NOT NULL GROUP BY ri.ingredient_id" +
+        "), lot_stats AS (" +
+        "  SELECT ingredient_id, MAX(purchase_date) AS last_purchase_date, COUNT(*) AS tracking_count, " +
+        "    SUM(CASE WHEN (finished_date IS NULL OR TRIM(finished_date) = '') AND TRIM(COALESCE(opened_date, '')) <> '' THEN 1 ELSE 0 END) AS opened_count " +
+        "  FROM ingredient_tracking WHERE ingredient_id IS NOT NULL GROUP BY ingredient_id" +
+        "), active_expiry AS (" +
+        "  SELECT ingredient_id, expiry_date FROM (" +
+        "    SELECT ingredient_id, expiry_date, ROW_NUMBER() OVER (PARTITION BY ingredient_id ORDER BY COALESCE(purchase_date, '') DESC, id DESC) AS rn " +
+        "    FROM ingredient_tracking WHERE ingredient_id IS NOT NULL AND finished_date IS NULL" +
+        "  ) WHERE rn = 1" +
+        "), latest_price AS (" +
+        "  SELECT ingredient_id, unit_price, unit FROM (" +
+        "    SELECT ingredient_id, unit_price, unit, ROW_NUMBER() OVER (PARTITION BY ingredient_id ORDER BY COALESCE(purchase_date, '') DESC, id DESC) AS rn " +
+        "    FROM ingredient_tracking WHERE ingredient_id IS NOT NULL AND quantity > 0 AND unit_price >= 0 AND TRIM(COALESCE(unit, '')) <> ''" +
+        "  ) WHERE rn = 1" +
+        ") " +
+        "SELECT i.id, i.name, COALESCE(i.unit, ''), COALESCE(rt.titles, ''), ls.last_purchase_date, ae.expiry_date, " +
+        "COALESCE(ls.tracking_count, 0), lp.unit_price, lp.unit, COALESCE(i.sku, ''), COALESCE(i.brand, ''), " +
+        "COALESCE(i.category, ''), COALESCE(i.storage, ''), COALESCE(i.note, ''), COALESCE(i.min_stock, 0), " +
+        "COALESCE(i.opened_shelf_life_days, 0), COALESCE(ls.opened_count, 0) " +
+        "FROM ingredients i " +
+        "LEFT JOIN recipe_titles rt ON rt.ingredient_id = i.id " +
+        "LEFT JOIN lot_stats ls ON ls.ingredient_id = i.id " +
+        "LEFT JOIN active_expiry ae ON ae.ingredient_id = i.id " +
+        "LEFT JOIN latest_price lp ON lp.ingredient_id = i.id " +
+        "ORDER BY i.name COLLATE NOCASE";
     await using var cmd = conn.CreateTextCommand(sql);
     await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
     while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))

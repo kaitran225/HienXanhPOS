@@ -61,7 +61,9 @@
 }
 <partial name="_InventoryTabs" model="Model.ActiveTab" />
 
-<section class="page-panel" hidden="@(monitor ? null : "hidden")">
+@if (monitor)
+{
+<section class="page-panel">
   <div class="module-head card">
     <div><div class="music-kicker">Nguyên liệu</div><h2>Theo dõi nguyên liệu</h2><p class="hint">Phân loại trạng thái, hạn dùng và quy đổi đơn vị để tính giá vốn.</p></div>
     <a class="btn btn-primary" href="/inventory/import">
@@ -142,7 +144,7 @@
                 <span class="badge @status.Cls">@status.Label</span>
               }
               <span class="ingredient-title-actions">
-                <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-target="info-modal-@cat.Id">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="open-modal" data-info-id="@cat.Id">
                   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
                 </button>
                 <svg class="master-board-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -230,13 +232,16 @@
           }
           </div>
         </details>
-        <partial name="_IngredientInfoModal" model="new POS.Web.ViewModels.Inventory.IngredientInfoModalModel { Item = cat, Categories = Model.View.IngredientCategories }" />
       }
     </div>
+    <div id="info-modal-host"></div>
   </section>
 </section>
+}
 
-<section class="page-panel" hidden="@(Model.ActiveTab == "imports" ? null : "hidden")">
+@if (Model.ActiveTab == "imports")
+{
+<section class="page-panel">
   <div class="module-head card">
     <div><div class="music-kicker">Kho</div><h2>Nhập nguyên liệu</h2><p class="hint">Thêm một lần nhập mới; xem lịch sử, lặp lại hằng ngày ở tab Lịch sử nhập.</p></div>
   </div>
@@ -356,8 +361,15 @@
     </form>
   </section>
 </section>
-<partial name="_OpenBatchModal" model="Model.Today" />
-<partial name="_BulkImport" model="Model" />
+}
+@if (monitor)
+{
+  <partial name="_OpenBatchModal" model="Model.Today" />
+}
+@if (Model.ActiveTab == "bulk")
+{
+  <partial name="_BulkImport" model="Model" />
+}
 @section Scripts {
   <script type="module" src="/js/pages/inventory/ingredient.js" asp-append-version="true"></script>
   <script type="module" src="/js/pages/inventory/bulk-import.js" asp-append-version="true"></script>
