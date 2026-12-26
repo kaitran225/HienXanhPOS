@@ -44,7 +44,7 @@ public sealed class BusinessHourRange
 public sealed class BusinessOptions
 {
     public string TimeZone { get; set; } = "Asia/Ho_Chi_Minh";
-    public List<BusinessHourRange> Hours { get; set; } = new() { new BusinessHourRange() };
+    public List<BusinessHourRange> Hours { get; set; } = new();
     public bool RestrictPriceChangesToClosedHours { get; set; } = true;
 }
 
