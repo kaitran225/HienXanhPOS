@@ -40,8 +40,10 @@ public sealed class IngredientCrudSyncTests : IClassFixture<TestWebAppFactory>
         Assert.NotNull(await finance.GetFinanceByIngredientEntryIdAsync(batch.Id));
 
         var monitorHtml = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory?tab=monitor"));
-        Assert.Contains("DeleteCatalog", monitorHtml);
-        Assert.Contains("Xoá nguyên liệu", monitorHtml);
+        Assert.Contains($"data-info-id=\"{created.Id}\"", monitorHtml);
+        var modalHtml = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/inventory?handler=InfoModal&id={created.Id}"));
+        Assert.Contains("DeleteCatalog", modalHtml);
+        Assert.Contains("Xoá nguyên liệu", modalHtml);
         var editHtml = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/inventory?tab=imports&editId={batch.Id}"));
         Assert.Contains("name=\"Brand\"", editHtml);
         Assert.Contains("value=\"Test Brand\"", editHtml);

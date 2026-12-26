@@ -32,9 +32,13 @@ public sealed class HistoryModel(
         var businessToday = clock.BusinessToday();
         Today = businessToday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         Soon = businessToday.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        var result = await getHandler.HandleAsync(null, null, ct);
-        var schedules = await scheduleHandler.HandleAsync(ct);
-        var financeEntries = await financeRepo.GetFinanceAsync(null, null, ct).ConfigureAwait(false);
+        var inventoryTask = getHandler.HandleAsync(null, null, ct);
+        var schedulesTask = scheduleHandler.HandleAsync(ct);
+        var financeTask = financeRepo.GetFinanceAsync(null, null, ct);
+        await Task.WhenAll(inventoryTask, schedulesTask, financeTask).ConfigureAwait(false);
+        var result = await inventoryTask.ConfigureAwait(false);
+        var schedules = await schedulesTask.ConfigureAwait(false);
+        var financeEntries = await financeTask.ConfigureAwait(false);
         FinanceLinkedIds = financeEntries.Where(e => e.IngredientEntryId.HasValue).Select(e => e.IngredientEntryId!.Value).ToHashSet();
         View = new InventoryPageViewModel
         {

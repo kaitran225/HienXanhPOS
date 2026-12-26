@@ -11,6 +11,34 @@ function openModal(modal) {
   setTimeout(() => modal.querySelector('input:not([type="hidden"])')?.focus(), 0);
 }
 
+const infoModalCache = new Map();
+async function openInfoModal(id) {
+  const host = document.getElementById('info-modal-host');
+  if (!host) return;
+  let html = infoModalCache.get(id);
+  if (!html) {
+    host.setAttribute('aria-busy', 'true');
+    try {
+      const res = await fetch(`/inventory?handler=InfoModal&id=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('load failed');
+      html = await res.text();
+      infoModalCache.set(id, html);
+    } catch {
+      host.removeAttribute('aria-busy');
+      window.hxToast?.('Không tải được thông tin nguyên liệu.', 'error');
+      return;
+    } finally {
+      host.removeAttribute('aria-busy');
+    }
+  }
+  host.innerHTML = html;
+  const modal = host.querySelector('.modal-root');
+  if (!modal) return;
+  const form = modal.querySelector('form');
+  if (form) syncSubunit(form);
+  openModal(modal);
+}
+
 function closeModals() {
   document.querySelectorAll('.modal-root.open').forEach((modal) => modal.classList.remove('open'));
   document.body.classList.remove('modal-open');
@@ -113,8 +141,9 @@ function reindexConversions(list) {
 document.addEventListener('click', (event) => {
   const open = event.target.closest('[data-action="open-modal"]');
   if (open) {
-    openModal(document.getElementById(open.dataset.target || ''));
-    return;
+    const target = open.dataset.target ? document.getElementById(open.dataset.target) : null;
+    if (target) { openModal(target); return; }
+    if (open.dataset.infoId) { openInfoModal(open.dataset.infoId); return; }
   }
   const addConv = event.target.closest('[data-action="add-conversion"]');
   if (addConv) {
