@@ -69,7 +69,7 @@
               {
                 var status = ExpiryState(item.ExpiryDate, item.FinishedDate);
                 var catalogItem = item.IngredientId.HasValue ? Model.View.Catalog.FirstOrDefault(c => c.Id == item.IngredientId.Value) : null;
-                var itemBrand = catalogItem?.Brand;
+                var itemBrand = !string.IsNullOrWhiteSpace(item.Brand) ? item.Brand : catalogItem?.Brand;
                 var searchText = $"{group.Name} {item.ItemName} {itemBrand} {item.Unit} {item.Supplier} {item.Note} {item.UseReason} {item.PurchaseDate} {item.ExpiryDate} {item.OpenedDate}";
                 <article class="ingredient-row ingredient-batch-card" data-search="@searchText">
                   <div class="ingredient-main">

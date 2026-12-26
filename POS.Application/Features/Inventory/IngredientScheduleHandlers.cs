@@ -41,6 +41,7 @@ public sealed class SaveIngredientScheduleHandler(
             TotalPrice = entry.TotalPrice > 0m ? entry.TotalPrice : entry.Quantity * entry.UnitPrice,
             Supplier = entry.Supplier,
             Note = entry.Note,
+            Brand = entry.Brand,
             PostToFinance = linked is not null,
             Active = true,
             LastRunDate = string.Equals(entry.PurchaseDate, today, StringComparison.Ordinal) ? today : null
@@ -76,7 +77,7 @@ public sealed class SaveDueImportsHandler(
         {
             var result = await saveIngredient.HandleAsync(new SaveIngredientRequest(
                 null, schedule.ItemName, schedule.Unit, schedule.Quantity, schedule.UnitPrice, schedule.TotalPrice,
-                today, null, schedule.Note, Supplier: schedule.Supplier, PostToFinance: schedule.PostToFinance), ct).ConfigureAwait(false);
+                today, null, schedule.Note, Supplier: schedule.Supplier, PostToFinance: schedule.PostToFinance, Brand: schedule.Brand), ct).ConfigureAwait(false);
             if (result.IsSuccess)
             {
                 await schedules.MarkRunAsync(schedule.Id, today, ct).ConfigureAwait(false);

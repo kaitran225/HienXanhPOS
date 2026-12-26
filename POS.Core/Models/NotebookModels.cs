@@ -34,6 +34,7 @@ public sealed class IngredientEntry
     public string? UseReason { get; set; }
     public string? Supplier { get; set; }
     public string? Note { get; set; }
+    public string? Brand { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
@@ -135,6 +136,7 @@ public sealed class IngredientImportSchedule
     public decimal TotalPrice { get; set; }
     public string? Supplier { get; set; }
     public string? Note { get; set; }
+    public string? Brand { get; set; }
     public bool PostToFinance { get; set; } = true;
     public bool Active { get; set; } = true;
     public string? LastRunDate { get; set; }

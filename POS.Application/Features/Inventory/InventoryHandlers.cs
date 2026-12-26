@@ -116,7 +116,8 @@ public sealed class SaveIngredientHandler(IIngredientRepository repo, IIngredien
             FinishedDate = string.IsNullOrWhiteSpace(request.FinishedDate) ? null : request.FinishedDate.Trim(),
             UseReason = string.IsNullOrWhiteSpace(request.UseReason) ? null : request.UseReason.Trim(),
             Supplier = string.IsNullOrWhiteSpace(request.Supplier) ? null : request.Supplier.Trim(),
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim()
+            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
+            Brand = brand
         };
         if (!string.IsNullOrWhiteSpace(entry.OpenedDate) && entry.OpenedShelfLifeDays > 0m &&
             DateTime.TryParseExact(entry.OpenedDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var openedOn))
