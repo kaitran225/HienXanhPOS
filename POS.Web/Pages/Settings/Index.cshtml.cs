@@ -19,6 +19,9 @@ public sealed class IndexModel(
     public LoyaltyOptions Loyalty => loyalty.Value;
     public StaffOptions Staff => staff.Value;
     public BusinessOptions Business => business.Value;
+    public string BusinessHoursLabel => string.Join(", ", Business.Hours
+        .Where(h => !string.IsNullOrWhiteSpace(h.Open) && !string.IsNullOrWhiteSpace(h.Close))
+        .Select(h => $"{h.Open}–{h.Close}"));
     public MusicOptions MusicSettings => music.Value;
 
     public void OnGet()
