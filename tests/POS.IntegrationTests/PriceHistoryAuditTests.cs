@@ -95,6 +95,14 @@ public sealed class PriceHistoryAuditTests : IClassFixture<TestWebAppFactory>
     }
 
     [Fact]
+    public void Configured_business_hours_bind_exactly_without_default_range()
+    {
+        var configured = _factory.Services.GetRequiredService<IOptions<BusinessOptions>>().Value.Hours;
+        Assert.Equal(2, configured.Count);
+        Assert.Equal(new[] { ("06:00", "12:00"), ("16:00", "22:00") }, configured.Select(h => (h.Open, h.Close)).ToArray());
+    }
+
+    [Fact]
     public async Task Price_history_records_initial_and_changed_prices_and_page_shows_them()
     {
         using var client = AuthTestHelper.CreateNoRedirect(_factory);
