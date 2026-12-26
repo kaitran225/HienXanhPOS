@@ -77,6 +77,7 @@ builder.Services.AddSingleton<SaveIngredientScheduleHandler>();
 builder.Services.AddSingleton<DeleteIngredientScheduleHandler>();
 builder.Services.AddSingleton<SaveDueImportsHandler>();
 builder.Services.AddSingleton<DeleteIngredientHandler>();
+builder.Services.AddSingleton<FinishIngredientHandler>();
 builder.Services.AddSingleton<DeleteCatalogIngredientHandler>();
 builder.Services.AddSingleton<OpenIngredientHandler>();
 builder.Services.AddSingleton<SaveIngredientInfoHandler>();

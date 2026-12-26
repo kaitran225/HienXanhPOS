@@ -345,6 +345,17 @@ public async Task DeleteIngredientAsync(int id, CancellationToken cancellationTo
     await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 }
 
+public async Task<bool> FinishIngredientAsync(int id, string finishedDate, CancellationToken cancellationToken = default)
+{
+    await using var conn = factory.CreateConnection();
+    await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+    await using var cmd = conn.CreateTextCommand(
+        "UPDATE ingredient_tracking SET remaining_qty = 0, finished_date = @Finished, used_date = COALESCE(NULLIF(TRIM(COALESCE(used_date, '')), ''), @Finished) WHERE id = @Id");
+    cmd.Parameters.AddWithValue("@Finished", finishedDate);
+    cmd.Parameters.AddWithValue("@Id", id);
+    return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) > 0;
+}
+
 public async Task<bool> DeleteCatalogIngredientAsync(int id, CancellationToken cancellationToken = default)
 {
     await using var conn = factory.CreateConnection();
