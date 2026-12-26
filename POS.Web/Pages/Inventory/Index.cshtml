@@ -85,8 +85,9 @@
       string BatchColumn(POS.Core.Models.IngredientEntry b)
       {
         if (!string.IsNullOrWhiteSpace(b.FinishedDate)) return "done";
-        if (!string.IsNullOrWhiteSpace(b.ExpiryDate) && string.CompareOrdinal(b.ExpiryDate, Model.Today) < 0) return "done";
-        if (!string.IsNullOrWhiteSpace(b.ExpiryDate) && string.CompareOrdinal(b.ExpiryDate, Model.Soon) <= 0) return "soon";
+        var effectiveExpiry = b.EffectiveExpiryDate;
+        if (!string.IsNullOrWhiteSpace(effectiveExpiry) && string.CompareOrdinal(effectiveExpiry, Model.Today) < 0) return "done";
+        if (!string.IsNullOrWhiteSpace(effectiveExpiry) && string.CompareOrdinal(effectiveExpiry, Model.Soon) <= 0) return "soon";
         if (!string.IsNullOrWhiteSpace(b.OpenedDate)) return "opened";
         return "unopened";
       }
@@ -112,10 +113,10 @@
       {
         var status = CatalogState(cat);
         var batches = Model.View.BatchesByIngredient.GetValueOrDefault(cat.Id) ?? Array.Empty<POS.Core.Models.IngredientEntry>();
-        var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {cat.Category} {cat.Storage} {cat.Note} {string.Join(' ', cat.RecipeTitles)} {string.Join(' ', batches.Select(b => $"{b.PurchaseDate} {b.ExpiryDate} {b.Supplier}"))}";
-        var activeBatches = batches.Where(b => string.IsNullOrWhiteSpace(b.FinishedDate)).OrderBy(b => b.ExpiryDate ?? "9999-12-31").ToList();
-        var nearestBatch = activeBatches.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b.ExpiryDate));
-        var nearestCountdown = nearestBatch is not null ? ExpiryCountdown(nearestBatch.ExpiryDate, nearestBatch.FinishedDate) : null;
+        var searchText = $"{cat.Name} {cat.Unit} {cat.Sku} {cat.Brand} {cat.Category} {cat.Storage} {cat.Note} {string.Join(' ', cat.RecipeTitles)} {string.Join(' ', batches.Select(b => $"{b.PurchaseDate} {b.ExpiryDate} {b.EffectiveExpiryDate} {b.Supplier}"))}";
+        var activeBatches = batches.Where(b => string.IsNullOrWhiteSpace(b.FinishedDate)).OrderBy(b => b.EffectiveExpiryDate ?? "9999-12-31").ToList();
+        var nearestBatch = activeBatches.FirstOrDefault(b => !string.IsNullOrWhiteSpace(b.EffectiveExpiryDate));
+        var nearestCountdown = nearestBatch is not null ? ExpiryCountdown(nearestBatch.EffectiveExpiryDate, nearestBatch.FinishedDate) : null;
         <details class="master-board" data-master-board data-search="@searchText">
           <summary class="master-board-head">
             <span class="ingredient-title">
@@ -172,8 +173,8 @@
                   <div class="master-kb-body">
                     @foreach (var batch in colBatches)
                     {
-                      var batchStatus = ExpiryState(batch.ExpiryDate, batch.FinishedDate);
-                      var batchCountdown = ExpiryCountdown(batch.ExpiryDate, batch.FinishedDate);
+                      var batchStatus = ExpiryState(batch.EffectiveExpiryDate, batch.FinishedDate);
+                      var batchCountdown = ExpiryCountdown(batch.EffectiveExpiryDate, batch.FinishedDate);
                       var defaultDays = batch.OpenedShelfLifeDays > 0m ? batch.OpenedShelfLifeDays : cat.OpenedShelfLifeDays;
                       var available = batch.RemainingQty ?? batch.Quantity;
                       var batchBrand = !string.IsNullOrWhiteSpace(batch.Brand) ? batch.Brand : cat.Brand;
@@ -200,6 +201,7 @@
                           <div class="master-batch-meta">
                             <span>Mua @VnDate(batch.PurchaseDate)</span>
                             @if (!string.IsNullOrWhiteSpace(batch.ExpiryDate)) { <span>HSD @VnDate(batch.ExpiryDate)</span> }
+                            @if (!string.IsNullOrWhiteSpace(batch.EffectiveExpiryDate) && !string.Equals(batch.EffectiveExpiryDate, batch.ExpiryDate, StringComparison.Ordinal)) { <span>Dùng trước @VnDate(batch.EffectiveExpiryDate)</span> }
                             @if (!string.IsNullOrWhiteSpace(batch.OpenedDate)) { <span>Mở @VnDate(batch.OpenedDate)</span> }
                           </div>
                           <div class="master-batch-foot">
@@ -304,7 +306,7 @@
             <div class="field"><label for="supplier">Nhà cung cấp</label><input id="supplier" name="Supplier" class="input" value="@Model.Supplier"></div>
             <div class="field"><label for="prod-date">Ngày sản xuất</label><input id="prod-date" name="ProductionDate" type="date" class="input" value="@Model.ProductionDate"></div>
             <div class="field"><label for="opened-date">Ngày mở bao bì</label><input id="opened-date" name="OpenedDate" type="date" class="input" value="@Model.OpenedDate"></div>
-            <div class="field"><label for="opened-shelf-days">Hạn sau khi mở (ngày)</label><input id="opened-shelf-days" name="OpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@(Model.OpenedShelfLifeDays?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="VD: 7"></div>
+            <div class="field"><label for="opened-shelf-days">Hạn sau khi mở (ngày)</label><input id="opened-shelf-days" name="OpenedShelfLifeDays" type="number" step="1" min="0" class="input" value="@(Model.OpenedShelfLifeDays?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" placeholder="VD: 7"><span class="hint">Chỉ tính hạn dùng thực tế, không ghi đè HSD gốc.</span></div>
             <div class="field"><label for="used-date">Ngày dùng</label><input id="used-date" name="UsedDate" type="date" class="input" value="@Model.UsedDate"></div>
             <div class="field"><label for="finished-date">Dùng hết</label><input id="finished-date" name="FinishedDate" type="date" class="input" value="@Model.FinishedDate"></div>
             <div class="field"><label for="use-reason">Lý do dùng</label>

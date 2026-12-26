@@ -107,10 +107,22 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         Assert.Equal(1m, opened.RemainingQty);
         Assert.Equal("2026-12-20", opened.OpenedDate);
         Assert.Equal(7m, opened.OpenedShelfLifeDays);
-        Assert.Equal("2026-12-27", opened.ExpiryDate);
+        Assert.Equal("2027-01-01", opened.ExpiryDate);
+        Assert.Equal("2026-12-27", opened.EffectiveExpiryDate);
         Assert.Equal(3m, unopened.Quantity);
         Assert.Equal(3m, unopened.RemainingQty);
         Assert.Equal("2027-01-01", unopened.ExpiryDate);
+
+        var saveWithOpen = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Save", new Dictionary<string, string>
+        {
+            ["ItemName"] = "Milk Bag Test", ["Unit"] = "l", ["Quantity"] = "1", ["UnitPrice"] = "10000", ["TotalPrice"] = "10000",
+            ["PurchaseDate"] = "2026-12-21", ["ExpiryDate"] = "2027-03-01", ["OpenedDate"] = "2026-12-21",
+            ["OpenedShelfLifeDays"] = "5", ["__RequestVerificationToken"] = token
+        }));
+        Assert.True(saveWithOpen.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"save with open {(int)saveWithOpen.StatusCode}");
+        var savedOpen = (await repo.GetIngredientsAsync(null, null)).Single(e => e.PurchaseDate == "2026-12-21" && e.ItemName == "Milk Bag Test");
+        Assert.Equal("2027-03-01", savedOpen.ExpiryDate);
+        Assert.Equal("2026-12-26", savedOpen.EffectiveExpiryDate);
         var editOpened = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/inventory?tab=imports&editId={opened.Id}"));
         Assert.Contains("name=\"OpenedShelfLifeDays\"", editOpened);
         Assert.Contains("value=\"7\"", editOpened);
