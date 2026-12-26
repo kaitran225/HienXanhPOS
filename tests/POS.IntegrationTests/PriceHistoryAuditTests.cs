@@ -1,9 +1,12 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using POS.Application.Abstractions;
 using POS.Application.Features.Menu;
 using POS.Core.Contracts;
+using POS.Web.Infrastructure.Middleware;
 using POS.Web.Options;
 using POS.Web.Services;
 using Xunit;
@@ -149,5 +152,30 @@ public sealed class PriceHistoryAuditTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("\"status\":302", rows[0].Details);
         Assert.Contains("\"status\":400", rows[1].Details);
         Assert.Contains(marker, rows[0].Details);
+    }
+
+    [Fact]
+    public async Task Audit_middleware_persists_when_request_is_aborted()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        context.Request.Path = "/test-abort";
+        context.Request.QueryString = new QueryString("?handler=Ping");
+        context.RequestAborted = cts.Token;
+        var middleware = new AuditLogMiddleware(_ =>
+        {
+            context.Response.StatusCode = 400;
+            return Task.CompletedTask;
+        }, NullLogger<AuditLogMiddleware>.Instance);
+        await middleware.InvokeAsync(context, _factory.Services.GetRequiredService<IAuditLogRepository>());
+
+        var connFactory = _factory.Services.GetRequiredService<IDbConnectionFactory>();
+        await using var conn = connFactory.CreateConnection();
+        await conn.OpenAsync();
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM audit_log WHERE action = 'POST /test-abort#Ping' AND details LIKE '%\"status\":400%'";
+        Assert.Equal(1, Convert.ToInt32(await cmd.ExecuteScalarAsync()));
     }
 }
