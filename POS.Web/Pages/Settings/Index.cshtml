@@ -8,6 +8,7 @@
   <p><strong>@Model.Receipt.BusinessName</strong></p>
   <p class="muted">@Model.Receipt.Address @(string.IsNullOrWhiteSpace(Model.Receipt.TaxId) ? "" : $"• MST: {Model.Receipt.TaxId}")</p>
   <p class="muted">Nhân viên: @Model.Staff.DisplayName • Múi giờ: @Model.Business.TimeZone</p>
+  <p class="muted">Giờ mở cửa: @Model.Business.OpenTime–@Model.Business.CloseTime • Đổi giá thực đơn: @(Model.Business.RestrictPriceChangesToClosedHours ? "chỉ ngoài giờ mở cửa" : "bất kỳ lúc nào")</p>
 </section>
 <section class="card">
   <div class="section-title"><h2 data-i18n="taxLoyalty">Thuế và tích điểm</h2></div>

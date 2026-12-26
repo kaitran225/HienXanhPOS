@@ -18,7 +18,8 @@ public sealed class TestWebAppFactory : WebApplicationFactory<Program>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Database:Path"] = DbPath,
-                ["Business:TimeZone"] = "Asia/Ho_Chi_Minh"
+                ["Business:TimeZone"] = "Asia/Ho_Chi_Minh",
+                ["Business:RestrictPriceChangesToClosedHours"] = "false"
             });
         });
     }

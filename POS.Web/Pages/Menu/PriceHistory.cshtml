@@ -1,0 +1,48 @@
+@page "/menu/price-history"
+@model POS.Web.Pages.Menu.PriceHistoryModel
+@{
+    ViewData["Title"] = "Lịch sử giá";
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string Vnd(decimal? value) => value.HasValue ? String.Format(vn, "{0:N0} ₫", value.Value) : "—";
+}
+<partial name="_PageTabs" model='new[] { new POS.Web.ViewModels.PageTabItem("Sản phẩm", "/menu/products"), new POS.Web.ViewModels.PageTabItem("Danh mục", "/menu/categories"), new POS.Web.ViewModels.PageTabItem("Giảm giá", "/menu/discounts"), new POS.Web.ViewModels.PageTabItem("Lịch sử giá", "/menu/price-history", true) }' />
+<div class="module-head card">
+  <div>
+    <div class="music-kicker">Thực đơn</div>
+    <h2>Lịch sử giá (@Model.Rows.Count)</h2>
+    <p class="hint">Mọi thay đổi giá bán, giá vốn tuỳ chỉnh và phụ thu tuỳ chọn được ghi lại. Đơn hàng cũ vẫn giữ giá tại thời điểm bán.</p>
+  </div>
+</div>
+<section class="card">
+  <form method="get" class="toolbar-row">
+    <input name="q" class="input" type="search" value="@Model.Search" placeholder="Tìm theo tên món, trường giá hoặc người đổi" aria-label="Tìm trong lịch sử giá">
+    <button type="submit" class="btn btn-secondary">Tìm</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Search)) { <a class="btn btn-ghost" href="/menu/price-history">Xoá lọc</a> }
+  </form>
+  @if (Model.Rows.Count == 0)
+  {
+    <p class="hint">Chưa có lịch sử giá.</p>
+  }
+  else
+  {
+    <div class="schema-table-wrap" tabindex="0" role="region" aria-label="Lịch sử giá">
+      <table class="schema-table">
+        <thead><tr><th>Thời gian</th><th>Món / tuỳ chọn</th><th>Loại giá</th><th class="num">Giá cũ</th><th class="num">Giá mới</th><th>Người đổi</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+          @foreach (var row in Model.Rows)
+          {
+            <tr>
+              <td class="schema-table-name">@row.ChangedAt</td>
+              <td>@row.EntityName</td>
+              <td><span class="badge badge-info">@row.FieldLabel</span></td>
+              <td class="num">@Vnd(row.OldValue)</td>
+              <td class="num"><strong>@Vnd(row.NewValue)</strong></td>
+              <td>@row.ChangedBy</td>
+              <td class="muted">@(string.IsNullOrWhiteSpace(row.Reason) ? "—" : row.Reason)</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

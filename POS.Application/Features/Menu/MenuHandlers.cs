@@ -42,9 +42,15 @@ public sealed record SaveProductRequest(
     int? Id, string? Name, decimal SellPrice, int CategoryId,
     decimal? CostOverride, string? ImagePath,
     string? Description = null, string? EnglishName = null, string? Code = null, string? Barcode = null,
-    bool IsFeatured = false, bool IsAvailable = true);
+    bool IsFeatured = false, bool IsAvailable = true, string? ActorUsername = null);
 
-public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryRepository categories, IRecipeCostService costService)
+public sealed class SaveProductHandler(
+    IMenuItemRepository repo,
+    ICategoryRepository categories,
+    IRecipeCostService costService,
+    IPriceChangePolicy pricePolicy,
+    IPriceHistoryRepository priceHistory,
+    IBusinessClock clock)
 {
     public async Task<Result<int>> HandleAsync(SaveProductRequest request, CancellationToken ct = default)
     {
@@ -61,6 +67,10 @@ public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryReposi
         var existing = request.Id.HasValue ? await repo.GetByIdAsync(request.Id.Value, ct).ConfigureAwait(false) : null;
         if (request.Id.HasValue && existing is null)
             return Result<int>.Failure(new Error("not_found", "Không tìm thấy sản phẩm."));
+        var sellPriceChanged = existing is null || existing.SellPrice != request.SellPrice;
+        var costOverrideChanged = existing is null ? request.CostOverride.HasValue : existing.CostOverride != request.CostOverride;
+        if (existing is not null && (sellPriceChanged || costOverrideChanged) && !pricePolicy.CanChangePrice(out var blocked))
+            return Result<int>.Failure(new Error("price_change_blocked", blocked));
         var item = new MenuItem
         {
             Id = request.Id ?? 0,
@@ -87,8 +97,30 @@ public sealed class SaveProductHandler(IMenuItemRepository repo, ICategoryReposi
         {
             return Result<int>.Failure(new Error("conflict", "Mã món đã được dùng cho sản phẩm khác."));
         }
+        await RecordPriceHistoryAsync(request, existing, item, ct).ConfigureAwait(false);
         await costService.RefreshMenuCostsAsync(ct).ConfigureAwait(false);
         return Result<int>.Success(item.Id);
+    }
+
+    private async Task RecordPriceHistoryAsync(SaveProductRequest request, MenuItem? existing, MenuItem item, CancellationToken ct)
+    {
+        var actor = string.IsNullOrWhiteSpace(request.ActorUsername) ? "Staff" : request.ActorUsername.Trim();
+        var changedAt = clock.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+        var entries = new List<PriceHistoryEntry>();
+        if (existing is null)
+        {
+            entries.Add(new PriceHistoryEntry { EntityType = "menu_item", EntityId = item.Id, EntityName = item.Name, Field = "sell_price", OldValue = null, NewValue = item.SellPrice, ChangedBy = actor, ChangedAt = changedAt, Reason = "Khởi tạo" });
+            if (item.CostOverride.HasValue)
+                entries.Add(new PriceHistoryEntry { EntityType = "menu_item", EntityId = item.Id, EntityName = item.Name, Field = "cost_override", OldValue = null, NewValue = item.CostOverride, ChangedBy = actor, ChangedAt = changedAt, Reason = "Khởi tạo" });
+        }
+        else
+        {
+            if (existing.SellPrice != item.SellPrice)
+                entries.Add(new PriceHistoryEntry { EntityType = "menu_item", EntityId = item.Id, EntityName = item.Name, Field = "sell_price", OldValue = existing.SellPrice, NewValue = item.SellPrice, ChangedBy = actor, ChangedAt = changedAt, Reason = "Đổi giá" });
+            if (existing.CostOverride != item.CostOverride)
+                entries.Add(new PriceHistoryEntry { EntityType = "menu_item", EntityId = item.Id, EntityName = item.Name, Field = "cost_override", OldValue = existing.CostOverride, NewValue = item.CostOverride, ChangedBy = actor, ChangedAt = changedAt, Reason = "Đổi giá vốn" });
+        }
+        foreach (var entry in entries) await priceHistory.AddAsync(entry, ct).ConfigureAwait(false);
     }
 }
 
