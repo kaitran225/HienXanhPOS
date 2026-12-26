@@ -55,14 +55,27 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
     [Fact]
     public async Task Music_page_and_controller_validate_urls_and_auth()
     {
-        using var anon = AuthTestHelper.CreateNoRedirect(_factory);
-        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/music")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/api/music/tracks")).StatusCode);
-        var dashboard = System.Net.WebUtility.HtmlDecode(await anon.GetStringAsync("/"));
-        Assert.Contains("music-bento", dashboard);
-        Assert.Contains("id=\"music-bento\" hidden", dashboard);
-        Assert.Contains("/js/music-boot.js", dashboard);
-        Assert.Contains("music/background.js", await anon.GetStringAsync("/js/shell.js"));
+        var env = _factory.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+        var opts = _factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.MusicOptions>>().Value;
+        var dir = Path.IsPathRooted(opts.OutputPath) ? opts.OutputPath : Path.Combine(env.ContentRootPath, opts.OutputPath);
+        Directory.CreateDirectory(dir);
+        var trackFull = Path.Combine(dir, $"__dashboard-{Guid.NewGuid():N}.mp3");
+        await File.WriteAllBytesAsync(trackFull, new byte[] { 1, 2, 3 });
+        try
+        {
+            using var anon = AuthTestHelper.CreateNoRedirect(_factory);
+            Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/music")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/api/music/tracks")).StatusCode);
+            var dashboard = System.Net.WebUtility.HtmlDecode(await anon.GetStringAsync("/"));
+            Assert.Contains("music-bento", dashboard);
+            Assert.Contains("id=\"music-bento\" hidden", dashboard);
+            Assert.Contains("/js/music-boot.js", dashboard);
+            Assert.Contains("music/background.js", await anon.GetStringAsync("/js/shell.js"));
+        }
+        finally
+        {
+            if (File.Exists(trackFull)) File.Delete(trackFull);
+        }
 
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         var page = await client.GetAsync("/music");
