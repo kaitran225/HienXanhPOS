@@ -24,6 +24,7 @@ public sealed class HistoryModel(
     public string Soon { get; private set; } = string.Empty;
     public IReadOnlySet<int> FinanceLinkedIds { get; private set; } = new HashSet<int>();
     [TempData] public string? Toast { get; set; }
+    public string EditReturnUrl => Uri.EscapeDataString(HttpContext.Request.Path + HttpContext.Request.QueryString);
     [TempData] public string? Error { get; set; }
 
     public async Task OnGetAsync(CancellationToken ct)

@@ -47,6 +47,10 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
     [BindProperty] public string? CatalogNote { get; set; }
     [BindProperty] public decimal? MinStock { get; set; }
     [BindProperty] public int? EditId { get; set; }
+    public string EditReturnUrl => Uri.EscapeDataString(HttpContext.Request.Path + HttpContext.Request.QueryString);
+    [BindProperty] public string? ReturnUrl { get; set; }
+    public int? PreviousEditId { get; private set; }
+    public int? NextEditId { get; private set; }
     [BindProperty] public bool PostToFinance { get; set; } = true;
     [BindProperty] public decimal? RemainingQty { get; set; }
     [BindProperty] public decimal? OpenedShelfLifeDays { get; set; }
@@ -72,9 +76,10 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
     [TempData] public string? Toast { get; set; }
     [TempData] public string? Error { get; set; }
 
-    public async Task OnGetAsync(string? tab, int? editId, CancellationToken ct)
+    public async Task OnGetAsync(string? tab, int? editId, string? returnUrl, CancellationToken ct)
     {
         ActiveTab = tab == "bulk" ? "bulk" : tab == "imports" || editId.HasValue ? "imports" : "monitor";
+        ReturnUrl = NormalizeReturnUrl(returnUrl);
         await LoadAsync(ct);
         if (ActiveTab == "bulk" && BulkRows.Count == 0) BulkRows.Add(new BulkImportRow());
         if (!editId.HasValue) return;
@@ -113,9 +118,12 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
         CatalogNote = catalogItem?.Note;
         MinStock = catalogItem?.MinStock ?? 0m;
         PostToFinance = FinanceLinkedIds.Contains(entry.Id);
+        var nav = await GetNavIdsAsync(entry.Id, ct);
+        PreviousEditId = nav.Previous;
+        NextEditId = nav.Next;
     }
 
-    public async Task<IActionResult> OnPostSaveAsync(CancellationToken ct)
+    public async Task<IActionResult> OnPostSaveAsync(string? editNav, CancellationToken ct)
     {
         var result = await saveHandler.HandleAsync(new SaveIngredientRequest(
             EditId, ItemName, Unit, Quantity, UnitPrice, TotalPrice, PurchaseDate, ExpiryDate, Note,
@@ -126,9 +134,30 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
             Error = result.Error!.Message;
             ActiveTab = "imports";
             await LoadAsync(ct);
+            if (EditId.HasValue)
+            {
+                var nav = await GetNavIdsAsync(EditId.Value, ct);
+                PreviousEditId = nav.Previous;
+                NextEditId = nav.Next;
+            }
             return Page();
         }
         Toast = EditId.HasValue ? "Đã cập nhật lần nhập" : "Đã lưu nguyên liệu";
+        if (EditId.HasValue && !string.IsNullOrWhiteSpace(editNav))
+        {
+            var nav = await GetNavIdsAsync(EditId.Value, ct);
+            PreviousEditId = nav.Previous;
+            NextEditId = nav.Next;
+            int? target = editNav == "prev" ? PreviousEditId : editNav == "next" ? NextEditId : null;
+            if (target.HasValue)
+            {
+                var route = new Dictionary<string, object?> { ["tab"] = "imports", ["editId"] = target.Value };
+                if (!string.IsNullOrWhiteSpace(ReturnUrl)) route["returnUrl"] = ReturnUrl;
+                return RedirectToPage(route);
+            }
+        }
+        var safeReturn = NormalizeReturnUrl(ReturnUrl);
+        if (!string.IsNullOrWhiteSpace(safeReturn)) return Redirect(safeReturn);
         return RedirectToPage(new { tab = "imports" });
     }
 
@@ -244,6 +273,35 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
         return RedirectToPage(new { tab = "monitor" });
     }
 
+    private static string? NormalizeReturnUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        var value = url.Trim();
+        if (!string.Equals(value, "/inventory", StringComparison.OrdinalIgnoreCase)
+            && !value.StartsWith("/inventory/", StringComparison.OrdinalIgnoreCase)
+            && !value.StartsWith("/inventory?", StringComparison.OrdinalIgnoreCase)) return null;
+        if (value.StartsWith("//", StringComparison.Ordinal)) return null;
+        if (value.Any(char.IsControl)) return null;
+        return value;
+    }
+    private async Task<(int? Previous, int? Next)> GetNavIdsAsync(int currentId, CancellationToken ct)
+    {
+        var result = await getHandler.HandleAsync(null, null, ct).ConfigureAwait(false);
+        var entries = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>();
+        var catalogNames = (result.Value?.Catalog ?? Array.Empty<POS.Core.Models.IngredientCatalogItem>()).ToDictionary(c => c.Id, c => c.Name);
+        string MasterName(POS.Core.Models.IngredientEntry e) =>
+            e.IngredientId.HasValue && catalogNames.TryGetValue(e.IngredientId.Value, out var masterName)
+                ? masterName
+                : string.IsNullOrWhiteSpace(e.ItemName) ? "Khác" : e.ItemName.Trim();
+        var ordered = entries
+            .GroupBy(MasterName, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(g => g.OrderByDescending(x => x.PurchaseDate, StringComparer.Ordinal).ThenByDescending(x => x.Id))
+            .Select(x => x.Id).ToList();
+        var index = ordered.IndexOf(currentId);
+        if (index < 0) return (null, null);
+        return (index > 0 ? ordered[index - 1] : null, index < ordered.Count - 1 ? ordered[index + 1] : null);
+    }
     private async Task LoadAsync(CancellationToken ct)
     {
         var businessToday = clock.BusinessToday();
