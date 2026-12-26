@@ -47,8 +47,13 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("name=\"MenuItemId\"", entry);
         Assert.Contains("data-recipe-ingredient", entry);
         var inventory = await client.GetStringAsync("/inventory?tab=monitor");
-        Assert.Contains("InfoConversions[", inventory);
-        Assert.Contains("data-action=\"add-conversion\"", inventory);
+        Assert.DoesNotContain("InfoConversions[", inventory);
+        Assert.DoesNotContain("name=\"InfoId\"", inventory);
+        var match = System.Text.RegularExpressions.Regex.Match(inventory, "data-info-id=\"(\\d+)\"");
+        Assert.True(match.Success);
+        var modal = await client.GetStringAsync($"/inventory?handler=InfoModal&id={match.Groups[1].Value}");
+        Assert.Contains("InfoConversions[", modal);
+        Assert.Contains("data-action=\"add-conversion\"", modal);
     }
 
     [Fact]

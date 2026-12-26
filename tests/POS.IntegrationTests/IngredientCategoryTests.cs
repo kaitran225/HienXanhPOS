@@ -30,7 +30,9 @@ public sealed class IngredientCategoryTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("<option value=\"Nhóm kiểm thử\">", importsHtml);
         var monitorHtml = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory?tab=monitor"));
         Assert.Contains("href=\"/inventory/categories\"", monitorHtml);
-        Assert.Contains("Nhóm kiểm thử", monitorHtml);
+        var catalogId = (await _factory.Services.GetRequiredService<IIngredientRepository>().GetIngredientCatalogAsync()).First().Id;
+        var modalHtml = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/inventory?handler=InfoModal&id={catalogId}"));
+        Assert.Contains("<option value=\"Nhóm kiểm thử\">", modalHtml);
 
         var saveIngredient = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Save", new Dictionary<string, string>
         {
