@@ -52,9 +52,10 @@ public sealed class GetInventoryHandler(IIngredientRepository repo)
 {
     public async Task<Result<InventoryDto>> HandleAsync(string? from, string? to, CancellationToken ct = default)
     {
-        var entries = await repo.GetIngredientsAsync(from, to, ct).ConfigureAwait(false);
-        var catalog = await repo.GetIngredientCatalogAsync(ct).ConfigureAwait(false);
-        return Result<InventoryDto>.Success(new InventoryDto(entries, catalog));
+        var entriesTask = repo.GetIngredientsAsync(from, to, ct);
+        var catalogTask = repo.GetIngredientCatalogAsync(ct);
+        await Task.WhenAll(entriesTask, catalogTask).ConfigureAwait(false);
+        return Result<InventoryDto>.Success(new InventoryDto(await entriesTask.ConfigureAwait(false), await catalogTask.ConfigureAwait(false)));
     }
 }
 

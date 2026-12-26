@@ -265,6 +265,22 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
         else Error = result.Error!.Message;
         return RedirectToPage(new { tab = "imports" });
     }
+    public async Task<IActionResult> OnGetInfoModalAsync(int id, CancellationToken ct)
+    {
+        var inventoryTask = getHandler.HandleAsync(null, null, ct);
+        var categoriesTask = categoryHandler.HandleAsync(ct);
+        await Task.WhenAll(inventoryTask, categoriesTask).ConfigureAwait(false);
+        var result = await inventoryTask.ConfigureAwait(false);
+        var categories = await categoriesTask.ConfigureAwait(false);
+        var cat = result.Value?.Catalog.FirstOrDefault(c => c.Id == id);
+        if (cat is null) return NotFound();
+        return Partial("_IngredientInfoModal", new POS.Web.ViewModels.Inventory.IngredientInfoModalModel
+        {
+            Item = cat,
+            Categories = categories.Value ?? Array.Empty<POS.Core.Models.IngredientCategory>()
+        });
+    }
+
     public async Task<IActionResult> OnPostInfoAsync(CancellationToken ct)
     {
         var result = await infoHandler.HandleAsync(new SaveIngredientInfoRequest(InfoId, InfoName, InfoUnit, InfoSku, InfoBrand, InfoCategory, InfoStorage, InfoNote, InfoSubUnit, InfoSubFactor, InfoMinStock, InfoConversions, InfoConversionsEdited, InfoOpenedShelfLifeDays), ct);
@@ -307,11 +323,16 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
         var businessToday = clock.BusinessToday();
         Today = businessToday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         Soon = businessToday.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        var result = await getHandler.HandleAsync(null, null, ct);
-        var categoriesResult = await categoryHandler.HandleAsync(ct);
-        var schedulesResult = await scheduleHandler.HandleAsync(ct);
+        var inventoryTask = getHandler.HandleAsync(null, null, ct);
+        var categoriesTask = categoryHandler.HandleAsync(ct);
+        var schedulesTask = scheduleHandler.HandleAsync(ct);
+        var financeTask = financeRepo.GetFinanceAsync(null, null, ct);
+        await Task.WhenAll(inventoryTask, categoriesTask, schedulesTask, financeTask).ConfigureAwait(false);
+        var result = await inventoryTask.ConfigureAwait(false);
+        var categoriesResult = await categoriesTask.ConfigureAwait(false);
+        var schedulesResult = await schedulesTask.ConfigureAwait(false);
         var ingredientEntries = result.Value?.Ingredients ?? Array.Empty<POS.Core.Models.IngredientEntry>();
-        var financeEntries = await financeRepo.GetFinanceAsync(null, null, ct).ConfigureAwait(false);
+        var financeEntries = await financeTask.ConfigureAwait(false);
         FinanceLinkedIds = financeEntries.Where(e => e.IngredientEntryId.HasValue).Select(e => e.IngredientEntryId!.Value).ToHashSet();
         var batchesByIngredient = ingredientEntries
             .Where(e => e.IngredientId.HasValue)
