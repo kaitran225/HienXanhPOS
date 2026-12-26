@@ -120,6 +120,10 @@
           <summary class="master-board-head">
             <span class="ingredient-title">
               <strong>@cat.Name</strong>
+              @if (!string.IsNullOrWhiteSpace(cat.Category))
+              {
+                <span class="ingredient-cat">@cat.Category</span>
+              }
               @if (!string.IsNullOrWhiteSpace(cat.Brand))
               {
                 <span class="ingredient-brand">@cat.Brand</span>

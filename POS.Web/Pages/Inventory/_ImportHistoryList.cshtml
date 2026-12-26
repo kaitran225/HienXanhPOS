@@ -91,6 +91,7 @@
                     <div class="ingredient-facts">
                       <div class="ingredient-fact"><span>Tên nguyên liệu</span><strong>@item.ItemName</strong></div>
                       <div class="ingredient-fact"><span>Thương hiệu</span><strong>@(string.IsNullOrWhiteSpace(itemBrand) ? "—" : itemBrand)</strong></div>
+                      <div class="ingredient-fact"><span>Nhóm nguyên liệu</span><strong>@(string.IsNullOrWhiteSpace(catalogItem?.Category) ? "—" : catalogItem.Category)</strong></div>
                       <div class="ingredient-fact"><span>Ngày mua</span><strong>@(item.PurchaseDate ?? "—")</strong></div>
                       <div class="ingredient-fact"><span>Số lượng</span><strong>@item.Quantity.ToString("0.##") @item.Unit</strong></div>
                       <div class="ingredient-fact"><span>Đơn giá</span><strong>@String.Format("{0:N0} ₫", item.UnitPrice)</strong></div>
