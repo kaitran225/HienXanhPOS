@@ -7,7 +7,7 @@ using POS.Web.ViewModels.Inventory;
 
 namespace POS.Web.Pages.Inventory;
 
-public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCategoriesHandler categoryHandler, GetIngredientSchedulesHandler scheduleHandler, SaveIngredientHandler saveHandler, SaveIngredientScheduleHandler saveScheduleHandler, DeleteIngredientScheduleHandler deleteScheduleHandler, SaveDueImportsHandler dueImportsHandler, DeleteIngredientHandler deleteHandler, DeleteCatalogIngredientHandler deleteCatalogHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
+public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCategoriesHandler categoryHandler, GetIngredientSchedulesHandler scheduleHandler, SaveIngredientHandler saveHandler, SaveIngredientScheduleHandler saveScheduleHandler, DeleteIngredientScheduleHandler deleteScheduleHandler, SaveDueImportsHandler dueImportsHandler, FinishIngredientHandler finishHandler, DeleteIngredientHandler deleteHandler, DeleteCatalogIngredientHandler deleteCatalogHandler, SaveIngredientInfoHandler infoHandler, OpenIngredientHandler openHandler, IFinanceRepository financeRepo, IBusinessClock clock) : PageModel
 {
     public sealed class BulkImportRow
     {
@@ -187,6 +187,13 @@ public sealed class IndexModel(GetInventoryHandler getHandler, GetIngredientCate
         if (!result.IsSuccess) Error = result.Error!.Message;
         else Toast = "Đã mở bao bì: tách thành thẻ đã mở và phần chưa mở riêng.";
         return RedirectToPage(new { tab = "imports" });
+    }
+    public async Task<IActionResult> OnPostFinishAsync(int id, CancellationToken ct)
+    {
+        var result = await finishHandler.HandleAsync(id, ct);
+        if (result.IsSuccess) Toast = "Đã đánh dấu lô đã dùng hết";
+        else Error = result.Error!.Message;
+        return RedirectToPage(new { tab = "monitor" });
     }
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
     {

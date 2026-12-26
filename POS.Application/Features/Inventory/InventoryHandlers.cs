@@ -232,6 +232,17 @@ public sealed class OpenIngredientHandler(IIngredientRepository repo, IRecipeCos
         return Result<int>.Success(newId.Value);
     }
 }
+public sealed class FinishIngredientHandler(IIngredientRepository repo, IBusinessClock clock)
+{
+    public async Task<Result> HandleAsync(int id, CancellationToken ct = default)
+    {
+        if (id <= 0) return Result.Failure(new Error("not_found", "Không tìm thấy lần nhập."));
+        var today = clock.BusinessToday().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var updated = await repo.FinishIngredientAsync(id, today, ct).ConfigureAwait(false);
+        return updated ? Result.Success() : Result.Failure(new Error("not_found", "Không tìm thấy lần nhập."));
+    }
+}
+
 public sealed class DeleteIngredientHandler(IIngredientRepository repo, IRecipeCostService costService, IFinanceRepository financeRepo)
 {
     public async Task<Result> HandleAsync(int id, CancellationToken ct = default)

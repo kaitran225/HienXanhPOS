@@ -211,6 +211,12 @@
                               {
                                 <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@batch.Id" data-name="@batch.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@batch.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
                               }
+                              @if (string.IsNullOrWhiteSpace(batch.FinishedDate) && available > 0m)
+                              {
+                                <form method="post" asp-page-handler="Finish" asp-route-id="@batch.Id" data-confirm="Đánh dấu lô @batch.ItemName (@available.ToString("0.##") @batch.Unit) đã dùng hết? Hành động này không thể hoàn tác.">
+                                  <button type="submit" class="btn btn-secondary btn-sm">Dùng hết</button>
+                                </form>
+                              }
                               <a class="master-batch-link" href="/inventory/import?editId=@batch.Id">Sửa lô</a>
                             </div>
                           </div>

@@ -14,6 +14,7 @@ public sealed class HistoryModel(
     DeleteIngredientScheduleHandler deleteScheduleHandler,
     SaveDueImportsHandler dueImportsHandler,
     DeleteIngredientHandler deleteHandler,
+    FinishIngredientHandler finishHandler,
     OpenIngredientHandler openHandler,
     IFinanceRepository financeRepo,
     IBusinessClock clock) : PageModel
@@ -71,6 +72,13 @@ public sealed class HistoryModel(
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostFinishAsync(int id, CancellationToken ct)
+    {
+        var result = await finishHandler.HandleAsync(id, ct);
+        if (result.IsSuccess) Toast = "Đã đánh dấu lô đã dùng hết";
+        else Error = result.Error!.Message;
+        return RedirectToPage();
+    }
     public async Task<IActionResult> OnPostDeleteAsync(int id, CancellationToken ct)
     {
         var result = await deleteHandler.HandleAsync(id, ct);

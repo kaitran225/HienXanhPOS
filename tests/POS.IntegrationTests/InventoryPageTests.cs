@@ -127,4 +127,31 @@ public sealed class InventoryPageTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("name=\"OpenedShelfLifeDays\"", editOpened);
         Assert.Contains("value=\"7\"", editOpened);
     }
+    [Fact]
+    public async Task Finish_ingredient_marks_batch_as_used_up()
+    {
+        using var client = await AuthTestHelper.LoginClientAsync(_factory);
+        var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
+        var save = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/inventory?handler=Save", new Dictionary<string, string>
+        {
+            ["ItemName"] = "Finish Test Ingredient", ["Unit"] = "g", ["Quantity"] = "10", ["UnitPrice"] = "1000", ["TotalPrice"] = "10000",
+            ["PurchaseDate"] = "2026-12-20", ["ExpiryDate"] = "2027-01-01", ["__RequestVerificationToken"] = token
+        }));
+        Assert.True(save.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"save {(int)save.StatusCode}");
+        var repo = _factory.Services.GetRequiredService<POS.Application.Abstractions.Persistence.IIngredientRepository>();
+        var batch = (await repo.GetIngredientsAsync(null, null)).First(e => e.ItemName == "Finish Test Ingredient");
+        var finish = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, $"/inventory?handler=Finish&id={batch.Id}", new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token
+        }));
+        Assert.True(finish.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.OK, $"finish {(int)finish.StatusCode}");
+        var updated = (await repo.GetIngredientsAsync(null, null)).First(e => e.Id == batch.Id);
+        Assert.False(string.IsNullOrWhiteSpace(updated.FinishedDate));
+        Assert.Equal(updated.FinishedDate, updated.UsedDate);
+        Assert.Equal(0m, updated.RemainingQty);
+        var monitor = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/inventory"));
+        Assert.Contains("Dùng hết", monitor);
+        Assert.Contains("Đã kết thúc", monitor);
+    }
+
 }

@@ -124,6 +124,12 @@
                       <button type="button" class="btn btn-secondary btn-sm" data-open-batch data-id="@item.Id" data-name="@item.ItemName" data-available="@available.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-unit="@item.Unit" data-days="@defaultDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" data-today="@Model.Today">Mở bao bì</button>
                     }
                     <a class="btn btn-secondary btn-sm" href="/inventory/import?editId=@item.Id">Sửa</a>
+                    @if (string.IsNullOrWhiteSpace(item.FinishedDate) && (item.RemainingQty ?? item.Quantity) > 0m)
+                    {
+                      <form method="post" asp-page-handler="Finish" asp-route-id="@item.Id" data-confirm="Đánh dấu lô @item.ItemName (@((item.RemainingQty ?? item.Quantity).ToString("0.##")) @item.Unit) đã dùng hết? Hành động này không thể hoàn tác.">
+                        <button type="submit" class="btn btn-secondary btn-sm">Dùng hết</button>
+                      </form>
+                    }
                     @if (item.IngredientId.HasValue && scheduledIngredientIds.Contains(item.IngredientId.Value))
                     {
                       <span class="badge badge-info">Hằng ngày</span>
