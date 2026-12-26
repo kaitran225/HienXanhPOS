@@ -145,7 +145,7 @@ export function initMusicBackground() {
   };
   ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, kick, { passive: true }));
 
-  restorePlayback({
+  const restored = restorePlayback({
     saved,
     tracks: state.tracks,
     state,
@@ -153,6 +153,7 @@ export function initMusicBackground() {
     beforePlay: () => eq.ensure(),
     onBlocked: () => { pendingResume = true; render(); }
   });
+  if (bento && restored) bento.hidden = false;
   bridge.syncMedia();
   render();
 }

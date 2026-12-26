@@ -97,6 +97,7 @@
 @media (max-width: 560px) { .bento-money { min-height: 112px; } .bento-compare { font-size: calc(10.5px * var(--type-scale)); } }
 /* Dashboard music player bento */
 .bento-music { justify-content: center; gap: 10px; padding: 12px 14px 14px; min-height: 104px; }
+.bento-music[hidden] { display: none !important; }
 .bento-music:hover, .bento-music:active { transform: none; box-shadow: none; border-color: var(--border); }
 .bento-music-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .bento-music-link { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; color: var(--text); text-decoration: none; border-radius: 12px; }
