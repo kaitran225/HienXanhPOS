@@ -16,7 +16,7 @@ public static class OptionsRegistration
         services.AddOptions<StaffOptions>().Bind(configuration.GetSection("Staff")).ValidateOnStart();
         services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection("Database")).ValidateOnStart();
         services.AddOptions<BusinessOptions>().Bind(configuration.GetSection("Business"))
-            .Validate(o => IsValidTimeZone(o.TimeZone) && IsValidBusinessHours(o.OpenTime, o.CloseTime), "Business timezone or hours are invalid").ValidateOnStart();
+            .Validate(o => IsValidTimeZone(o.TimeZone) && IsValidBusinessHours(o.Hours), "Business timezone or hours are invalid").ValidateOnStart();
         services.AddOptions<MusicOptions>().Bind(configuration.GetSection("Music"))
             .Validate(o => o.TimeoutSeconds >= 0 && o.MaxFileSizeMb >= 0 && o.MaxOutputBytes > 0, "Music options are invalid").ValidateOnStart();
         services.AddOptions<CostOptions>().Bind(configuration.GetSection("Cost"))
@@ -35,16 +35,22 @@ public static class OptionsRegistration
         _ = services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
         var business = services.GetRequiredService<IOptions<BusinessOptions>>().Value;
         if (!IsValidTimeZone(business.TimeZone)) throw new InvalidOperationException("Business:TimeZone is invalid.");
-        if (!IsValidBusinessHours(business.OpenTime, business.CloseTime)) throw new InvalidOperationException("Business:OpenTime and Business:CloseTime are invalid.");
+        if (!IsValidBusinessHours(business.Hours)) throw new InvalidOperationException("Business:Hours is invalid.");
         _ = services.GetRequiredService<IOptions<MusicOptions>>().Value;
         _ = services.GetRequiredService<IOptions<CostOptions>>().Value;
     }
 
-    private static bool IsValidBusinessHours(string? openTime, string? closeTime)
+    private static bool IsValidBusinessHours(IReadOnlyList<BusinessHourRange>? hours)
     {
-        if (!TimeOnly.TryParseExact(openTime, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var open)) return false;
-        if (!TimeOnly.TryParseExact(closeTime, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var close)) return false;
-        return open != close;
+        if (hours is null || hours.Count == 0) return false;
+        foreach (var range in hours)
+        {
+            if (range is null) return false;
+            if (!TimeOnly.TryParseExact(range.Open, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var open)) return false;
+            if (!TimeOnly.TryParseExact(range.Close, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var close)) return false;
+            if (open == close) return false;
+        }
+        return true;
     }
 
     private static bool IsValidTimeZone(string? id)
