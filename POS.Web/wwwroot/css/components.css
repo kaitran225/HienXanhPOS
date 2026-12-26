@@ -319,6 +319,12 @@ body.modal-open .bottom-nav { display: none !important; }
 
 /* Custom in-app confirmation dialog */
 .confirm-card { width: min(430px, 100%); }
+.notice-card { width: min(430px, 100%); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: start; }
+.notice-icon { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 21px; font-weight: 800; line-height: 1; background: var(--success-bg); color: var(--success); }
+.notice-card.error .notice-icon { background: var(--error-bg); color: var(--error); }
+.notice-body h2 { font-size: calc(17px * var(--type-scale)); margin: 1px 0 4px; }
+.notice-body p { margin: 0; color: var(--muted); font-size: calc(13px * var(--type-scale)); line-height: 1.5; overflow-wrap: anywhere; }
+.notice-card .modal-actions { grid-column: 1 / -1; margin-top: 2px; }
 .confirm-message { margin: 0; font-size: calc(13.5px * var(--type-scale)); line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
 .confirm-card .modal-actions .btn-danger { min-width: 120px; }
 

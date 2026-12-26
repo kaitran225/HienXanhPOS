@@ -26,11 +26,12 @@ public sealed class GetMenuCatalogHandler(
         var disc = await discounts.GetAllAsync(ct).ConfigureAwait(false);
         var recipeCosts = await costService.GetRecipeCostsAsync(ct).ConfigureAwait(false);
         var costByMenu = recipeCosts.Where(r => r.MenuItemId.HasValue).GroupBy(r => r.MenuItemId!.Value)
-            .ToDictionary(g => g.Key, g => g.First().TotalCost ?? g.First().KnownCost);
+            .ToDictionary(g => g.Key, g => g.First().TotalCost);
         foreach (var product in products)
         {
             if (product.CostOverride.HasValue) product.CostPrice = product.CostOverride;
             else if (costByMenu.TryGetValue(product.Id, out var derived)) product.CostPrice = derived;
+            else product.CostPrice = null;
         }
         var estimates = await stockEstimator.EstimateAsync(ct).ConfigureAwait(false);
         return Result<MenuCatalogDto>.Success(new MenuCatalogDto(products, cats, disc, estimates));

@@ -1,10 +1,13 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using POS.Application.Abstractions;
 using POS.Application.Abstractions.Persistence;
 using POS.Core.Contracts;
 using POS.Core.Models;
+using POS.Web.Options;
 using POS.Web.Services;
 
 namespace POS.Web.Pages;
@@ -16,7 +19,9 @@ public sealed class IndexModel(
     IIngredientRepository ingredients,
     IOrderRepository orders,
     IMemoryCache cache,
-    CostBreakdownService costs) : PageModel
+    CostBreakdownService costs,
+    IWebHostEnvironment env,
+    IOptions<MusicOptions> musicOptions) : PageModel
 {
     public sealed record RecentOrder(int Id, DateTime CreatedAt, decimal TotalPrice, string ServiceType, string KitchenStatus);
     public sealed record ChartPoint(string Label, decimal Value);
@@ -39,6 +44,7 @@ public sealed class IndexModel(
     public decimal CostOperatingPerCup { get; private set; }
     public decimal CostLaborPerCup { get; private set; }
     public decimal CostExtraPerCup => CostSuppliesPerCup + CostOperatingPerCup + CostLaborPerCup;
+    public bool HasMusic { get; private set; }
     public string Range { get; private set; } = "today";
     public string RangeLabel => Range == "week" ? "7 ngày qua" : "Hôm nay";
     public string ChartCaption => Range == "week" ? "Doanh thu theo ngày" : "Doanh thu theo giờ";
@@ -64,6 +70,7 @@ public sealed class IndexModel(
         CostSuppliesPerCup = costs.SuppliesPerCup;
         CostOperatingPerCup = costs.OperatingPerCup;
         CostLaborPerCup = costs.LaborPerCup;
+        HasMusic = MusicLibrary.List(env, musicOptions.Value).Count > 0;
         var cacheKey = $"home-dashboard:v2:{Range}:{today:yyyyMMdd}";
         var stats = cache.Get<HomeStats>(cacheKey);
         if (stats is null)

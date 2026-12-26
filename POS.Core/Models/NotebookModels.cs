@@ -34,7 +34,20 @@ public sealed class IngredientEntry
     public string? UseReason { get; set; }
     public string? Supplier { get; set; }
     public string? Note { get; set; }
+    public string? Brand { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>Original HSD stays intact; opened shelf life caps the effective use-by date.</summary>
+    public string? EffectiveExpiryDate
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(OpenedDate) || OpenedShelfLifeDays <= 0m) return ExpiryDate;
+            if (!DateOnly.TryParseExact(OpenedDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var opened)) return ExpiryDate;
+            var afterOpen = opened.AddDays((int)Math.Ceiling(OpenedShelfLifeDays)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(ExpiryDate)) return afterOpen;
+            return string.CompareOrdinal(afterOpen, ExpiryDate) < 0 ? afterOpen : ExpiryDate;
+        }
+    }
 }
 
 public sealed class DailySaleEntry
@@ -48,9 +61,14 @@ public sealed class DailySaleEntry
     public DateTime CreatedAt { get; set; }
     /// <summary>auto = tính vào báo cáo (mặc định); include = luôn tính; exclude = không tính.</summary>
     public string ReportMode { get; set; } = "auto";
+    public decimal? UnitCost { get; set; }
+    public decimal? RawCostTotal { get; set; }
+    public string CostStatus { get; set; } = "missing";
     /// <summary>Ngày bán có ít nhất một đơn POS (tính lúc đọc số liệu).</summary>
     public bool HasPosOrders { get; set; }
     public decimal LineTotal => Quantity * UnitPrice;
+    public decimal? LineCost => RawCostTotal ?? (UnitCost.HasValue ? UnitCost.Value * Quantity : null);
+    public decimal? LineProfit => LineCost.HasValue ? LineTotal - LineCost.Value : null;
     public bool CountsInReport() => POS.Core.Services.SalesLogPolicy.Counts(ReportMode, HasPosOrders);
 }
 
@@ -104,6 +122,10 @@ public sealed class IngredientCatalogItem
     public int TrackingCount { get; set; }
     public decimal? LatestUnitPrice { get; set; }
     public string? LatestPriceUnit { get; set; }
+    /// <summary>Quantity-weighted average cost of the latest 3 purchase lots, in <see cref="AverageCostUnit"/>.</summary>
+    public decimal? AverageUnitCost { get; set; }
+    public string? AverageCostUnit { get; set; }
+    public int AverageCostLotCount { get; set; }
     public List<IngredientConversion> Conversions { get; set; } = new();
 }
 public sealed class IngredientConversion
@@ -113,6 +135,24 @@ public sealed class IngredientConversion
     public string FromUnit { get; set; } = string.Empty;
     public string ToUnit { get; set; } = string.Empty;
     public decimal Factor { get; set; }
+}
+
+public sealed class IngredientImportSchedule
+{
+    public int Id { get; set; }
+    public int IngredientId { get; set; }
+    public string ItemName { get; set; } = string.Empty;
+    public decimal Quantity { get; set; }
+    public string Unit { get; set; } = string.Empty;
+    public decimal UnitPrice { get; set; }
+    public decimal TotalPrice { get; set; }
+    public string? Supplier { get; set; }
+    public string? Note { get; set; }
+    public string? Brand { get; set; }
+    public bool PostToFinance { get; set; } = true;
+    public bool Active { get; set; } = true;
+    public string? LastRunDate { get; set; }
+    public string? UpdatedAt { get; set; }
 }
 
 public sealed class IngredientCategory

@@ -38,8 +38,9 @@ public static class RecipeCostCalculator
             if (item.IngredientId.HasValue) catalogById.TryGetValue(item.IngredientId.Value, out catalogItem);
             if (catalogItem is null) catalogByName.TryGetValue(name, out catalogItem);
 
-            var unitPrice = catalogItem?.LatestUnitPrice ?? 0m;
-            if (catalogItem is null || catalogItem.LatestUnitPrice is null)
+            var useAverage = catalogItem?.AverageUnitCost.HasValue == true && !string.IsNullOrWhiteSpace(catalogItem.AverageCostUnit);
+            var unitPrice = useAverage ? catalogItem!.AverageUnitCost!.Value : catalogItem?.LatestUnitPrice ?? 0m;
+            if (catalogItem is null || (!useAverage && catalogItem.LatestUnitPrice is null))
             {
                 missing++;
                 result.Lines.Add(new RecipeLineCostResult { LineId = item.Id, Reason = "price" });
@@ -47,7 +48,7 @@ public static class RecipeCostCalculator
             }
 
             var recipeUnit = (string.IsNullOrWhiteSpace(item.Unit) ? catalogItem.Unit : item.Unit)?.Trim() ?? string.Empty;
-            var purchaseUnit = (catalogItem.LatestPriceUnit ?? string.Empty).Trim();
+            var purchaseUnit = (useAverage ? catalogItem.AverageCostUnit : catalogItem.LatestPriceUnit ?? string.Empty)?.Trim() ?? string.Empty;
             var recipeKey = NormalizeUnit(recipeUnit);
             var purchaseKey = NormalizeUnit(purchaseUnit);
             if (recipeKey.Length == 0 || purchaseKey.Length == 0)
@@ -101,7 +102,7 @@ public static class RecipeCostCalculator
     private static string NormalizeUnit(string? unit)
         => (unit ?? string.Empty).Trim().ToLowerInvariant().Replace(" ", "").Replace(".", "");
 
-    private static decimal? FindUnitFactor(
+    public static decimal? FindUnitFactor(
         string fromKey,
         string toKey,
         IngredientCatalogItem catalogItem)

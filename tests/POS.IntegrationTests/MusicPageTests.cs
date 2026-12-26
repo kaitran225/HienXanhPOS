@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using POS.Application.Common;
 using POS.Application.Features.Music;
@@ -11,6 +14,28 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
 {
     private readonly TestWebAppFactory _factory;
     public MusicPageTests(TestWebAppFactory factory) => _factory = factory;
+
+    private sealed class EmptyMusicFactory : WebApplicationFactory<Program>
+    {
+        private readonly string _tempDir = Path.Combine(Path.GetTempPath(), "pos-music-tests-" + Guid.NewGuid().ToString("N"));
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            Directory.CreateDirectory(Path.Combine(_tempDir, "music"));
+            builder.UseEnvironment("Development");
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Database:Path"] = Path.Combine(_tempDir, "test.db"),
+                ["Business:TimeZone"] = "Asia/Ho_Chi_Minh",
+                ["Music:OutputPath"] = Path.Combine(_tempDir, "music")
+            }));
+        }
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (!disposing) return;
+            try { if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, true); } catch { }
+        }
+    }
 
     private sealed class FakeConverter : IMusicConverter
     {
@@ -30,13 +55,27 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
     [Fact]
     public async Task Music_page_and_controller_validate_urls_and_auth()
     {
-        using var anon = AuthTestHelper.CreateNoRedirect(_factory);
-        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/music")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/api/music/tracks")).StatusCode);
-        var dashboard = System.Net.WebUtility.HtmlDecode(await anon.GetStringAsync("/"));
-        Assert.Contains("music-bento", dashboard);
-        Assert.Contains("/js/music-boot.js", dashboard);
-        Assert.Contains("music/background.js", await anon.GetStringAsync("/js/shell.js"));
+        var env = _factory.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+        var opts = _factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<POS.Web.Options.MusicOptions>>().Value;
+        var dir = Path.IsPathRooted(opts.OutputPath) ? opts.OutputPath : Path.Combine(env.ContentRootPath, opts.OutputPath);
+        Directory.CreateDirectory(dir);
+        var trackFull = Path.Combine(dir, $"__dashboard-{Guid.NewGuid():N}.mp3");
+        await File.WriteAllBytesAsync(trackFull, new byte[] { 1, 2, 3 });
+        try
+        {
+            using var anon = AuthTestHelper.CreateNoRedirect(_factory);
+            Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/music")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync("/api/music/tracks")).StatusCode);
+            var dashboard = System.Net.WebUtility.HtmlDecode(await anon.GetStringAsync("/"));
+            Assert.Contains("music-bento", dashboard);
+            Assert.Contains("id=\"music-bento\" hidden", dashboard);
+            Assert.Contains("/js/music-boot.js", dashboard);
+            Assert.Contains("music/background.js", await anon.GetStringAsync("/js/shell.js"));
+        }
+        finally
+        {
+            if (File.Exists(trackFull)) File.Delete(trackFull);
+        }
 
         using var client = await AuthTestHelper.LoginClientAsync(_factory);
         var page = await client.GetAsync("/music");
@@ -67,6 +106,17 @@ public sealed class MusicPageTests : IClassFixture<TestWebAppFactory>
             Assert.Equal("invalid_url", res.Error!.Code);
         }
     }
+    [Fact]
+    public async Task Dashboard_hides_music_player_when_library_empty()
+    {
+        using var factory = new EmptyMusicFactory();
+        using var client = factory.CreateClient();
+        var dashboard = await client.GetStringAsync("/");
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/")).StatusCode);
+        Assert.DoesNotContain("music-bento", dashboard);
+        Assert.DoesNotContain("Mở trình phát", System.Net.WebUtility.HtmlDecode(dashboard));
+    }
+
     [Fact]
     public async Task Music_tags_crud_and_track_assignment_persist()
     {

@@ -20,7 +20,7 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("Tỷ lệ", menu);
         Assert.Contains("Vật tư", menu);
         var dashboard = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/"));
-        Assert.Contains("Cấu hình chi phí", dashboard);
+        Assert.Contains("Chi phí vận hành", dashboard);
         var settings = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/settings"));
         Assert.DoesNotContain("Chi phí vận hành & nhân công", settings);
         var recipes = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/recipes"));
@@ -35,6 +35,7 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
         Assert.Contains("/js/pages/recipes/list.js", recipes);
         var finance = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/finance"));
         Assert.Contains("/costs/breakdown", finance);
+        Assert.Contains("Chi phí vận hành", finance);
         Assert.DoesNotContain("finance-cost-row", finance);
         var breakdown = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/costs/breakdown"));
         Assert.Contains("Giá vốn & chi phí mỗi ly", breakdown);
@@ -55,18 +56,24 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
     {
         using var client = AuthTestHelper.CreateNoRedirect(_factory);
         var dashboard = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/"));
-        Assert.Contains("/costs", dashboard);
-        Assert.Contains("Cấu hình chi phí", dashboard);
+        Assert.Contains("/finance?tab=costs", dashboard);
+        Assert.Contains("Chi phí vận hành", dashboard);
         Assert.DoesNotContain("/costs", await client.GetStringAsync("/settings"));
-        var page = await client.GetAsync("/costs");
+        var legacyCosts = await client.GetAsync("/costs");
+        Assert.Equal(HttpStatusCode.Redirect, legacyCosts.StatusCode);
+        Assert.Equal("/finance?tab=costs", legacyCosts.Headers.Location?.OriginalString);
+        var page = await client.GetAsync("/finance?tab=costs");
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        var pageHtml = System.Net.WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());
+        Assert.Contains("Chi phí vận hành & nhân công", pageHtml);
+        Assert.Contains("Không tự ghi thành khoản chi tiền mặt", pageHtml);
         var service = _factory.Services.GetRequiredService<CostBreakdownService>();
         var store = _factory.Services.GetRequiredService<CostConfigStore>();
         var original = service.Options;
         try
         {
             var token = await AuthTestHelper.GetAntiforgeryTokenAsync(client);
-            var post = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/costs", new Dictionary<string, string>
+            var post = await client.SendAsync(AuthTestHelper.Form(HttpMethod.Post, "/finance?tab=costs&handler=SaveCosts", new Dictionary<string, string>
             {
                 ["VatName"] = "VAT", ["VatRatePercent"] = "8",
                 ["DaysPerMonth"] = "30", ["CupsPerDay"] = "10", ["DailyLabor"] = "200000",
@@ -80,7 +87,7 @@ public sealed class CostBreakdownTests : IClassFixture<TestWebAppFactory>
             Assert.Equal(1000000m / 30m / 10m, service.OperatingPerCup);
             Assert.Equal(20000m, service.LaborPerCup);
             Assert.Equal(0.08m, service.Options.VatRate);
-            var saved = await client.GetStringAsync("/costs");
+            var saved = await client.GetStringAsync("/finance?tab=costs");
             Assert.Contains("value=\"10\"", saved);
             Assert.Contains("value=\"8\"", saved);
             var settings = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/settings"));
