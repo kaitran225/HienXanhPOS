@@ -217,7 +217,7 @@
                                   <button type="submit" class="btn btn-secondary btn-sm">Dùng hết</button>
                                 </form>
                               }
-                              <a class="master-batch-link" href="/inventory/import?editId=@batch.Id">Sửa lô</a>
+                              <a class="master-batch-link" href="/inventory/import?editId=@batch.Id&returnUrl=@Model.EditReturnUrl">Sửa lô</a>
                             </div>
                           </div>
                         </div>
@@ -244,6 +244,7 @@
     <div class="section-title"><h2>@(Model.EditId.HasValue ? "Sửa lần nhập" : "Thông tin lần nhập")</h2></div>
     <form method="post" asp-page-handler="Save">
       <input type="hidden" name="EditId" value="@Model.EditId" />
+      <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
       <datalist id="ingredient-name-list">
         @foreach (var c in Model.View.Catalog)
         {
@@ -336,13 +337,21 @@
         </div>
       </details>
       <div class="modal-actions form-sticky-actions">
+        @if (Model.EditId.HasValue && Model.PreviousEditId.HasValue)
+        {
+          <button type="submit" name="editNav" value="prev" class="btn btn-secondary">Lưu &amp; lô trước</button>
+        }
         @if (Model.EditId.HasValue)
         {
-          <a class="btn btn-secondary" href="/inventory/import">Huỷ</a>
+          <a class="btn btn-secondary" href="@(Model.ReturnUrl ?? "/inventory/import")">Huỷ</a>
         }
         <button type="submit" class="btn btn-primary">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> @(Model.EditId.HasValue ? "Cập nhật lần nhập" : "Lưu nguyên liệu")
         </button>
+        @if (Model.EditId.HasValue && Model.NextEditId.HasValue)
+        {
+          <button type="submit" name="editNav" value="next" class="btn btn-secondary">Lưu &amp; lô tiếp theo</button>
+        }
       </div>
     </form>
   </section>

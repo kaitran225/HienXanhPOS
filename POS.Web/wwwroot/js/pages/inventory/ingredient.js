@@ -191,7 +191,21 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeModals();
 });
 
-document.querySelector('#ing-cat-search')?.addEventListener('input', (e) => filterList(e.target, '#ingredient-catalog-list'));
+document.querySelectorAll('#ing-cat-search, #ing-import-search').forEach((input) => {
+  const searchStorageKey = `hx.inv.search:${location.pathname}:${input.id}`;
+  const target = input.id === 'ing-cat-search' ? '#ingredient-catalog-list' : '#ingredients-list';
+  input.addEventListener('input', () => {
+    try { sessionStorage.setItem(searchStorageKey, input.value); } catch { /* ignore storage errors */ }
+    filterList(input, target);
+  });
+  try {
+    const savedSearch = sessionStorage.getItem(searchStorageKey);
+    if (savedSearch) {
+      input.value = savedSearch;
+      filterList(input, target);
+    }
+  } catch { /* ignore storage errors */ }
+});
 const backLinkIngredient = new URLSearchParams(window.location.search).get('ingredient');
 if (backLinkIngredient) {
   const searchInput = document.querySelector('#ing-cat-search');
@@ -201,7 +215,6 @@ if (backLinkIngredient) {
     filterList(searchInput, '#ingredient-catalog-list');
   }
 }
-document.querySelector('#ing-import-search')?.addEventListener('input', (e) => filterList(e.target, '#ingredients-list'));
 
 const totalInput = document.querySelector('#total-price');
 const qtyInput = document.querySelector('#qty');
