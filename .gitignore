@@ -39,3 +39,7 @@ backups/
 
 # Local music files (large, not tracked)
 POS.Web/wwwroot/music/*.mp3
+
+# Large image assets kept on disk only (poster studio renders and source art)
+POS.Web/wwwroot/studio/assets/
+/shared/image/*.png

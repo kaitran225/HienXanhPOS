@@ -1,0 +1,81 @@
+*{box-sizing:border-box}
+:root{--green:#355b40;--line:#e4e6e0;--muted:#69716b}
+body{margin:0;color:#242e26;font:14px "Segoe UI",Arial,sans-serif;background:#fff}
+button,input,select{font:inherit;color:inherit;border:none;background:white;border-radius:8px}
+button,select{cursor:pointer}
+button:hover{background-color:#edf1e9}
+button:disabled{opacity:.32;cursor:default}
+:focus-visible{outline:2px solid #83a166;outline-offset:2px}
+header,h2,.toolbar,.zoom,#export,#filters,#layouts,#colors,label{display:flex;align-items:center}
+header{height:68px;padding:0 24px;border-bottom:1px solid var(--line);gap:8px}
+#brand{width:39px;border-radius:11px;margin-right:4px}
+strong{font-size:19px;letter-spacing:-.6px}
+.spacer{flex:1}
+#undo,#redo{font-size:23px;width:34px;height:34px}
+#export{gap:9px;background:var(--green);color:white;font-weight:600;margin-left:12px;padding:12px 18px}
+#export:hover{background:#23462f}
+main{display:grid;grid-template-columns:clamp(260px,23vw,350px) 1fr clamp(268px,21vw,330px);height:calc(100dvh - 68px)}
+aside{padding:22px;overflow:auto;scrollbar-width:thin}
+h2{font-size:19px;margin:0 0 20px;letter-spacing:-.45px;gap:9px}
+small{font-size:12px;font-weight:500;border-radius:6px;padding:2px 7px;background:#eff1eb;color:#586750}
+#filters{gap:5px;margin-bottom:19px;flex-wrap:wrap}
+#filters button{font-size:12px;padding:7px 9px;border-radius:20px;background:#f4f5f1}
+#filters button.active{background:#344f3a;color:white}
+#drinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 10px}
+#drinks button{padding:0;background:transparent;font-size:13px;font-weight:500}
+#drinks div{border:1px solid transparent;background:#f6f5f0;aspect-ratio:1.17;position:relative;border-radius:10px;overflow:hidden;margin-bottom:5px}
+#drinks canvas{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.13) translateY(2%);transition:transform .2s;box-shadow:none;cursor:pointer;touch-action:auto}
+#drinks button:hover canvas{transform:scale(1.21)}
+#drinks .active div{background:#edf2e6;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+#drinks .active div:after{content:'✓';position:absolute;right:6px;top:6px;background:var(--green);border-radius:50%;width:18px;line-height:18px;color:white}
+section{min-width:0;display:grid;grid-template-rows:60px 1fr 62px;min-height:0;background:radial-gradient(#d3d8d1 .8px,transparent .9px) center/16px 16px,#eef0ec;border-inline:1px solid var(--line)}
+.toolbar,.zoom{justify-self:center;align-self:center;background:white;box-shadow:0 1px 4px #2132211a;border-radius:9px;font-size:13px}
+.toolbar select{padding:7px;border:none;width:auto;font-weight:500}
+#pixels{padding:0 12px;color:var(--muted);border-left:1px solid var(--line);font-size:12px}
+#stage{display:flex;overflow:auto;padding:10px 22px}
+canvas{flex:none;margin:auto;box-shadow:0 5px 18px #26372124;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.zoom button{height:32px;min-width:36px;font-size:18px}
+#fit{font-size:12px;min-width:54px}
+#reset{margin-left:auto;font-size:13px;color:var(--green);padding:4px 6px}
+label{font-size:13px;font-weight:500;margin:15px 0 7px;justify-content:space-between}
+#layouts{gap:4px;display:grid;grid-template-columns:repeat(4,1fr)}
+#layouts button{min-width:0}
+#shadow{width:18px;height:18px;accent-color:var(--green)}
+#slots{display:flex;gap:6px}
+#slots button{flex:1;border:1px solid var(--line);padding:7px}
+#slots .active{background:var(--green);color:white}
+#duoTools p{margin:6px 0}
+#layouts button{flex:1;padding:7px 0;font-size:12px;border:1px solid var(--line)}
+#layouts svg{display:block;margin:0 auto 4px;width:34px;height:41px}
+#layouts button.active{background:#f1f5ed;border-color:var(--green);color:var(--green)}
+#colors{gap:12px;padding:4px}
+#colors button{height:31px;width:31px;border-radius:50%;border:1px solid #0001}
+#colors button.active{outline:2px solid var(--green);outline-offset:3px}
+hr{border:none;border-top:1px solid var(--line);margin:21px 0 17px}
+h3{margin:0;font-size:15px}
+input,select,#center{display:block;width:100%;padding:9px 10px;border:1px solid #dce1d9}
+input[type=range]{padding:0;margin:10px 0 14px;accent-color:var(--green)}
+#center,output{color:var(--green);font-size:13px}
+p{color:var(--muted);font-size:12px;line-height:1.5}
+#notice:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:12px 18px;background:#25382b;color:white;border-radius:9px}
+@media(max-width:1050px){aside{padding:15px}main{grid-template-columns:225px 1fr 240px}#colors{gap:9px}}
+@media(max-width:830px){main{display:flex;flex-direction:column;height:auto}header{padding:0 10px;height:58px;gap:2px}strong{font-size:15px}#brand{width:32px}#export{font-size:12px;padding:10px;margin-left:4px;gap:4px}section{order:-1;height:62dvh;grid-template-rows:44px 1fr 42px}#stage{padding:5px 14px}#drinks{display:flex;overflow-x:auto}#drinks button{flex:none;width:106px}h2,#filters{margin-bottom:10px}.controls{border-top:1px solid var(--line)}}
+
+dialog{border:0;border-radius:16px;color:inherit;padding:20px;width:min(440px,94vw);text-align:center}
+dialog::backdrop{background:#13231fc2}
+dialog h2{justify-content:space-between}
+dialog button{font-size:20px}
+#result{display:block;max-width:100%;max-height:54dvh;margin:auto}
+#download,#saveAs{display:inline-block;padding:11px 18px;font:600 14px "Segoe UI",sans-serif;text-decoration:none;background:var(--green);border-radius:8px;color:white}
+#saveAs{background:#edf1e9;color:#344f3a;margin-left:8px}
+#saveAs[hidden]{display:none}
+.adjustHead,#compare{display:flex;justify-content:space-between;align-items:center}
+#restore{font-size:12px;color:var(--green);padding:4px 6px}
+#compare{background:#eff1eb;padding:3px;border-radius:9px;margin:12px 0}
+#compare button{flex:1;background:transparent;color:#626b60;padding:6px;font-size:13px}
+#compare button.active{background:white;color:var(--green);font-weight:600;box-shadow:0 1px 4px #21322120}
+#sliders label{margin:10px 0 4px}
+#sliders input{margin:0;width:100%;height:17px;cursor:pointer}
+#sliders output{font-variant-numeric:tabular-nums}
+#sliders.dim{opacity:.52}
