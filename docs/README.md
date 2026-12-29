@@ -1,10 +1,10 @@
 # HienXanh POS — docs
+
 | Document | What it covers |
 | --- | --- |
-| [`superpowers/plans/2026-12-19-enterprise-razor-mvc-refactor.md`](superpowers/plans/2026-12-19-enterprise-razor-mvc-refactor.md) | Enterprise Razor Pages MVC refactor plan (Revision 2.1) |
 | [`architecture/README.md`](architecture/README.md) | Architecture decision records (ADR-0001..0007) |
-| [`security/deployment-profiles.md`](security/deployment-profiles.md) | Deployment profiles, cookie security, CSRF, backups |
-| [`../AGENTS.md`](../AGENTS.md) | Project conventions, layout and build/run |
+| [`security/deployment-profiles.md`](security/deployment-profiles.md) | Cookie security profiles, session lifecycle, deployment rules |
+| [`../README.md`](../README.md) | Build, run, publish, feature overview |
+| [`../AGENTS.md`](../AGENTS.md) | Conventions, code map, pitfalls for contributors/agents |
 
-Project conventions:
-- Build and run instructions live in the root `README.md` and `AGENTS.md`.
+Cost templates (Excel) live in `docs/template/`.

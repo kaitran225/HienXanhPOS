@@ -2,7 +2,6 @@
 
 - Status: Accepted baseline for Revision 2.1 (implementation gated on plan approval)
 - Date: 2026-12-19
-- Source: `docs/superpowers/plans/2026-12-19-enterprise-razor-mvc-refactor.md` Baseline A
 
 ## Context
 

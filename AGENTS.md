@@ -1,75 +1,59 @@
-# HienXanh POS
-Web-only point-of-sale for a café: ASP.NET Core API plus a responsive
-website and installable mobile PWA (vanilla JS/CSS, no build step), backed by
-SQLite with DbUp migrations. .NET 9, three projects:
+# HienXanh POS — agent notes
 
-- `POS.Web` — ASP.NET Core API + web/mobile PWA (`wwwroot/`)
-- `POS.Core` — models and repository contracts (must stay UI-free)
-- `POS.Data` — SQLite repositories and schema migrations
+Web-only POS for a café: ASP.NET Core Razor Pages + REST API, responsive web UI
+and installable mobile PWA (vanilla JS/CSS, no build step), SQLite with DbUp
+migrations. .NET 9.
+
+Projects: `POS.Web` (Razor Pages, API, `wwwroot/`), `POS.Application` (handlers,
+features), `POS.Core` (models, contracts, UI-free), `POS.Data` (repositories,
+migrations), `tests/` (unit, integration, architecture).
 
 UI copy is Vietnamese, sentence case. Money `{0:N0} ₫`, dates `dd/MM/yyyy`.
 
-## Build & run
+## Build, run, publish
 
 ```bash
 dotnet build HienXanh.sln
-dotnet run --project POS.Web          # dev: http://localhost:5088, binds 0.0.0.0
-
-node --check POS.Web/wwwroot/app.js   # JS syntax gate
+dotnet test HienXanh.sln
+node scripts/check-file-lines.mjs          # required before committing
+dotnet run --project POS.Web               # dev on 0.0.0.0:5088
+dotnet publish POS.Web/POS.Web.csproj -c Release -o staging/app   # live on :5080
 ```
 
-Tests live under `tests/` (`dotnet test HienXanh.sln`).
+Reload the live instance after publishing: stop the `POS.Web.exe` on `:5080`,
+then start `staging/app/POS.Web.exe --urls http://0.0.0.0:5080` from `staging/app`.
+Port `5090` is Download Hub (`E:\Development\DownloadHub`).
 
-Ports:
-- `5080` — the app instance (binds `0.0.0.0` for LAN phones), run from the
-  published copy in `staging/app` (gitignored) with its DB in
-  `staging/app/data`. After code changes: `dotnet publish POS.Web/POS.Web.csproj
-  -c Release -o staging/app`, then restart the `POS.Web.exe` on `:5080`.
-- `5090` — Download Hub (`E:\Development\DownloadHub`).
+## Code map
 
-## Dev environment
+- Pages: `POS.Web/Pages/**` (`@page "/route"`), logic in `*.cshtml.cs` models;
+  shared layout `Pages/Shared/_Layout.cshtml`.
+- API controllers: `POS.Web/Controllers/Api/`; handlers in
+  `POS.Application/Features/**`; repositories implement `POS.Core.Contracts.*`
+  in `POS.Data/Repositories/`; singletons registered in `POS.Web/Program.cs`.
+- UI: `POS.Web/wwwroot/css/` (tokens in `tokens.css`, page sheets in
+  `css/pages/`), `wwwroot/js/pages/**` + `core/api.js` + `shell.js`.
+  Dynamic `innerHTML` must be escaped with `esc()`.
+- Uses SQLite error mapping in `POS.Web/Program.cs` middleware (19/787/1811 →
+  409 with Vietnamese message).
 
-- Requires the .NET 9 SDK; `POS.Web` also runs on newer runtimes via
-  `<RollForward>Major</RollForward>`.
-- Config: `POS.Web` reads `appsettings.json` plus an optional
-  `appsettings.Local.json` (gitignored, absence is fine).
-- DB: `data/hienxanh.db` (gitignored with `*.db-wal` / `*.db-shm`), found by
-  walking up from the output directory. DbUp migrations run on startup and
-  startup failure aborts the server.
-- `**/bin/` and `**/obj/` are gitignored.
+## Rules
 
-## Conventions
-
-- API routes live in `POS.Web/ApiEndpoints.cs`; shared services in
-  `POS.Web/Services/`; repository singletons registered in `POS.Web/Program.cs`.
-- Repositories implement `POS.Core.Contracts.*` in `POS.Data/Repositories/`.
-- SQLite errors are mapped in the error middleware in `POS.Web/Program.cs`
-  (19/787/1811 → 409 with Vietnamese message).
-- Web UI: vanilla JS/CSS in `POS.Web/wwwroot/`; colour/spacing tokens are CSS
-  variables in `styles.css`; dynamic `innerHTML` is escaped with `esc()`;
-  the service worker caches the app shell but bypasses `/api/`.
-- Migrations: new files in `POS.Data/Migrations` named strictly
-  `V<number>__description.sql` (parsed by `DatabaseMigrationRunner`).
-
-## File-size rule
-- Every hand-written `.cs`, `.cshtml`, `.js`, `.css`, `.sql` file must stay at or below 500 physical lines.
-- Run `node scripts/check-file-lines.mjs` before committing. Legacy oversized files are tracked in `scripts/legacy-large-files.json`; never raise a baseline, and prune entries as files shrink or are removed.
+- Every hand-written `.cs`, `.cshtml`, `.js`, `.css`, `.sql` file <= 500 physical
+  lines. `scripts/legacy-large-files.json` must stay empty; never raise a baseline.
+- Never use coloured left/right side-border accent strips on cards, rows, tiles,
+  toasts or panels (`border-left`/`border-right` accent CSS); use badges, chips,
+  icons or dots. Architecture test scans `POS.Web/wwwroot/css/`.
+- Migrations: new files `POS.Data/Migrations/V<number>__description.sql`; never
+  edit an applied migration. Rebuild after adding one (runner reads the output
+  dir) or startup fails with "No database migrations found".
+- `POS.Core` and `POS.Data` stay UI-free (no ASP.NET types).
+- DB `data/hienxanh.db` is gitignored; a stale incompatible DB fails startup —
+  delete it to restart fresh.
+- Large binaries stay out of git: `POS.Web/wwwroot/studio/assets/`,
+  `shared/image/*.png`, `wwwroot/music/*.mp3`; `wwwroot/studio` code/data is tracked.
 
 ## Docs
 
-- `docs/README.md` — documentation index.
-- `.report/` — dated audits/change reports, `DD-MM-YY-report_NN.md`.
-
-## Pitfalls
-
-- Migrations are read from the output dir (`bin/.../Migrations`), so after
-  adding `V<next>__...sql` you must rebuild or the runner throws "No database
-  migrations found".
-- Never edit an already-applied migration to change schema; deployed DBs
-  record the old script. Add a new numbered script instead.
-- Startup uses the state of `data/hienxanh.db` — a stale local DB with an
-  incompatible schema fails migration. Delete the file to start fresh.
-- `POS.Core` and `POS.Data` must stay UI-free (no ASP.NET/Avalonia types).
-
-## Global styling rule
-- **Never use colored left/right side-border accent strips** on cards, rows, tiles, toasts, or panels (e.g. `border-left: 4px solid var(--success)`, `border-left-color`, `border-left-width`). Status must be shown with badges, chips, icons, or dots instead. This is enforced by an architecture test that scans all CSS under `POS.Web/wwwroot/css/`.
+- `docs/README.md` — documentation index; `docs/architecture/` — ADRs;
+  `docs/security/` — deployment profiles and auth/cookie rules.
