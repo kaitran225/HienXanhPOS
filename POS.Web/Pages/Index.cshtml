@@ -55,6 +55,20 @@
     <span class="bento-compare @(Model.PreviousRevenue is > 0 && Model.TodayRevenue < Model.PreviousRevenue ? "down" : "up")">@Model.ComparisonText</span>
   </a>
 
+  <a class="bento-tile bento-poster bento-span-2" href="/studio">
+    <span class="bento-poster-copy">
+      <span class="bento-kicker">Sáng tạo</span>
+      <h2>Poster Studio</h2>
+      <span class="bento-meta">Thiết kế poster, banner và bài đăng cho quán</span>
+    </span>
+    <span class="bento-poster-stack" aria-hidden="true">
+      <img src="/images/studio/poster_matcha_latte.png" alt="" width="243" height="360" loading="lazy">
+      <img src="/images/studio/poster_matcha_coconut.png" alt="" width="223" height="360" loading="lazy">
+      <img src="/images/studio/poster_ca_phe_sua_da.png" alt="" width="247" height="360" loading="lazy">
+    </span>
+    <span class="bento-poster-arrow" aria-hidden="true">@Html.Raw(Icon("chevron", "icon icon-sm"))</span>
+  </a>
+
   @if (Model.HasMusic)
   {
   <section class="bento-tile bento-music bento-span-2 tint-rose" id="music-bento" hidden aria-label="Trình phát nhạc">

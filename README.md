@@ -1,56 +1,66 @@
 # Hiên Xanh Coffee POS
-Point-of-sale for a café as a responsive website and installable mobile PWA,
-backed by SQLite with DbUp migrations. ASP.NET Core on .NET 9.
+
+Web-only point-of-sale for a café: ASP.NET Core Razor Pages + REST API, responsive
+web UI and installable mobile PWA (vanilla JS/CSS, no build step), SQLite with
+DbUp migrations. .NET 9.
+
 ## Build and run
+
 ```bash
 dotnet build HienXanh.sln
-dotnet run --project POS.Web           # website + PWA at http://localhost:5080
+dotnet run --project POS.Web          # dev: http://localhost:5088, binds 0.0.0.0
+
+node scripts/check-file-lines.mjs     # file-size gate (<= 500 lines)
+dotnet test HienXanh.sln              # unit, integration, architecture tests
 ```
-`POS.Web` binds `0.0.0.0:5080` by default, so a phone or tablet on the same
-network can open `http://<PC-IP>:5080` and "Add to Home Screen" / install it as a
-PWA. If port 5080 is taken, pass `--urls http://0.0.0.0:<port>`.
-The app resolves its database from `data/hienxanh.db` (walking up from the output
-directory) and applies any pending migrations on startup.
-To point the web server at an absolute database path or a separate database,
-create `POS.Web/appsettings.Local.json` (gitignored):
-```json
-{ "Database": { "Path": "D:/hienxanh/data/hienxanh.db" } }
-```
+
+The database is `data/hienxanh.db` (gitignored), resolved by walking up from the
+output directory; pending migrations run on startup.
+
+Ports:
+- `5088` — dev server (`dotnet run --project POS.Web`).
+- `5080` — live instance, run from the published copy in `staging/app` (gitignored,
+  DB in `staging/app/data`). After code changes:
+  `dotnet publish POS.Web/POS.Web.csproj -c Release -o staging/app`, then restart
+  `POS.Web.exe`.
+- `5090` — Download Hub (`E:\Development\DownloadHub`).
+
 ## Layout
+
 | Project | Responsibility |
 | --- | --- |
-| `POS.Web` | ASP.NET Core API + responsive web/mobile PWA (`wwwroot/`) |
-| `POS.Core` | models and repository contracts (UI-free) |
+| `POS.Web` | Razor Pages, API controllers, hosting, PWA (`wwwroot/`) |
+| `POS.Application` | Use-case handlers, features, security rules |
+| `POS.Core` | Models and repository contracts (UI-free) |
 | `POS.Data` | SQLite repositories and schema migrations |
-Inside `POS.Web`:
-- `Program.cs` — DI, shared SQLite bootstrap + migrations, static files, SPA fallback
-- `ApiEndpoints.cs` — REST API for POS, menu, tables, orders, customers, shifts,
-  inventory, reports and audit
-- `Services/ReceiptBuilder.cs` — receipt data/text shared by checkout and reprint
-- `wwwroot/` — dependency-free SPA: `index.html`, `styles.css`, `app.js`,
-  `manifest.webmanifest`, `sw.js`, `icons/`
-## Web & mobile features
-- **Sell (`Bán hàng`)**: category filter/search, item customisation (ice, sugar,
-  size, note), cart, dine-in/takeaway/delivery, table, customer lookup/creation,
-  coupons, loyalty point redemption, split-ready payment methods, receipt print.
-- **Tables (`Bàn`)**: status map, open table into the POS screen, add/seed/delete.
-- **Orders (`Đơn hàng`)**: search history, line/option detail, kitchen status,
-  receipt reprint, partial refunds with audit log.
-- **Menu / Inventory**: product, category and discount management; stock
-  adjustments, low-stock warnings and stock value.
-- **Reports**: revenue, order count, average ticket, hourly chart, top sellers,
-  today / 7 days / 30 days / custom range.
-- **Customers & Shifts**: customer CRUD with points, clock-in/out with cash totals.
-- **Mobile PWA**: responsive bottom navigation, off-canvas cart, touch targets,
-  safe-area padding, installable manifest, offline app-shell service worker,
-  dark/light themes.
-## Documentation
-- [`docs/README.md`](docs/README.md) — documentation index
-- [`.report/`](.report/) — dated audits and change reports
+
+Inside `POS.Web`: `Pages/` (Razor screens), `Controllers/Api/`, `Services/`,
+`Infrastructure/` (middleware), `wwwroot/` (`css/`, `js/`, `images/`, `studio/`,
+`manifest.webmanifest`, `sw.js`).
+
+## Features
+
+- **Bán hàng**: category filter, customisation, cart, dine-in/takeaway/delivery,
+  tables, customers, coupons, loyalty, split payments, receipt print.
+- **Đơn hàng**: history, kitchen status, receipt reprint, refunds/edit, audit.
+- **Thực đơn, kho, công thức, thu chi, báo cáo, ca làm, khách hàng**: full CRUD
+  and reporting over SQLite.
+- **Nhạc**: in-app player, equalizer, tag filters, YouTube→MP3 (ffmpeg/yt-dlp).
+- **Poster Studio** (`/studio`): standalone canvas poster/banner editor with 4K
+  PNG export, linked from the home bento tile.
+- **PWA**: bottom navigation, dark/light themes, offline app shell.
+
+## Docs
+
+- [`docs/README.md`](docs/README.md) — documentation index (architecture ADRs,
+  security/deployment notes).
+- [`AGENTS.md`](AGENTS.md) — conventions and pitfalls for contributors/agents.
+
 ## Conventions
-- Colour and shape tokens live in `POS.Web/wwwroot/styles.css` (`--bg`,
-  `--surface`, `--primary`, …); screens use semantic CSS variables.
-- UI copy is Vietnamese, sentence case, with `{0:N0} ₫` for money and
-  `dd/MM/yyyy` for dates.
-- `wwwroot` is vanilla JS/CSS with no build step; `node --check
-  POS.Web/wwwroot/app.js` is the JS syntax gate.
+
+- UI copy is Vietnamese, sentence case; money `{0:N0} ₫`, dates `dd/MM/yyyy`.
+- Colour/spacing tokens are CSS variables in `wwwroot/css/tokens.css`.
+- Dynamic `innerHTML` is escaped with `esc()`; the service worker bypasses `/api/`.
+- Every hand-written `.cs`, `.cshtml`, `.js`, `.css`, `.sql` file stays <= 500 lines.
+- Never use coloured left/right side-border accent strips in CSS; use badges,
+  chips, icons or dots.

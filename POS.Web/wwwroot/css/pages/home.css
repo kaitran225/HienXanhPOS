@@ -95,6 +95,31 @@
 .bento-compare.down { color: var(--error); }
 .bento-money { min-height: 138px; }
 @media (max-width: 560px) { .bento-money { min-height: 112px; } .bento-compare { font-size: calc(10.5px * var(--type-scale)); } }
+/* Poster studio bento */
+.bento-poster { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-height: 138px; padding-right: 176px; overflow: hidden; background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--success-bg) 55%, var(--surface))); }
+.bento-poster-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; z-index: 1; }
+.bento-poster h2 { font-size: calc(18px * var(--type-scale)); letter-spacing: -.02em; }
+.bento-poster .bento-meta { margin-top: 0; -webkit-line-clamp: 3; }
+.bento-poster-stack { position: absolute; right: 10px; bottom: -16px; display: flex; align-items: flex-end; gap: 0; pointer-events: none; }
+.bento-poster-stack img { height: 122px; width: auto; flex: none; filter: drop-shadow(0 8px 12px rgba(20, 40, 25, .18)); }
+.bento-poster-stack img:nth-child(1) { transform: rotate(-8deg) translateX(6px); }
+.bento-poster-stack img:nth-child(2) { height: 138px; transform: translateY(2px); z-index: 1; }
+.bento-poster-stack img:nth-child(3) { transform: rotate(8deg) translateX(-6px); }
+.bento-poster-arrow { position: absolute; right: 12px; top: 12px; color: var(--success); transition: transform .15s ease; }
+.bento-poster:hover .bento-poster-arrow { transform: translateX(2px); }
+@media (max-width: 1000px) {
+  .bento-poster { min-height: 116px; }
+}
+@media (max-width: 560px) {
+  .bento-poster { min-height: 108px; padding: 11px 118px 11px 11px; border-radius: 16px; }
+  .bento-poster h2 { font-size: calc(15px * var(--type-scale)); }
+  .bento-poster .bento-meta { -webkit-line-clamp: 2; }
+  .bento-poster-stack { right: 4px; bottom: -12px; }
+  .bento-poster-stack img { height: 88px; }
+  .bento-poster-stack img:nth-child(2) { height: 100px; }
+  .bento-poster-arrow { top: 9px; right: 9px; }
+}
+
 /* Dashboard music player bento */
 .bento-music { justify-content: center; gap: 10px; padding: 12px 14px 14px; min-height: 104px; }
 .bento-music[hidden] { display: none !important; }
